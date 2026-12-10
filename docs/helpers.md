@@ -1,0 +1,105 @@
+# Helpers
+
+The hand-written layer on top of the generated client, described without
+reference to one language. Every InboxCNX library implements these helpers and
+passes the cases in `test/cases/`. Names follow each language's conventions;
+in TypeScript the entry point is the class `Inboxcnx`.
+
+## Client
+
+Created with an API key or access token and optionally a base URL (default
+`https://api.inboxcnx.com`), an HTTP implementation, a timeout and a retry
+count. Every API operation is a method named after its `operationId`. It
+returns the parsed response body and fails with an `InboxcnxError` for any
+status outside 2xx.
+
+Every request carries `Authorization: Bearer <credential>` and
+`User-Agent: inboxcnx-<language>/<version>`.
+
+Every call also takes, overriding the client's values:
+
+- a cancellation signal,
+- extra headers,
+- a timeout,
+- a retry count.
+
+### Retries
+
+A request is retried only when repeating it is safe: a `GET`, or a request with
+an `Idempotency-Key` header, which the API answers once however often it
+arrives. Retried are the statuses `408`, `429`, `502`, `503` and `504` and
+network errors, up to the retry count (default 2, so at most 3 requests).
+
+Before a retry the client waits for `Retry-After` (seconds or an HTTP date)
+when the response has one. A `Retry-After` beyond 60 seconds is not waited for:
+the error is returned instead. Without one it waits a random time between 0 and
+`min(8 s, 0.5 s × 2^n)` before retry `n` (counted from 0).
+
+The operations that require an `Idempotency-Key` (sending a message, sending a
+draft) get a random UUID when the caller gives none. The key stays the same
+across the retries of one call, so a retried send goes out once.
+
+### Timeout
+
+The timeout covers the whole call, retries and waits included. It surfaces as
+the platform's own timeout error (`TimeoutError` in JavaScript), not as an
+`InboxcnxError`.
+
+## InboxcnxError
+
+Built from the API's error body `{ "error": { "code", "message", … } }`:
+
+| Field | Value |
+|---|---|
+| `status` | the HTTP status |
+| `code` | `error.code`; `unexpected_response` when the body is not an InboxCNX error |
+| `message` | `error.message`; for an unexpected body `HTTP <status>: <first 200 characters of the body>` |
+| `requestId` | `error.requestId`, else the `X-Request-Id` header, else null |
+| `details` | every further field of `error`, such as the current `etag` of `draft_etag_mismatch` |
+
+## Pagination
+
+Every list answers `{ "data": [...], "nextCursor": "…" | null }`. The paginator
+takes a function from a cursor (absent for the first page) to a page and
+yields the items one by one. It fetches the next page only when the items of
+the current one are used up, and stops when `nextCursor` is null or absent. An
+error on a later page surfaces after the items already yielded.
+
+## Webhook verification
+
+Takes the raw body as received, the `x-inboxcnx-signature` header and the
+endpoint's signing secret, and returns the parsed event or fails.
+
+The header is `t=<unix seconds>,v1=<hex>[,v1=<hex>]`. Each `v1` is
+HMAC-SHA256, keyed with the secret, over `<t>.<raw body>`. During a secret
+rotation the header carries a `v1` per secret, and any match is enough. The
+check fails when the header has no `t` or no `v1`, when `t` is more than 300
+seconds away from the current time, or when no `v1` matches. MACs are compared
+in constant time.
+
+## Structure view
+
+Takes `enrichment.builtin.structure` of a message and the messages of its
+thread. Returns null when the structure is absent, not detected, failed or
+truncated, since a partial structure would misplace text. Otherwise:
+
+- `own`: the blocks of the part with `kind: "self"` and no `embeddedIn`.
+- `embedded`: every other part in order, each with its `depth` (the length of
+  its `embeddedIn` chain: 1 for a part found in the mail's own text) and the
+  thread message it quotes. That message is found by comparing the part's
+  `header.messageId` with the messages' `messageId` values, ignoring
+  surrounding whitespace and angle brackets. Null when none matches.
+
+## Test cases
+
+`test/cases/*.json` hold the shared cases, one file per helper:
+
+- `requests.json`: a call by `operationId` with its options, the responses the
+  fake HTTP layer gives in order (`status`, `headers`, `body` or `text`, or
+  `networkError`), and the expected result or error, request count, waits and
+  `Idempotency-Key` handling.
+- `paginate.json`: the pages in order, the expected items, the cursors sent
+  and an error if one ends the iteration.
+- `webhooks.json`: the current time, secret, raw body, header and the expected
+  event, or `error: true`.
+- `structure.json`: a structure, thread messages and the expected view.

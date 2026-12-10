@@ -1,0 +1,226 @@
+[
+  {
+    "name": "nested parts, one quoting a thread message",
+    "structure": {
+      "version": 1,
+      "detected": true,
+      "truncated": false,
+      "parts": [
+        {
+          "id": 0,
+          "kind": "self",
+          "embeddedIn": null,
+          "header": null,
+          "source": null,
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Sounds good."
+            },
+            {
+              "type": "quote",
+              "text": "Shall we meet?",
+              "quotes": 1
+            }
+          ]
+        },
+        {
+          "id": 1,
+          "kind": "reply",
+          "embeddedIn": 0,
+          "header": {
+            "from": {
+              "name": "Ann",
+              "email": "ann@example.com"
+            },
+            "to": null,
+            "cc": null,
+            "subject": "Re: Meeting",
+            "sentAt": null,
+            "sentAtRaw": null,
+            "messageId": "<a1@example.com>"
+          },
+          "source": null,
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Shall we meet?"
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "kind": "forward",
+          "embeddedIn": 1,
+          "header": {
+            "from": {
+              "name": "Ann",
+              "email": "ann@example.com"
+            },
+            "to": null,
+            "cc": null,
+            "subject": "Meeting",
+            "sentAt": null,
+            "sentAtRaw": null,
+            "messageId": "<b2@example.com>"
+          },
+          "source": null,
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Agenda attached."
+            }
+          ]
+        }
+      ]
+    },
+    "threadMessages": [
+      {
+        "id": "msg_a",
+        "messageId": ["a1@example.com"]
+      },
+      {
+        "id": "msg_x",
+        "messageId": ["x@example.com"]
+      }
+    ],
+    "expect": {
+      "own": [
+        {
+          "type": "text",
+          "text": "Sounds good."
+        },
+        {
+          "type": "quote",
+          "text": "Shall we meet?",
+          "quotes": 1
+        }
+      ],
+      "embedded": [
+        {
+          "partId": 1,
+          "depth": 1,
+          "messageId": "msg_a"
+        },
+        {
+          "partId": 2,
+          "depth": 2,
+          "messageId": null
+        }
+      ]
+    }
+  },
+  {
+    "name": "not detected",
+    "structure": {
+      "version": 1,
+      "detected": false,
+      "truncated": false,
+      "parts": []
+    },
+    "threadMessages": [],
+    "expect": {
+      "view": null
+    }
+  },
+  {
+    "name": "failed",
+    "structure": {
+      "version": 1,
+      "detected": false,
+      "error": "failed"
+    },
+    "threadMessages": [],
+    "expect": {
+      "view": null
+    }
+  },
+  {
+    "name": "truncated",
+    "structure": {
+      "version": 1,
+      "detected": true,
+      "truncated": true,
+      "parts": [
+        {
+          "id": 0,
+          "kind": "self",
+          "embeddedIn": null,
+          "header": null,
+          "source": null,
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Sounds good."
+            },
+            {
+              "type": "quote",
+              "text": "Shall we meet?",
+              "quotes": 1
+            }
+          ]
+        },
+        {
+          "id": 1,
+          "kind": "reply",
+          "embeddedIn": 0,
+          "header": {
+            "from": {
+              "name": "Ann",
+              "email": "ann@example.com"
+            },
+            "to": null,
+            "cc": null,
+            "subject": "Re: Meeting",
+            "sentAt": null,
+            "sentAtRaw": null,
+            "messageId": "<a1@example.com>"
+          },
+          "source": null,
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Shall we meet?"
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "kind": "forward",
+          "embeddedIn": 1,
+          "header": {
+            "from": {
+              "name": "Ann",
+              "email": "ann@example.com"
+            },
+            "to": null,
+            "cc": null,
+            "subject": "Meeting",
+            "sentAt": null,
+            "sentAtRaw": null,
+            "messageId": "<b2@example.com>"
+          },
+          "source": null,
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Agenda attached."
+            }
+          ]
+        }
+      ]
+    },
+    "threadMessages": [],
+    "expect": {
+      "view": null
+    }
+  },
+  {
+    "name": "absent",
+    "structure": null,
+    "threadMessages": [],
+    "expect": {
+      "view": null
+    }
+  }
+]

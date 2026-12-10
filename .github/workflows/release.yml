@@ -1,0 +1,56 @@
+name: Release
+
+# Publishes to npm when package.json carries a version npm does not have yet.
+# npm trusted publishing (OIDC): no token, provenance is attached by npm.
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    # Runs only in the published repository.
+    if: github.repository == 'InboxCNX/inboxcnx-node'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Trusted publishing needs Node >= 22.14 and npm >= 11.5.1.
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+          registry-url: 'https://registry.npmjs.org'
+
+      - name: Install pnpm and npm
+        run: npm i -g pnpm@11.0.9 npm@11.5.1
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck, test and build
+        run: |
+          pnpm typecheck
+          pnpm test
+          pnpm build
+
+      - name: Publish
+        run: |
+          set -euo pipefail
+          name=$(node -p "require('./package.json').name")
+          version=$(node -p "require('./package.json').version")
+          if npm view "${name}@${version}" version >/dev/null 2>&1; then
+            echo "${name}@${version} is on npm already"
+            exit 0
+          fi
+          npm publish --access public

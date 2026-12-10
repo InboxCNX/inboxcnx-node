@@ -1,0 +1,47 @@
+{
+  "name": "@inboxcnx/inboxcnx-node",
+  "version": "0.1.0",
+  "description": "Node.js and TypeScript client for the InboxCNX API.",
+  "license": "MIT",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/InboxCNX/inboxcnx-node.git"
+  },
+  "homepage": "https://github.com/InboxCNX/inboxcnx-node#readme",
+  "bugs": "https://github.com/InboxCNX/inboxcnx-node/issues",
+  "keywords": [
+    "inboxcnx",
+    "email",
+    "gmail",
+    "imap",
+    "microsoft-365",
+    "api-client"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=22.12"
+  },
+  "packageManager": "pnpm@11.0.9",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "prepare": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest --run",
+    "generate": "node scripts/generate.mjs"
+  },
+  "devDependencies": {
+    "@hey-api/openapi-ts": "0.99.0",
+    "@types/node": "^22.19.0",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.0"
+  }
+}

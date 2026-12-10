@@ -1,0 +1,102 @@
+[
+  {
+    "name": "several pages",
+    "pages": [
+      {
+        "status": 200,
+        "body": {
+          "data": [1, 2],
+          "nextCursor": "c1"
+        }
+      },
+      {
+        "status": 200,
+        "body": {
+          "data": [3],
+          "nextCursor": "c2"
+        }
+      },
+      {
+        "status": 200,
+        "body": {
+          "data": [4],
+          "nextCursor": null
+        }
+      }
+    ],
+    "expect": {
+      "items": [1, 2, 3, 4],
+      "cursors": [null, "c1", "c2"]
+    }
+  },
+  {
+    "name": "empty page",
+    "pages": [
+      {
+        "status": 200,
+        "body": {
+          "data": [],
+          "nextCursor": null
+        }
+      }
+    ],
+    "expect": {
+      "items": [],
+      "cursors": [null]
+    }
+  },
+  {
+    "name": "last page without nextCursor",
+    "pages": [
+      {
+        "status": 200,
+        "body": {
+          "data": [1],
+          "nextCursor": "c1"
+        }
+      },
+      {
+        "status": 200,
+        "body": {
+          "data": [2]
+        }
+      }
+    ],
+    "expect": {
+      "items": [1, 2],
+      "cursors": [null, "c1"]
+    }
+  },
+  {
+    "name": "error mid-iteration",
+    "pages": [
+      {
+        "status": 200,
+        "body": {
+          "data": [1, 2],
+          "nextCursor": "c1"
+        }
+      },
+      {
+        "status": 404,
+        "body": {
+          "error": {
+            "code": "not_found",
+            "message": "Gone."
+          }
+        }
+      }
+    ],
+    "expect": {
+      "items": [1, 2],
+      "cursors": [null, "c1"],
+      "error": {
+        "status": 404,
+        "code": "not_found",
+        "message": "Gone.",
+        "requestId": null,
+        "details": {}
+      }
+    }
+  }
+]

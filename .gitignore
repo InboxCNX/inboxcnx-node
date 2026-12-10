@@ -1,0 +1,4 @@
+node_modules/
+dist/
+# A spec dumped locally as input to `pnpm generate`.
+openapi.json

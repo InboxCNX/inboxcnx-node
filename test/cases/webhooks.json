@@ -1,0 +1,109 @@
+[
+  {
+    "name": "valid",
+    "now": 1765281600,
+    "secret": "whsec_test",
+    "body": "{\"id\":\"evt_1\",\"type\":\"message.received\",\"createdAt\":\"2025-12-09T12:00:00Z\",\"data\":{\"message\":{\"id\":\"msg_1\"}}}",
+    "header": "t=1765281600,v1=f2229530f4387c3782b759991dd04dd993093ea56a7c26333162c13855c0e876",
+    "expect": {
+      "event": {
+        "id": "evt_1",
+        "type": "message.received",
+        "createdAt": "2025-12-09T12:00:00Z",
+        "data": {
+          "message": {
+            "id": "msg_1"
+          }
+        }
+      }
+    }
+  },
+  {
+    "name": "tampered body",
+    "now": 1765281600,
+    "secret": "whsec_test",
+    "body": "{\"id\":\"evt_1\",\"type\":\"message.received\",\"createdAt\":\"2025-12-09T12:00:00Z\",\"data\":{\"message\":{\"id\":\"msg_2\"}}}",
+    "header": "t=1765281600,v1=f2229530f4387c3782b759991dd04dd993093ea56a7c26333162c13855c0e876",
+    "expect": {
+      "error": true
+    }
+  },
+  {
+    "name": "wrong secret",
+    "now": 1765281600,
+    "secret": "whsec_test",
+    "body": "{\"id\":\"evt_1\",\"type\":\"message.received\",\"createdAt\":\"2025-12-09T12:00:00Z\",\"data\":{\"message\":{\"id\":\"msg_1\"}}}",
+    "header": "t=1765281600,v1=9853b4b8cf18405676936d95d82381807a06f923067617c1c658d2d260365dcc",
+    "expect": {
+      "error": true
+    }
+  },
+  {
+    "name": "second v1 during a rotation",
+    "now": 1765281600,
+    "secret": "whsec_test",
+    "body": "{\"id\":\"evt_1\",\"type\":\"message.received\",\"createdAt\":\"2025-12-09T12:00:00Z\",\"data\":{\"message\":{\"id\":\"msg_1\"}}}",
+    "header": "t=1765281600,v1=05ed3826b3e870849b3e88f9606163938bcd4722037615628424d52a94ed2d1b,v1=f2229530f4387c3782b759991dd04dd993093ea56a7c26333162c13855c0e876",
+    "expect": {
+      "event": {
+        "id": "evt_1",
+        "type": "message.received",
+        "createdAt": "2025-12-09T12:00:00Z",
+        "data": {
+          "message": {
+            "id": "msg_1"
+          }
+        }
+      }
+    }
+  },
+  {
+    "name": "timestamp older than 5 minutes",
+    "now": 1765281600,
+    "secret": "whsec_test",
+    "body": "{\"id\":\"evt_1\",\"type\":\"message.received\",\"createdAt\":\"2025-12-09T12:00:00Z\",\"data\":{\"message\":{\"id\":\"msg_1\"}}}",
+    "header": "t=1765281299,v1=a8eed0884f63ab401a41d09554ed236e989eecbd0c3f653c77abd7c75762da81",
+    "expect": {
+      "error": true
+    }
+  },
+  {
+    "name": "timestamp 5 minutes old",
+    "now": 1765281600,
+    "secret": "whsec_test",
+    "body": "{\"id\":\"evt_1\",\"type\":\"message.received\",\"createdAt\":\"2025-12-09T12:00:00Z\",\"data\":{\"message\":{\"id\":\"msg_1\"}}}",
+    "header": "t=1765281300,v1=1f720368a65d23f9533b45817ee2f229d45df31b3e6b3906456f59dc34adba82",
+    "expect": {
+      "event": {
+        "id": "evt_1",
+        "type": "message.received",
+        "createdAt": "2025-12-09T12:00:00Z",
+        "data": {
+          "message": {
+            "id": "msg_1"
+          }
+        }
+      }
+    }
+  },
+  {
+    "name": "malformed header",
+    "now": 1765281600,
+    "secret": "whsec_test",
+    "body": "{\"id\":\"evt_1\",\"type\":\"message.received\",\"createdAt\":\"2025-12-09T12:00:00Z\",\"data\":{\"message\":{\"id\":\"msg_1\"}}}",
+    "header": "v1=f2229530f4387c3782b759991dd04dd993093ea56a7c26333162c13855c0e876",
+    "expect": {
+      "error": true
+    }
+  },
+  {
+    "name": "missing header",
+    "now": 1765281600,
+    "secret": "whsec_test",
+    "body": "{\"id\":\"evt_1\",\"type\":\"message.received\",\"createdAt\":\"2025-12-09T12:00:00Z\",\"data\":{\"message\":{\"id\":\"msg_1\"}}}",
+    "header": null,
+    "expect": {
+      "error": true
+    }
+  }
+]

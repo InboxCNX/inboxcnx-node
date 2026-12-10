@@ -1,0 +1,223 @@
+import { readFileSync } from 'node:fs';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { Inboxcnx, InboxcnxError, InboxcnxWebhookError, type Structure } from '../src/index.js';
+
+// Runs the language-neutral cases in test/cases/ (docs/helpers.md) against
+// the helpers, with a fake fetch that answers from the case's responses.
+
+const load = <T>(file: string): T[] =>
+  JSON.parse(readFileSync(new URL(`./cases/${file}`, import.meta.url), 'utf8'));
+
+type FakeResponse = {
+  status?: number;
+  headers?: Record<string, string>;
+  body?: unknown;
+  text?: string;
+  networkError?: boolean;
+};
+type ExpectedError = {
+  status: number;
+  code: string;
+  message: string;
+  requestId: string | null;
+  details: Record<string, unknown>;
+};
+
+function fakeFetch(responses: FakeResponse[]) {
+  const requests: Request[] = [];
+  const fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const request = new Request(input, init);
+    requests.push(request);
+    const next = responses[requests.length - 1];
+    if (!next) throw new Error(`unexpected request ${requests.length}`);
+    if (next.networkError) throw new TypeError('fetch failed');
+    const body = next.text ?? JSON.stringify(next.body);
+    return new Response(body, {
+      status: next.status ?? 200,
+      headers: { 'Content-Type': 'application/json', ...next.headers },
+    });
+  });
+  return { fetch: fetch as unknown as typeof globalThis.fetch, requests };
+}
+
+function expectError(error: unknown, expected: ExpectedError) {
+  expect(error).toBeInstanceOf(InboxcnxError);
+  const e = error as InboxcnxError;
+  expect({
+    status: e.status,
+    code: e.code,
+    message: e.message,
+    requestId: e.requestId,
+    details: e.details,
+  }).toEqual(expected);
+}
+
+/** Runs a promise to completion while fake timers fire every pending delay. */
+async function settle<T>(promise: Promise<T>): Promise<{ value?: T; error?: unknown }> {
+  const outcome = promise.then(
+    (value) => ({ value }),
+    (error: unknown) => ({ error }),
+  );
+  await vi.runAllTimersAsync();
+  return outcome;
+}
+
+describe('requests', () => {
+  type Case = {
+    name: string;
+    client?: { maxRetries?: number };
+    call: { operation: string; options: Record<string, unknown> };
+    responses: FakeResponse[];
+    expect: {
+      result?: unknown;
+      error?: ExpectedError;
+      networkError?: boolean;
+      requests: number;
+      delaysMs?: number[];
+      delaysMaxMs?: number[];
+      idempotencyKey?: 'absent' | 'generated' | string;
+    };
+  };
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  for (const c of load<Case>('requests.json')) {
+    it(c.name, async () => {
+      const { fetch, requests } = fakeFetch(c.responses);
+      const delays: number[] = [];
+      const realSetTimeout = globalThis.setTimeout;
+      vi.spyOn(globalThis, 'setTimeout').mockImplementation(((fn: () => void, ms?: number) => {
+        delays.push(ms ?? 0);
+        return realSetTimeout(fn, ms);
+      }) as typeof setTimeout);
+      const client = new Inboxcnx({ apiKey: 'icnx_test', fetch, ...c.client }) as unknown as Record<
+        string,
+        (o: unknown) => Promise<unknown>
+      >;
+      const call = client[c.call.operation];
+      if (!call) throw new Error(`no operation ${c.call.operation}`);
+      const { value, error } = await settle(call(c.call.options));
+
+      if (c.expect.error) expectError(error, c.expect.error);
+      else if (c.expect.networkError) expect(error).toBeInstanceOf(TypeError);
+      else {
+        expect(error).toBeUndefined();
+        expect(value).toEqual(c.expect.result);
+      }
+      expect(requests).toHaveLength(c.expect.requests);
+      if (c.expect.delaysMs) expect(delays).toEqual(c.expect.delaysMs);
+      if (c.expect.delaysMaxMs) {
+        expect(delays).toHaveLength(c.expect.delaysMaxMs.length);
+        delays.forEach((d, i) => {
+          expect(d).toBeGreaterThanOrEqual(0);
+          expect(d).toBeLessThanOrEqual(c.expect.delaysMaxMs?.[i] ?? 0);
+        });
+      }
+      const keys = requests.map((r) => r.headers.get('idempotency-key'));
+      if (c.expect.idempotencyKey === 'absent') expect(keys.every((k) => k === null)).toBe(true);
+      else if (c.expect.idempotencyKey === 'generated') {
+        expect(keys[0]).toMatch(/^[0-9a-f-]{36}$/);
+        expect(new Set(keys).size).toBe(1);
+      } else if (c.expect.idempotencyKey) {
+        expect(keys.every((k) => k === c.expect.idempotencyKey)).toBe(true);
+      }
+    });
+  }
+});
+
+describe('paginate', () => {
+  type Case = {
+    name: string;
+    pages: FakeResponse[];
+    expect: { items: unknown[]; cursors: (string | null)[]; error?: ExpectedError };
+  };
+
+  for (const c of load<Case>('paginate.json')) {
+    it(c.name, async () => {
+      const { fetch, requests } = fakeFetch(c.pages);
+      const inboxcnx = new Inboxcnx({ apiKey: 'icnx_test', fetch, maxRetries: 0 });
+      const items: unknown[] = [];
+      let error: unknown;
+      try {
+        for await (const item of inboxcnx.paginate((cursor) =>
+          inboxcnx.listMessages({ query: cursor ? { cursor } : {} }),
+        )) {
+          items.push(item);
+        }
+      } catch (e) {
+        error = e;
+      }
+      expect(items).toEqual(c.expect.items);
+      expect(requests.map((r) => new URL(r.url).searchParams.get('cursor'))).toEqual(
+        c.expect.cursors,
+      );
+      if (c.expect.error) expectError(error, c.expect.error);
+      else expect(error).toBeUndefined();
+    });
+  }
+});
+
+describe('verifyWebhook', () => {
+  type Case = {
+    name: string;
+    now: number;
+    secret: string;
+    body: string;
+    header: string | null;
+    expect: { event?: unknown; error?: boolean };
+  };
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  for (const c of load<Case>('webhooks.json')) {
+    it(c.name, () => {
+      vi.useFakeTimers({ toFake: ['Date'], now: c.now * 1000 });
+      const run = () => Inboxcnx.verifyWebhook(c.body, c.header, c.secret);
+      if (c.expect.error) expect(run).toThrow(InboxcnxWebhookError);
+      else {
+        expect(run()).toEqual(c.expect.event);
+        expect(
+          Inboxcnx.verifyWebhook(new TextEncoder().encode(c.body), c.header, c.secret),
+        ).toEqual(c.expect.event);
+      }
+    });
+  }
+});
+
+describe('structureView', () => {
+  type Case = {
+    name: string;
+    structure: Structure | null;
+    threadMessages: { id: string; messageId: string[] }[];
+    expect: {
+      view?: null;
+      own?: unknown[];
+      embedded?: { partId: number; depth: number; messageId: string | null }[];
+    };
+  };
+
+  for (const c of load<Case>('structure.json')) {
+    it(c.name, () => {
+      const view = Inboxcnx.structureView(c.structure, c.threadMessages);
+      if (c.expect.view === null) {
+        expect(view).toBeNull();
+        return;
+      }
+      expect(view?.own).toEqual(c.expect.own);
+      expect(
+        view?.embedded.map((e) => ({
+          partId: e.part.id,
+          depth: e.depth,
+          messageId: e.message?.id ?? null,
+        })),
+      ).toEqual(c.expect.embedded);
+    });
+  }
+});

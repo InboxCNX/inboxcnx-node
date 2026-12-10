@@ -1,0 +1,3 @@
+# A new release waits 5 days before pnpm resolves it: compromised releases have
+# so far been caught and pulled within hours.
+minimumReleaseAge: 7200

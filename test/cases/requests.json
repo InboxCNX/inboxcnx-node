@@ -1,0 +1,548 @@
+[
+  {
+    "name": "success returns the body",
+    "call": {
+      "operation": "getMe",
+      "options": {}
+    },
+    "responses": [
+      {
+        "status": 200,
+        "body": {
+          "applicationId": "app_1",
+          "scopes": ["read:messages"]
+        }
+      }
+    ],
+    "expect": {
+      "result": {
+        "applicationId": "app_1",
+        "scopes": ["read:messages"]
+      },
+      "requests": 1
+    }
+  },
+  {
+    "name": "error with requestId and details",
+    "call": {
+      "operation": "updateDraft",
+      "options": {
+        "path": {
+          "id": "drf_1"
+        },
+        "body": {
+          "etag": "old",
+          "subject": "x"
+        }
+      }
+    },
+    "responses": [
+      {
+        "status": 409,
+        "body": {
+          "error": {
+            "code": "draft_etag_mismatch",
+            "message": "The draft changed.",
+            "requestId": "req_1",
+            "etag": "new"
+          }
+        }
+      }
+    ],
+    "expect": {
+      "error": {
+        "status": 409,
+        "code": "draft_etag_mismatch",
+        "message": "The draft changed.",
+        "requestId": "req_1",
+        "details": {
+          "etag": "new"
+        }
+      },
+      "requests": 1
+    }
+  },
+  {
+    "name": "error without requestId in the body falls back to X-Request-Id",
+    "call": {
+      "operation": "getMe",
+      "options": {}
+    },
+    "responses": [
+      {
+        "status": 401,
+        "headers": {
+          "X-Request-Id": "req_2"
+        },
+        "body": {
+          "error": {
+            "code": "invalid_api_key",
+            "message": "No matching key."
+          }
+        }
+      }
+    ],
+    "expect": {
+      "error": {
+        "status": 401,
+        "code": "invalid_api_key",
+        "message": "No matching key.",
+        "requestId": "req_2",
+        "details": {}
+      },
+      "requests": 1
+    }
+  },
+  {
+    "name": "error without any requestId",
+    "call": {
+      "operation": "getMe",
+      "options": {}
+    },
+    "responses": [
+      {
+        "status": 403,
+        "body": {
+          "error": {
+            "code": "insufficient_scope",
+            "message": "Missing scope."
+          }
+        }
+      }
+    ],
+    "expect": {
+      "error": {
+        "status": 403,
+        "code": "insufficient_scope",
+        "message": "Missing scope.",
+        "requestId": null,
+        "details": {}
+      },
+      "requests": 1
+    }
+  },
+  {
+    "name": "non-JSON error body",
+    "call": {
+      "operation": "getMe",
+      "options": {}
+    },
+    "responses": [
+      {
+        "status": 500,
+        "headers": {
+          "Content-Type": "text/html"
+        },
+        "text": "<html>Bad gateway</html>"
+      }
+    ],
+    "expect": {
+      "error": {
+        "status": 500,
+        "code": "unexpected_response",
+        "message": "HTTP 500: <html>Bad gateway</html>",
+        "requestId": null,
+        "details": {}
+      },
+      "requests": 1
+    }
+  },
+  {
+    "name": "429 with Retry-After, then success",
+    "call": {
+      "operation": "getMe",
+      "options": {}
+    },
+    "responses": [
+      {
+        "status": 429,
+        "headers": {
+          "Retry-After": "2"
+        },
+        "body": {
+          "error": {
+            "code": "rate_limited",
+            "message": "Slow down."
+          }
+        }
+      },
+      {
+        "status": 200,
+        "body": {
+          "applicationId": "app_1",
+          "scopes": ["read:messages"]
+        }
+      }
+    ],
+    "expect": {
+      "result": {
+        "applicationId": "app_1",
+        "scopes": ["read:messages"]
+      },
+      "requests": 2,
+      "delaysMs": [2000]
+    }
+  },
+  {
+    "name": "503 without Retry-After backs off",
+    "call": {
+      "operation": "getMe",
+      "options": {}
+    },
+    "responses": [
+      {
+        "status": 503,
+        "body": {
+          "error": {
+            "code": "unavailable",
+            "message": "Try again."
+          }
+        }
+      },
+      {
+        "status": 503,
+        "body": {
+          "error": {
+            "code": "unavailable",
+            "message": "Try again."
+          }
+        }
+      },
+      {
+        "status": 200,
+        "body": {
+          "applicationId": "app_1",
+          "scopes": ["read:messages"]
+        }
+      }
+    ],
+    "expect": {
+      "result": {
+        "applicationId": "app_1",
+        "scopes": ["read:messages"]
+      },
+      "requests": 3,
+      "delaysMaxMs": [500, 1000]
+    }
+  },
+  {
+    "name": "502 exhausts maxRetries",
+    "client": {
+      "maxRetries": 2
+    },
+    "call": {
+      "operation": "getMe",
+      "options": {}
+    },
+    "responses": [
+      {
+        "status": 502,
+        "body": {
+          "error": {
+            "code": "bad_gateway",
+            "message": "Upstream."
+          }
+        }
+      },
+      {
+        "status": 502,
+        "body": {
+          "error": {
+            "code": "bad_gateway",
+            "message": "Upstream."
+          }
+        }
+      },
+      {
+        "status": 502,
+        "body": {
+          "error": {
+            "code": "bad_gateway",
+            "message": "Upstream."
+          }
+        }
+      }
+    ],
+    "expect": {
+      "error": {
+        "status": 502,
+        "code": "bad_gateway",
+        "message": "Upstream.",
+        "requestId": null,
+        "details": {}
+      },
+      "requests": 3
+    }
+  },
+  {
+    "name": "per-request maxRetries overrides the client",
+    "client": {
+      "maxRetries": 2
+    },
+    "call": {
+      "operation": "getMe",
+      "options": {
+        "maxRetries": 0
+      }
+    },
+    "responses": [
+      {
+        "status": 503,
+        "body": {
+          "error": {
+            "code": "unavailable",
+            "message": "Try again."
+          }
+        }
+      }
+    ],
+    "expect": {
+      "error": {
+        "status": 503,
+        "code": "unavailable",
+        "message": "Try again.",
+        "requestId": null,
+        "details": {}
+      },
+      "requests": 1
+    }
+  },
+  {
+    "name": "Retry-After beyond 60 seconds is not waited for",
+    "call": {
+      "operation": "getMe",
+      "options": {}
+    },
+    "responses": [
+      {
+        "status": 429,
+        "headers": {
+          "Retry-After": "120"
+        },
+        "body": {
+          "error": {
+            "code": "rate_limited",
+            "message": "Slow down."
+          }
+        }
+      }
+    ],
+    "expect": {
+      "error": {
+        "status": 429,
+        "code": "rate_limited",
+        "message": "Slow down.",
+        "requestId": null,
+        "details": {}
+      },
+      "requests": 1
+    }
+  },
+  {
+    "name": "400 is not retried",
+    "call": {
+      "operation": "getMe",
+      "options": {}
+    },
+    "responses": [
+      {
+        "status": 400,
+        "body": {
+          "error": {
+            "code": "invalid_request",
+            "message": "Bad."
+          }
+        }
+      }
+    ],
+    "expect": {
+      "error": {
+        "status": 400,
+        "code": "invalid_request",
+        "message": "Bad.",
+        "requestId": null,
+        "details": {}
+      },
+      "requests": 1
+    }
+  },
+  {
+    "name": "network error is retried",
+    "call": {
+      "operation": "getMe",
+      "options": {}
+    },
+    "responses": [
+      {
+        "networkError": true
+      },
+      {
+        "status": 200,
+        "body": {
+          "applicationId": "app_1",
+          "scopes": ["read:messages"]
+        }
+      }
+    ],
+    "expect": {
+      "result": {
+        "applicationId": "app_1",
+        "scopes": ["read:messages"]
+      },
+      "requests": 2
+    }
+  },
+  {
+    "name": "network error on the last attempt is thrown",
+    "client": {
+      "maxRetries": 1
+    },
+    "call": {
+      "operation": "getMe",
+      "options": {}
+    },
+    "responses": [
+      {
+        "networkError": true
+      },
+      {
+        "networkError": true
+      }
+    ],
+    "expect": {
+      "networkError": true,
+      "requests": 2
+    }
+  },
+  {
+    "name": "POST without Idempotency-Key is not retried",
+    "call": {
+      "operation": "createDraft",
+      "options": {
+        "path": {
+          "id": "mbx_1"
+        },
+        "body": {
+          "subject": "x"
+        }
+      }
+    },
+    "responses": [
+      {
+        "status": 503,
+        "body": {
+          "error": {
+            "code": "unavailable",
+            "message": "Try again."
+          }
+        }
+      }
+    ],
+    "expect": {
+      "error": {
+        "status": 503,
+        "code": "unavailable",
+        "message": "Try again.",
+        "requestId": null,
+        "details": {}
+      },
+      "requests": 1,
+      "idempotencyKey": "absent"
+    }
+  },
+  {
+    "name": "send is retried with the same generated key",
+    "call": {
+      "operation": "sendMessage",
+      "options": {
+        "path": {
+          "id": "mbx_1"
+        },
+        "body": {
+          "to": [
+            {
+              "email": "a@example.com"
+            }
+          ],
+          "subject": "Hi",
+          "body": {
+            "text": "Hello"
+          }
+        }
+      }
+    },
+    "responses": [
+      {
+        "status": 503,
+        "body": {
+          "error": {
+            "code": "unavailable",
+            "message": "Try again."
+          }
+        }
+      },
+      {
+        "status": 202,
+        "body": {
+          "id": "msg_1"
+        }
+      }
+    ],
+    "expect": {
+      "result": {
+        "id": "msg_1"
+      },
+      "requests": 2,
+      "idempotencyKey": "generated"
+    }
+  },
+  {
+    "name": "caller's Idempotency-Key is kept",
+    "call": {
+      "operation": "sendMessage",
+      "options": {
+        "path": {
+          "id": "mbx_1"
+        },
+        "body": {
+          "to": [
+            {
+              "email": "a@example.com"
+            }
+          ],
+          "subject": "Hi",
+          "body": {
+            "text": "Hello"
+          }
+        },
+        "headers": {
+          "Idempotency-Key": "key-1"
+        }
+      }
+    },
+    "responses": [
+      {
+        "status": 503,
+        "body": {
+          "error": {
+            "code": "unavailable",
+            "message": "Try again."
+          }
+        }
+      },
+      {
+        "status": 202,
+        "body": {
+          "id": "msg_1"
+        }
+      }
+    ],
+    "expect": {
+      "result": {
+        "id": "msg_1"
+      },
+      "requests": 2,
+      "idempotencyKey": "key-1"
+    }
+  }
+]
