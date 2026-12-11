@@ -4,7 +4,7 @@ export type ClientOptions = {
     baseUrl: 'https://api.inboxcnx.com' | (string & {});
 };
 
-export type Webhooks = MessageReceivedWebhookRequest | MessageUpdatedWebhookRequest | MessageDeletedWebhookRequest | MessageEnrichWebhookRequest | DraftCreatedWebhookRequest | DraftUpdatedWebhookRequest | DraftSentWebhookRequest | DraftDeletedWebhookRequest | UsagePeriodClosedWebhookRequest | MailboxRevokedWebhookRequest | MailboxErrorWebhookRequest | MailboxRestoredWebhookRequest | MailboxRevocationScheduledWebhookRequest | MailboxCapReachedWebhookRequest | MailboxCreatedWebhookRequest | MailboxBackfillCompletedWebhookRequest | SealRootCreatedWebhookRequest;
+export type Webhooks = MessageReceivedWebhookRequest | MessageUpdatedWebhookRequest | MessageDeletedWebhookRequest | MessagePurgedWebhookRequest | MessageEnrichWebhookRequest | DraftCreatedWebhookRequest | DraftUpdatedWebhookRequest | DraftSentWebhookRequest | DraftDeletedWebhookRequest | UsagePeriodClosedWebhookRequest | MailboxRevokedWebhookRequest | MailboxErrorWebhookRequest | MailboxRestoredWebhookRequest | MailboxRevocationScheduledWebhookRequest | MailboxCapReachedWebhookRequest | MailboxCreatedWebhookRequest | MailboxBackfillCompletedWebhookRequest | SealRootCreatedWebhookRequest;
 
 export type MessageReceivedEvent = {
     id: string;
@@ -20,7 +20,7 @@ export type MessageReceivedEvent = {
             providerMessageId: string;
             providerThreadId: string | null;
             source: 'gmail' | 'm365' | 'imap';
-            receivedAt: string;
+            receivedAt: string | null;
             sentAt: string | null;
             subject: string | null;
             from: Array<{
@@ -50,7 +50,7 @@ export type MessageReceivedEvent = {
             messageId: Array<string> | null;
             inReplyTo: Array<string> | null;
             references: Array<string> | null;
-            size: number;
+            size: number | null;
             keywords: {
                 [key: string]: boolean;
             };
@@ -95,6 +95,7 @@ export type MessageReceivedEvent = {
                 retainUntil: string | null;
             } | null;
             draft?: Draft;
+            stored?: boolean;
         };
         origin?: 'live' | 'backfill' | 'catch_up';
     };
@@ -607,6 +608,24 @@ export type MessageDeletedEvent = {
     };
 };
 
+export type MessagePurgedEvent = {
+    id: string;
+    createdAt: string;
+    applicationId: string;
+    mailboxId: string | null;
+    externalTenantId?: string | null;
+    externalUserId: string | null;
+    type: 'message.purged';
+    data: {
+        message: {
+            id: string;
+            providerMessageId: string;
+        };
+        reason: 'retention' | 'provider_deleted' | 'lock_ended';
+        stub?: true;
+    };
+};
+
 export type MessageEnrichResponse = {
     /**
      * Stored on the mail as `enrichment.application`. A JSON object of at most 4 KB serialized and 8 levels deep. Keys `__proto__`, `constructor` and `prototype` are refused, as are strings and keys with `\u0000` or invalid Unicode. Breaking a rule discards the whole response, `threadEnrichment` too. Absent or `null`: nothing to add. Stored only at InboxCNX, never written to the mailbox at the provider. It goes when the mail is no longer stored: a message’s with the message, a thread’s with the thread once its last message is deleted. With retention 0 nothing is stored.
@@ -636,7 +655,7 @@ export type MessageEnrichEvent = {
             providerMessageId: string;
             providerThreadId: string | null;
             source: 'gmail' | 'm365' | 'imap';
-            receivedAt: string;
+            receivedAt: string | null;
             sentAt: string | null;
             subject: string | null;
             from: Array<{
@@ -666,7 +685,7 @@ export type MessageEnrichEvent = {
             messageId: Array<string> | null;
             inReplyTo: Array<string> | null;
             references: Array<string> | null;
-            size: number;
+            size: number | null;
             keywords: {
                 [key: string]: boolean;
             };
@@ -711,6 +730,7 @@ export type MessageEnrichEvent = {
                 retainUntil: string | null;
             } | null;
             draft?: Draft;
+            stored?: boolean;
         };
         threadId: string | null;
         threadEnrichment: {
@@ -734,7 +754,7 @@ export type DraftCreatedEvent = {
             providerMessageId: string;
             providerThreadId: string | null;
             source: 'gmail' | 'm365' | 'imap';
-            receivedAt: string;
+            receivedAt: string | null;
             sentAt: string | null;
             subject: string | null;
             from: Array<{
@@ -764,7 +784,7 @@ export type DraftCreatedEvent = {
             messageId: Array<string> | null;
             inReplyTo: Array<string> | null;
             references: Array<string> | null;
-            size: number;
+            size: number | null;
             keywords: {
                 [key: string]: boolean;
             };
@@ -809,6 +829,7 @@ export type DraftCreatedEvent = {
                 retainUntil: string | null;
             } | null;
             draft?: Draft;
+            stored?: boolean;
         };
     };
 };
@@ -827,7 +848,7 @@ export type DraftUpdatedEvent = {
             providerMessageId: string;
             providerThreadId: string | null;
             source: 'gmail' | 'm365' | 'imap';
-            receivedAt: string;
+            receivedAt: string | null;
             sentAt: string | null;
             subject: string | null;
             from: Array<{
@@ -857,7 +878,7 @@ export type DraftUpdatedEvent = {
             messageId: Array<string> | null;
             inReplyTo: Array<string> | null;
             references: Array<string> | null;
-            size: number;
+            size: number | null;
             keywords: {
                 [key: string]: boolean;
             };
@@ -902,6 +923,7 @@ export type DraftUpdatedEvent = {
                 retainUntil: string | null;
             } | null;
             draft?: Draft;
+            stored?: boolean;
         };
     };
 };
@@ -920,7 +942,7 @@ export type DraftSentEvent = {
             providerMessageId: string;
             providerThreadId: string | null;
             source: 'gmail' | 'm365' | 'imap';
-            receivedAt: string;
+            receivedAt: string | null;
             sentAt: string | null;
             subject: string | null;
             from: Array<{
@@ -950,7 +972,7 @@ export type DraftSentEvent = {
             messageId: Array<string> | null;
             inReplyTo: Array<string> | null;
             references: Array<string> | null;
-            size: number;
+            size: number | null;
             keywords: {
                 [key: string]: boolean;
             };
@@ -995,6 +1017,7 @@ export type DraftSentEvent = {
                 retainUntil: string | null;
             } | null;
             draft?: Draft;
+            stored?: boolean;
         };
     };
 };
@@ -1232,7 +1255,7 @@ export type MessageSummary = {
     providerMessageId: string;
     providerThreadId: string | null;
     source: 'gmail' | 'm365' | 'imap';
-    receivedAt: string;
+    receivedAt: string | null;
     sentAt: string | null;
     subject: string | null;
     from: Array<{
@@ -1262,7 +1285,7 @@ export type MessageSummary = {
     messageId: Array<string> | null;
     inReplyTo: Array<string> | null;
     references: Array<string> | null;
-    size: number;
+    size: number | null;
     keywords: {
         [key: string]: boolean;
     };
@@ -1288,7 +1311,15 @@ export type MessageSummary = {
         retainUntil: string | null;
     } | null;
     draft?: Draft;
+    /**
+     * Whether InboxCNX stores the message. `false`: a message found with `source=provider`, or one past its retention that keeps your `enrichment.application`. It carries its ids, thread, provider state and your enrichment, never a stored copy of its content: `GET /v1/messages/{id}` reads it live from the provider and `POST /v1/messages/{id}/import` stores it.
+     */
+    stored: boolean;
     mailboxId: string;
+    /**
+     * The InboxCNX thread of the message, as `GET /v1/threads/{id}` reads it, for stored and unstored mail alike. `null` only when the provider names no thread.
+     */
+    threadId: string | null;
     /**
      * The legal holds that keep the message: its own and the one on its mailbox. Each is released separately.
      */
@@ -1418,7 +1449,7 @@ export type Message = {
     providerMessageId: string;
     providerThreadId: string | null;
     source: 'gmail' | 'm365' | 'imap';
-    receivedAt: string;
+    receivedAt: string | null;
     sentAt: string | null;
     subject: string | null;
     from: Array<{
@@ -1448,7 +1479,7 @@ export type Message = {
     messageId: Array<string> | null;
     inReplyTo: Array<string> | null;
     references: Array<string> | null;
-    size: number;
+    size: number | null;
     keywords: {
         [key: string]: boolean;
     };
@@ -1474,7 +1505,15 @@ export type Message = {
         retainUntil: string | null;
     } | null;
     draft?: Draft;
+    /**
+     * Whether InboxCNX stores the message. `false`: a message found with `source=provider`, or one past its retention that keeps your `enrichment.application`. It carries its ids, thread, provider state and your enrichment, never a stored copy of its content: `GET /v1/messages/{id}` reads it live from the provider and `POST /v1/messages/{id}/import` stores it.
+     */
+    stored: boolean;
     mailboxId: string;
+    /**
+     * The InboxCNX thread of the message, as `GET /v1/threads/{id}` reads it, for stored and unstored mail alike. `null` only when the provider names no thread.
+     */
+    threadId: string | null;
     /**
      * The legal holds that keep the message: its own and the one on its mailbox. Each is released separately.
      */
@@ -1509,6 +1548,9 @@ export type Message = {
         cid: string | null;
         downloadUrl: string | null;
     }>;
+    /**
+     * When the message passed each stage of the pipeline. `null` for a message InboxCNX does not store.
+     */
     lifecycle: {
         providerReceivedAt: string;
         detectedAt: string | null;
@@ -1517,7 +1559,7 @@ export type Message = {
         storedAt: string | null;
         webhookEnqueuedAt: string | null;
         webhookDeliveredAt: string | null;
-    };
+    } | null;
 };
 
 export type TemplateAsset = {
@@ -2290,7 +2332,7 @@ export type ListWebhookEndpointsResponse = ListWebhookEndpointsResponses[keyof L
 export type CreateWebhookEndpointData = {
     body?: {
         url: string;
-        events: Array<'message.received' | 'message.updated' | 'message.deleted' | 'message.enrich' | 'draft.created' | 'draft.updated' | 'draft.sent' | 'draft.deleted' | 'mailbox.created' | 'mailbox.error' | 'mailbox.restored' | 'mailbox.cap_reached' | 'mailbox.backfill_completed' | 'mailbox.revocation_scheduled' | 'mailbox.revoked' | 'usage.period.closed' | 'seal.root.created'>;
+        events: Array<'message.received' | 'message.updated' | 'message.deleted' | 'message.purged' | 'message.enrich' | 'draft.created' | 'draft.updated' | 'draft.sent' | 'draft.deleted' | 'mailbox.created' | 'mailbox.error' | 'mailbox.restored' | 'mailbox.cap_reached' | 'mailbox.backfill_completed' | 'mailbox.revocation_scheduled' | 'mailbox.revoked' | 'usage.period.closed' | 'seal.root.created'>;
         description?: string | null;
         /**
          * Binds the endpoint to one mailbox: it then receives only that mailbox’s events. Immutable. A bound API key binds to its own mailbox without it.
@@ -2534,7 +2576,7 @@ export type GetWebhookEndpointResponse = GetWebhookEndpointResponses[keyof GetWe
 export type UpdateWebhookEndpointData = {
     body?: {
         url?: string;
-        events?: Array<'message.received' | 'message.updated' | 'message.deleted' | 'message.enrich' | 'draft.created' | 'draft.updated' | 'draft.sent' | 'draft.deleted' | 'mailbox.created' | 'mailbox.error' | 'mailbox.restored' | 'mailbox.cap_reached' | 'mailbox.backfill_completed' | 'mailbox.revocation_scheduled' | 'mailbox.revoked' | 'usage.period.closed' | 'seal.root.created'>;
+        events?: Array<'message.received' | 'message.updated' | 'message.deleted' | 'message.purged' | 'message.enrich' | 'draft.created' | 'draft.updated' | 'draft.sent' | 'draft.deleted' | 'mailbox.created' | 'mailbox.error' | 'mailbox.restored' | 'mailbox.cap_reached' | 'mailbox.backfill_completed' | 'mailbox.revocation_scheduled' | 'mailbox.revoked' | 'usage.period.closed' | 'seal.root.created'>;
         description?: string | null;
     };
     path: {
@@ -4085,6 +4127,10 @@ export type ListMessagesData = {
             value?: string | number | boolean | null;
         } | string;
         /**
+         * Where the answer comes from. `local` (default): the mail InboxCNX stores. `provider`: the mailbox at the provider, also mail past the retention or older than the backfill. Without `label` it searches all folders but sent, drafts, junk and trash; `label=all` searches every folder. The provider sets the order, usually newest first, and its own text search semantics; there is no `total`. The filter takes `label` (at most once, and not below `OR` or `NOT`; required for an IMAP mailbox), `after`, `before`, `from` and `q`, combined with AND, OR and NOT, and `mailboxId` or `mailboxGroupId` beside them. Any other field, and a `sort` other than the default, is refused with `provider_filter_unsupported`. A hit InboxCNX does not store comes back with `stored: false` and only what the provider’s list carries: Gmail lists ids alone, M365 and IMAP add sender, recipients, subject, date and preview. Several mailboxes are listed one after another, each in its provider’s order, so a page may be empty and still carry a `nextCursor`. A revoked mailbox refuses `provider` with `mailbox_revoked`; held mail the provider no longer has shows only in `local`.
+         */
+        source?: 'local' | 'provider';
+        /**
          * Sort axis. `relevance` requires `q` and is reachable to at most 1000 results. Narrow the query instead of paging further. Default: `receivedAt`.
          */
         sort?: 'receivedAt' | 'sentAt' | 'relevance';
@@ -4110,7 +4156,7 @@ export type ListMessagesData = {
 
 export type ListMessagesErrors = {
     /**
-     * Invalid query, malformed cursor, or a page beyond the relevance depth limit
+     * Invalid query, malformed cursor, or a page beyond the relevance depth limit. With `source=provider`: `provider_filter_unsupported`, named in `field`: the provider cannot answer that field, `sort`, `order` or `include=total`; query it with `source=local`. `provider_label_required`: an IMAP mailbox needs `label`
      */
     400: {
         error: {
@@ -4136,7 +4182,7 @@ export type ListMessagesErrors = {
         };
     };
     /**
-     * `connection_scope_missing`: the end user has not granted `read_mail` to the access token’s mailbox; a reconnect asks for it
+     * `connection_scope_missing`: the end user has not granted `read_mail` to the access token’s mailbox; a reconnect asks for it. With `source=provider`: `mailbox_revoked`: the mailbox is revoked, so its provider is not asked. `connection_unreadable`: the mailbox cannot be reached and may need a reconnect
      */
     409: {
         error: {
@@ -4149,7 +4195,20 @@ export type ListMessagesErrors = {
         };
     };
     /**
-     * The query exceeded the read timeout
+     * `provider_budget_exhausted`: InboxCNX keeps live access to one provider account at a quarter of the provider’s limit, so the sync of the mailbox never waits. Retry after `Retry-After` seconds
+     */
+    429: {
+        error: {
+            code: string;
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `query_too_slow`: the query exceeded the read timeout. `rate_limited`: the provider throttles the mailbox. `provider_unavailable`: the provider did not answer. Retry after `Retry-After` seconds
      */
     503: {
         error: {
@@ -4186,6 +4245,14 @@ export type ListMessagesResponses = {
             count: number;
             exact: boolean;
         };
+        /**
+         * Only with `source=provider`: the provider ends this search here, for M365 after 1,000 hits of a text search. Narrow the query to see the rest.
+         */
+        truncated?: true;
+        /**
+         * Only with `source=provider` over several mailboxes: mailboxes in scope whose connection cannot be read right now (a sync error or a removed connection). Their mail is missing from this answer.
+         */
+        unreadableMailboxIds?: Array<string>;
     };
 };
 
@@ -4193,6 +4260,10 @@ export type ListMessagesResponse = ListMessagesResponses[keyof ListMessagesRespo
 
 export type QueryMessagesData = {
     body?: {
+        /**
+         * Where the answer comes from. `local` (default): the mail InboxCNX stores. `provider`: the mailbox at the provider, also mail past the retention or older than the backfill. Without `label` it searches all folders but sent, drafts, junk and trash; `label=all` searches every folder. The provider sets the order, usually newest first, and its own text search semantics; there is no `total`. The filter takes `label` (at most once, and not below `OR` or `NOT`; required for an IMAP mailbox), `after`, `before`, `from` and `q`, combined with AND, OR and NOT, and `mailboxId` or `mailboxGroupId` beside them. Any other field, and a `sort` other than the default, is refused with `provider_filter_unsupported`. A hit InboxCNX does not store comes back with `stored: false` and only what the provider’s list carries: Gmail lists ids alone, M365 and IMAP add sender, recipients, subject, date and preview. Several mailboxes are listed one after another, each in its provider’s order, so a page may be empty and still carry a `nextCursor`. A revoked mailbox refuses `provider` with `mailbox_revoked`; held mail the provider no longer has shows only in `local`.
+         */
+        source?: 'local' | 'provider';
         filter?: MessageFilterNode;
         /**
          * How to sort the results, as an array with exactly one entry: `[{ property, isAscending }]`. A longer array is rejected. Omit to sort by `receivedAt` descending (newest first). Relevance sorting is not available here; use `sort=relevance` on `GET /v1/messages` instead.
@@ -4221,7 +4292,7 @@ export type QueryMessagesData = {
 
 export type QueryMessagesErrors = {
     /**
-     * Invalid filter tree, malformed cursor, or a tree past the depth/count limit
+     * Invalid filter tree, malformed cursor, or a tree past the depth/count limit. With `source=provider`: `provider_filter_unsupported`, named in `field`: the provider cannot answer that field, `sort`, `order` or `include=total`; query it with `source=local`. `provider_label_required`: an IMAP mailbox needs `label`
      */
     400: {
         error: {
@@ -4247,7 +4318,7 @@ export type QueryMessagesErrors = {
         };
     };
     /**
-     * `connection_scope_missing`: the end user has not granted `read_mail` to the access token’s mailbox; a reconnect asks for it
+     * `connection_scope_missing`: the end user has not granted `read_mail` to the access token’s mailbox; a reconnect asks for it. With `source=provider`: `mailbox_revoked`: the mailbox is revoked, so its provider is not asked. `connection_unreadable`: the mailbox cannot be reached and may need a reconnect
      */
     409: {
         error: {
@@ -4260,7 +4331,20 @@ export type QueryMessagesErrors = {
         };
     };
     /**
-     * The query exceeded the read timeout
+     * `provider_budget_exhausted`: InboxCNX keeps live access to one provider account at a quarter of the provider’s limit, so the sync of the mailbox never waits. Retry after `Retry-After` seconds
+     */
+    429: {
+        error: {
+            code: string;
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `query_too_slow`: the query exceeded the read timeout. `rate_limited`: the provider throttles the mailbox. `provider_unavailable`: the provider did not answer. Retry after `Retry-After` seconds
      */
     503: {
         error: {
@@ -4297,6 +4381,14 @@ export type QueryMessagesResponses = {
             count: number;
             exact: boolean;
         };
+        /**
+         * Only with `source=provider`: the provider ends this search here, for M365 after 1,000 hits of a text search. Narrow the query to see the rest.
+         */
+        truncated?: true;
+        /**
+         * Only with `source=provider` over several mailboxes: mailboxes in scope whose connection cannot be read right now (a sync error or a removed connection). Their mail is missing from this answer.
+         */
+        unreadableMailboxIds?: Array<string>;
     };
 };
 
@@ -4418,7 +4510,7 @@ export type GetMessageErrors = {
         };
     };
     /**
-     * No such message for the caller’s organization and application
+     * No such message for the caller’s organization and application, or the provider no longer has an unstored message
      */
     404: {
         error: {
@@ -4431,9 +4523,48 @@ export type GetMessageErrors = {
         };
     };
     /**
-     * `connection_scope_missing`: the end user has not granted `read_mail` to the access token’s mailbox; a reconnect asks for it
+     * `connection_scope_missing`: the end user has not granted `read_mail` to the access token’s mailbox; a reconnect asks for it. `mailbox_revoked`: the mailbox is revoked, so its provider is not asked. `connection_unreadable`: the mailbox cannot be reached and may need a reconnect
      */
     409: {
+        error: {
+            code: string;
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `message_body_too_large`: the text of an unstored message, outside its attachments, is over 2 MiB, too large to read live; import it with `POST /v1/messages/{id}/import`
+     */
+    422: {
+        error: {
+            code: string;
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `provider_budget_exhausted`: InboxCNX keeps live access to one provider account at a quarter of the provider’s limit, so the sync of the mailbox never waits. Retry after `Retry-After` seconds
+     */
+    429: {
+        error: {
+            code: string;
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `rate_limited`: the provider throttles the mailbox. `provider_unavailable`: the provider did not answer. Retry after `Retry-After` seconds
+     */
+    503: {
         error: {
             code: string;
             message: string;
@@ -4541,6 +4672,19 @@ export type UpdateMessageErrors = {
         };
     };
     /**
+     * `provider_budget_exhausted`: InboxCNX keeps live access to one provider account at a quarter of the provider’s limit, so the sync of the mailbox never waits. Retry after `Retry-After` seconds
+     */
+    429: {
+        error: {
+            code: string;
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
      * `provider_unavailable`: the provider is down. `rate_limited`: the provider throttles the mailbox. Retry after `Retry-After` seconds
      */
     503: {
@@ -4565,6 +4709,105 @@ export type UpdateMessageResponses = {
 };
 
 export type UpdateMessageResponse = UpdateMessageResponses[keyof UpdateMessageResponses];
+
+export type ImportMessageData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/messages/{id}/import';
+};
+
+export type ImportMessageErrors = {
+    /**
+     * The credential lacks the `write:mailboxes` scope. `access_not_granted`: the access token’s profile does not request `read_mail`
+     */
+    403: {
+        error: {
+            code: string;
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * No such message for the caller’s organization and application, or the provider no longer has it
+     */
+    404: {
+        error: {
+            code: string;
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `message_already_stored`: InboxCNX stores the message already. `mailbox_halted`: the mailbox is revoked, blocked or paused and takes no mail. `mailbox_revoked`: the mailbox is revoked, so its provider is not asked. `connection_unreadable`: the mailbox cannot be reached and may need a reconnect
+     */
+    409: {
+        error: {
+            code: string;
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `beyond_retention`: the message is older than the retention of its mailbox, or the mailbox stores no mail
+     */
+    422: {
+        error: {
+            code: string;
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `provider_budget_exhausted`: InboxCNX keeps live access to one provider account at a quarter of the provider’s limit, so the sync of the mailbox never waits. Retry after `Retry-After` seconds
+     */
+    429: {
+        error: {
+            code: string;
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `rate_limited`: the provider throttles the mailbox. `provider_unavailable`: the provider did not answer. Retry after `Retry-After` seconds
+     */
+    503: {
+        error: {
+            code: string;
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+};
+
+export type ImportMessageError = ImportMessageErrors[keyof ImportMessageErrors];
+
+export type ImportMessageResponses = {
+    /**
+     * The import is queued
+     */
+    202: unknown;
+};
 
 export type DownloadAttachmentData = {
     body?: never;
@@ -4603,9 +4846,48 @@ export type DownloadAttachmentErrors = {
         };
     };
     /**
-     * `connection_scope_missing`: the end user has not granted `read_mail` to the access token’s mailbox; a reconnect asks for it
+     * `connection_scope_missing`: the end user has not granted `read_mail` to the access token’s mailbox; a reconnect asks for it. For a message InboxCNX does not store: `mailbox_revoked`: the mailbox is revoked, so its provider is not asked. `connection_unreadable`: the mailbox cannot be reached and may need a reconnect
      */
     409: {
+        error: {
+            code: string;
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `message_body_too_large`: the text of a message InboxCNX does not store is too large to read live; import it with `POST /v1/messages/{id}/import`
+     */
+    422: {
+        error: {
+            code: string;
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `provider_budget_exhausted`: InboxCNX keeps live access to one provider account at a quarter of the provider’s limit, so the sync of the mailbox never waits. Retry after `Retry-After` seconds. `rate_limited`: the API key's rate limit, for a message InboxCNX does not store
+     */
+    429: {
+        error: {
+            code: string;
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `rate_limited`: the provider throttles the mailbox. `provider_unavailable`: the provider did not answer. Retry after `Retry-After` seconds
+     */
+    503: {
         error: {
             code: string;
             message: string;
@@ -6498,9 +6780,48 @@ export type PreviewSendErrors = {
         };
     };
     /**
-     * `template_placeholder_missing` with `missing`: `context` lacks a value. `template_placeholder_invalid`: a value breaks the subject. For inline content: `template_invalid` or `signature_invalid` with `issues`, `asset_not_found` with `names`
+     * `mailbox_revoked`: the mailbox is revoked, so its provider is not asked. `connection_unreadable`: the mailbox cannot be reached and may need a reconnect. Only when `quote` is set and InboxCNX does not store the mail of `reply`
+     */
+    409: {
+        error: {
+            code: string;
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `template_placeholder_missing` with `missing`: `context` lacks a value. `template_placeholder_invalid`: a value breaks the subject. For inline content: `template_invalid` or `signature_invalid` with `issues`, `asset_not_found` with `names`. `reply_quote_unavailable`: the mail of `reply` has no date to quote it by. `message_body_too_large`: the text of a mail InboxCNX does not store is too large to read live; import it first
      */
     422: {
+        error: {
+            code: string;
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `provider_budget_exhausted`: InboxCNX keeps live access to one provider account at a quarter of the provider’s limit, so the sync of the mailbox never waits. Retry after `Retry-After` seconds
+     */
+    429: {
+        error: {
+            code: string;
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `rate_limited`: the provider throttles the mailbox. `provider_unavailable`: the provider did not answer. Retry after `Retry-After` seconds
+     */
+    503: {
         error: {
             code: string;
             message: string;
@@ -6578,7 +6899,7 @@ export type RemoveMessageLockErrors = {
         };
     };
     /**
-     * `lock_compliance`: a running compliance lock cannot be weakened. `mailbox_revoked`: the mailbox is revoked, and no lock or legal hold keeps this message
+     * `lock_compliance`: a running compliance lock cannot be weakened. `mailbox_revoked`: the mailbox is revoked, and no lock or legal hold keeps this message. `message_not_stored`: InboxCNX does not store the message, so there is nothing to keep
      */
     409: {
         error: {
@@ -6666,7 +6987,7 @@ export type SetMessageLockErrors = {
         };
     };
     /**
-     * `lock_compliance`: a running compliance lock cannot be weakened. `mailbox_revoked`: the mailbox is revoked, and no lock or legal hold keeps this message. `message_is_draft`: a draft changes until it is sent and takes no lock or legal hold
+     * `lock_compliance`: a running compliance lock cannot be weakened. `mailbox_revoked`: the mailbox is revoked, and no lock or legal hold keeps this message. `message_is_draft`: a draft changes until it is sent and takes no lock or legal hold. `message_not_stored`: InboxCNX does not store the message, so there is nothing to keep
      */
     409: {
         error: {
@@ -6760,7 +7081,7 @@ export type SetMessageLegalHoldErrors = {
         };
     };
     /**
-     * `mailbox_revoked`: the mailbox is revoked, and no lock or legal hold keeps this message. `message_is_draft`: a draft changes until it is sent and takes no lock or legal hold
+     * `mailbox_revoked`: the mailbox is revoked, and no lock or legal hold keeps this message. `message_is_draft`: a draft changes until it is sent and takes no lock or legal hold. `message_not_stored`: InboxCNX does not store the message, so there is nothing to keep
      */
     409: {
         error: {
@@ -7283,6 +7604,19 @@ export type BatchUpdateMessagesErrors = {
         };
     };
     /**
+     * `provider_budget_exhausted`: InboxCNX keeps live access to one provider account at a quarter of the provider’s limit, so the sync of the mailbox never waits. Retry after `Retry-After` seconds
+     */
+    429: {
+        error: {
+            code: string;
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
      * `provider_unavailable`: the provider is down. `rate_limited`: the provider throttles the mailbox. Retry after `Retry-After` seconds
      */
     503: {
@@ -7380,6 +7714,19 @@ export type BatchTrashMessagesErrors = {
      * `move_unsupported`: the mailbox cannot move mail without risking other mail (an IMAP server with neither MOVE nor UIDPLUS). `capabilities.mail.mayMove` of the connection says so up front. Keywords and labels still change
      */
     422: {
+        error: {
+            code: string;
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `provider_budget_exhausted`: InboxCNX keeps live access to one provider account at a quarter of the provider’s limit, so the sync of the mailbox never waits. Retry after `Retry-After` seconds
+     */
+    429: {
         error: {
             code: string;
             message: string;
@@ -7497,6 +7844,19 @@ export type BatchUntrashMessagesErrors = {
         };
     };
     /**
+     * `provider_budget_exhausted`: InboxCNX keeps live access to one provider account at a quarter of the provider’s limit, so the sync of the mailbox never waits. Retry after `Retry-After` seconds
+     */
+    429: {
+        error: {
+            code: string;
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
      * `provider_unavailable`: the provider is down. `rate_limited`: the provider throttles the mailbox. Retry after `Retry-After` seconds
      */
     503: {
@@ -7594,6 +7954,19 @@ export type BatchReportSpamMessagesErrors = {
      * `move_unsupported`: the mailbox cannot move mail without risking other mail (an IMAP server with neither MOVE nor UIDPLUS). `capabilities.mail.mayMove` of the connection says so up front. Keywords and labels still change
      */
     422: {
+        error: {
+            code: string;
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `provider_budget_exhausted`: InboxCNX keeps live access to one provider account at a quarter of the provider’s limit, so the sync of the mailbox never waits. Retry after `Retry-After` seconds
+     */
+    429: {
         error: {
             code: string;
             message: string;
@@ -7711,6 +8084,19 @@ export type BatchMarkNotSpamMessagesErrors = {
         };
     };
     /**
+     * `provider_budget_exhausted`: InboxCNX keeps live access to one provider account at a quarter of the provider’s limit, so the sync of the mailbox never waits. Retry after `Retry-After` seconds
+     */
+    429: {
+        error: {
+            code: string;
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
      * `provider_unavailable`: the provider is down. `rate_limited`: the provider throttles the mailbox. Retry after `Retry-After` seconds
      */
     503: {
@@ -7808,6 +8194,19 @@ export type TrashMessageErrors = {
      * `move_unsupported`: the mailbox cannot move mail without risking other mail (an IMAP server with neither MOVE nor UIDPLUS). `capabilities.mail.mayMove` of the connection says so up front. Keywords and labels still change
      */
     422: {
+        error: {
+            code: string;
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `provider_budget_exhausted`: InboxCNX keeps live access to one provider account at a quarter of the provider’s limit, so the sync of the mailbox never waits. Retry after `Retry-After` seconds
+     */
+    429: {
         error: {
             code: string;
             message: string;
@@ -7919,6 +8318,19 @@ export type UntrashMessageErrors = {
         };
     };
     /**
+     * `provider_budget_exhausted`: InboxCNX keeps live access to one provider account at a quarter of the provider’s limit, so the sync of the mailbox never waits. Retry after `Retry-After` seconds
+     */
+    429: {
+        error: {
+            code: string;
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
      * `provider_unavailable`: the provider is down. `rate_limited`: the provider throttles the mailbox. Retry after `Retry-After` seconds
      */
     503: {
@@ -8020,6 +8432,19 @@ export type ReportSpamMessageErrors = {
         };
     };
     /**
+     * `provider_budget_exhausted`: InboxCNX keeps live access to one provider account at a quarter of the provider’s limit, so the sync of the mailbox never waits. Retry after `Retry-After` seconds
+     */
+    429: {
+        error: {
+            code: string;
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
      * `provider_unavailable`: the provider is down. `rate_limited`: the provider throttles the mailbox. Retry after `Retry-After` seconds
      */
     503: {
@@ -8111,6 +8536,19 @@ export type MarkNotSpamMessageErrors = {
      * `move_unsupported`: the mailbox cannot move mail without risking other mail (an IMAP server with neither MOVE nor UIDPLUS). `capabilities.mail.mayMove` of the connection says so up front. Keywords and labels still change
      */
     422: {
+        error: {
+            code: string;
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `provider_budget_exhausted`: InboxCNX keeps live access to one provider account at a quarter of the provider’s limit, so the sync of the mailbox never waits. Retry after `Retry-After` seconds
+     */
+    429: {
         error: {
             code: string;
             message: string;
@@ -8309,7 +8747,7 @@ export type SendMessageErrors = {
         };
     };
     /**
-     * `too_many_recipients`: more than 25. `invalid_recipient`: the provider refused an address. `from_name_unsupported`: the provider sends under the mailbox’s own name and takes no `fromName`. `idempotency_key_reused`: the key was used with another body. `template_placeholder_missing`: `context` lacks the values named in `missing`. `template_placeholder_invalid`: a value would break the subject. `reply_quote_unavailable`: `quote` is set and the mail replied to is not stored at InboxCNX
+     * `too_many_recipients`: more than 25. `invalid_recipient`: the provider refused an address. `from_name_unsupported`: the provider sends under the mailbox’s own name and takes no `fromName`. `idempotency_key_reused`: the key was used with another body. `template_placeholder_missing`: `context` lacks the values named in `missing`. `template_placeholder_invalid`: a value would break the subject. `reply_quote_unavailable`: `quote` is set and InboxCNX knows no mail of the provider id replied to, or the mail has no date to quote it by. `message_body_too_large`: the text of a mail InboxCNX does not store is too large to read live; import it first
      */
     422: {
         error: {
@@ -8322,7 +8760,7 @@ export type SendMessageErrors = {
         };
     };
     /**
-     * `send_rate_limited`: the InboxCNX send limit for the mailbox, named in `scope`. `mailbox_cap_reached`: the profile’s monthly sent limit (`cap: "sent"`). `provider_send_limit`: the provider’s own sending limit for the mailbox. Retry after `Retry-After` seconds where given
+     * `send_rate_limited`: the InboxCNX send limit for the mailbox, named in `scope`. `mailbox_cap_reached`: the profile’s monthly sent limit (`cap: "sent"`). `provider_send_limit`: the provider’s own sending limit for the mailbox. Retry after `Retry-After` seconds where given. `provider_budget_exhausted`: InboxCNX keeps live access to one provider account at a quarter of the provider’s limit, so the sync of the mailbox never waits. Retry after `Retry-After` seconds
      */
     429: {
         error: {
@@ -8506,7 +8944,7 @@ export type CreateDraftErrors = {
         };
     };
     /**
-     * `mailbox_revoked`. `drafts_not_subscribed`: the mailbox’s subscribed roles leave out `drafts`. `storage_disabled`: the mailbox stores no mail. `mailbox_legal_hold`: a legal hold on the mailbox freezes its mail. `connection_scope_missing`: the end user has not granted `change_mail`. `connection_unreadable`: the mailbox may need a reconnect. `drafts_folder_missing`: the IMAP mailbox has no Drafts folder. `draft_changed_at_provider`: the end user changed the draft in the mail client; the change arrives as `draft.updated`. `draft_etag_mismatch`: the draft changed since `etag`, the current one is in `etag`
+     * `mailbox_revoked`. `drafts_not_subscribed`: the mailbox’s subscribed roles leave out `drafts`. `storage_disabled`: the mailbox stores no mail. `mailbox_legal_hold`: a legal hold on the mailbox freezes its mail. `connection_scope_missing`: the end user has not granted `change_mail`. `connection_unreadable`: the mailbox may need a reconnect. `drafts_folder_missing`: the IMAP mailbox has no Drafts folder. `draft_changed_at_provider`: the end user changed the draft in the mail client; the change arrives as `draft.updated`. `draft_etag_mismatch`: the draft changed since `etag`, the current one is in `etag`. `message_not_stored`: the draft would keep the attachments of a mail InboxCNX does not store. Import the mail first, set `forward.includeAttachments: false`, or send it directly, which takes the attachments from the provider
      */
     409: {
         error: {
@@ -8532,9 +8970,22 @@ export type CreateDraftErrors = {
         };
     };
     /**
-     * `too_many_recipients`. `from_name_unsupported`. `template_placeholder_missing`. `template_placeholder_invalid`. `reply_quote_unavailable`: `quote` is set and InboxCNX does not hold the mail replied to
+     * `too_many_recipients`. `from_name_unsupported`. `template_placeholder_missing`. `template_placeholder_invalid`. `reply_quote_unavailable`: `quote` is set and InboxCNX knows no mail of the provider id replied to, or the mail has no date to quote it by. `message_body_too_large`: the text of a mail InboxCNX does not store is too large to read live; import it first
      */
     422: {
+        error: {
+            code: string;
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `provider_budget_exhausted`: InboxCNX keeps live access to one provider account at a quarter of the provider’s limit, so the sync of the mailbox never waits. Retry after `Retry-After` seconds
+     */
+    429: {
         error: {
             code: string;
             message: string;
@@ -8612,7 +9063,7 @@ export type DeleteDraftErrors = {
         };
     };
     /**
-     * `mailbox_revoked`. `drafts_not_subscribed`: the mailbox’s subscribed roles leave out `drafts`. `storage_disabled`: the mailbox stores no mail. `mailbox_legal_hold`: a legal hold on the mailbox freezes its mail. `connection_scope_missing`: the end user has not granted `change_mail`. `connection_unreadable`: the mailbox may need a reconnect. `drafts_folder_missing`: the IMAP mailbox has no Drafts folder. `draft_changed_at_provider`: the end user changed the draft in the mail client; the change arrives as `draft.updated`. `draft_etag_mismatch`: the draft changed since `etag`, the current one is in `etag`
+     * `mailbox_revoked`. `drafts_not_subscribed`: the mailbox’s subscribed roles leave out `drafts`. `storage_disabled`: the mailbox stores no mail. `mailbox_legal_hold`: a legal hold on the mailbox freezes its mail. `connection_scope_missing`: the end user has not granted `change_mail`. `connection_unreadable`: the mailbox may need a reconnect. `drafts_folder_missing`: the IMAP mailbox has no Drafts folder. `draft_changed_at_provider`: the end user changed the draft in the mail client; the change arrives as `draft.updated`. `draft_etag_mismatch`: the draft changed since `etag`, the current one is in `etag`. `message_not_stored`: the draft would keep the attachments of a mail InboxCNX does not store. Import the mail first, set `forward.includeAttachments: false`, or send it directly, which takes the attachments from the provider
      */
     409: {
         error: {
@@ -8777,7 +9228,7 @@ export type UpdateDraftErrors = {
         };
     };
     /**
-     * `mailbox_revoked`. `drafts_not_subscribed`: the mailbox’s subscribed roles leave out `drafts`. `storage_disabled`: the mailbox stores no mail. `mailbox_legal_hold`: a legal hold on the mailbox freezes its mail. `connection_scope_missing`: the end user has not granted `change_mail`. `connection_unreadable`: the mailbox may need a reconnect. `drafts_folder_missing`: the IMAP mailbox has no Drafts folder. `draft_changed_at_provider`: the end user changed the draft in the mail client; the change arrives as `draft.updated`. `draft_etag_mismatch`: the draft changed since `etag`, the current one is in `etag`
+     * `mailbox_revoked`. `drafts_not_subscribed`: the mailbox’s subscribed roles leave out `drafts`. `storage_disabled`: the mailbox stores no mail. `mailbox_legal_hold`: a legal hold on the mailbox freezes its mail. `connection_scope_missing`: the end user has not granted `change_mail`. `connection_unreadable`: the mailbox may need a reconnect. `drafts_folder_missing`: the IMAP mailbox has no Drafts folder. `draft_changed_at_provider`: the end user changed the draft in the mail client; the change arrives as `draft.updated`. `draft_etag_mismatch`: the draft changed since `etag`, the current one is in `etag`. `message_not_stored`: the draft would keep the attachments of a mail InboxCNX does not store. Import the mail first, set `forward.includeAttachments: false`, or send it directly, which takes the attachments from the provider
      */
     409: {
         error: {
@@ -8803,9 +9254,22 @@ export type UpdateDraftErrors = {
         };
     };
     /**
-     * `too_many_recipients`. `from_name_unsupported`. `template_placeholder_missing`. `template_placeholder_invalid`. `reply_quote_unavailable`: `quote` is set and InboxCNX does not hold the mail replied to
+     * `too_many_recipients`. `from_name_unsupported`. `template_placeholder_missing`. `template_placeholder_invalid`. `reply_quote_unavailable`: `quote` is set and InboxCNX knows no mail of the provider id replied to, or the mail has no date to quote it by. `message_body_too_large`: the text of a mail InboxCNX does not store is too large to read live; import it first
      */
     422: {
+        error: {
+            code: string;
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `provider_budget_exhausted`: InboxCNX keeps live access to one provider account at a quarter of the provider’s limit, so the sync of the mailbox never waits. Retry after `Retry-After` seconds
+     */
+    429: {
         error: {
             code: string;
             message: string;
@@ -9157,8 +9621,14 @@ export type ListThreadsResponses = {
             }>;
             messageCount: number;
             hasAttachment: boolean;
-            firstMessageAt: string;
-            lastMessageAt: string;
+            /**
+             * When the earliest stored message arrived. `null` while the thread holds no stored mail.
+             */
+            firstMessageAt: string | null;
+            /**
+             * When the latest stored message arrived. `null` while the thread holds no stored mail.
+             */
+            lastMessageAt: string | null;
             lastInboundAt: string | null;
             lastOutboundAt: string | null;
             labels: {
@@ -9306,8 +9776,14 @@ export type QueryThreadsResponses = {
             }>;
             messageCount: number;
             hasAttachment: boolean;
-            firstMessageAt: string;
-            lastMessageAt: string;
+            /**
+             * When the earliest stored message arrived. `null` while the thread holds no stored mail.
+             */
+            firstMessageAt: string | null;
+            /**
+             * When the latest stored message arrived. `null` while the thread holds no stored mail.
+             */
+            lastMessageAt: string | null;
             lastInboundAt: string | null;
             lastOutboundAt: string | null;
             labels: {
@@ -9537,8 +10013,14 @@ export type GetThreadResponses = {
         }>;
         messageCount: number;
         hasAttachment: boolean;
-        firstMessageAt: string;
-        lastMessageAt: string;
+        /**
+         * When the earliest stored message arrived. `null` while the thread holds no stored mail.
+         */
+        firstMessageAt: string | null;
+        /**
+         * When the latest stored message arrived. `null` while the thread holds no stored mail.
+         */
+        lastMessageAt: string | null;
         lastInboundAt: string | null;
         lastOutboundAt: string | null;
         labels: {
@@ -11163,6 +11645,15 @@ export type MessageDeletedWebhookPayload = MessageDeletedEvent;
 export type MessageDeletedWebhookRequest = {
     body: MessageDeletedWebhookPayload;
     key: 'message.deleted';
+    path?: never;
+    query?: never;
+};
+
+export type MessagePurgedWebhookPayload = MessagePurgedEvent;
+
+export type MessagePurgedWebhookRequest = {
+    body: MessagePurgedWebhookPayload;
+    key: 'message.purged';
     path?: never;
     query?: never;
 };
