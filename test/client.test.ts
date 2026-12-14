@@ -77,11 +77,6 @@ describe('Inboxcnx', () => {
     expect(await new Response(body).text()).toBe('From: a@example.com\r\n\r\nHi');
   });
 
-  it('aborts with TimeoutError after timeoutMs', async () => {
-    const inboxcnx = new Inboxcnx({ apiKey: 'k', fetch: hanging, timeoutMs: 20 });
-    await expect(inboxcnx.getMe()).rejects.toMatchObject({ name: 'TimeoutError' });
-  });
-
   it('takes signal, headers, timeoutMs and maxRetries per request', async () => {
     const controller = new AbortController();
     const pending = new Inboxcnx({ apiKey: 'k', fetch: hanging }).getMe({

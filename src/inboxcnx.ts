@@ -23,7 +23,7 @@ const Operations = class {
  * the response body and throws `InboxcnxError` outside 2xx.
  *
  * ```ts
- * const inboxcnx = new Inboxcnx({ apiKey: process.env.INBOXCNX_API_KEY });
+ * const inboxcnx = new Inboxcnx({ apiKey: process.env.INBOXCNX_API_KEY! });
  * const me = await inboxcnx.getMe();
  * ```
  */

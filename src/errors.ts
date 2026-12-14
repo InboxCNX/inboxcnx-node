@@ -17,10 +17,16 @@ export class InboxcnxError extends Error {
   }
 }
 
-/** Reads an error response into an InboxcnxError. */
-export async function toInboxcnxError(response: Response): Promise<InboxcnxError> {
+/** Reads an error response into an InboxcnxError. Throws the signal's reason when it aborts the read. */
+export async function toInboxcnxError(
+  response: Response,
+  signal: AbortSignal,
+): Promise<InboxcnxError> {
   const headerId = response.headers.get('x-request-id');
-  const text = await response.text().catch(() => '');
+  const text = await response.text().catch(() => {
+    if (signal.aborted) throw signal.reason;
+    return '';
+  });
   let body: unknown;
   try {
     body = JSON.parse(text);

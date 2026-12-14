@@ -1,7 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { toInboxcnxError } from './errors.js';
 import { createConfig, createClient as createGeneratedClient } from './generated/client/index.js';
-import { IDEMPOTENT_OPERATIONS, type OperationResponses } from './generated/operations.gen.js';
+import {
+  BINARY_OPERATIONS,
+  IDEMPOTENT_OPERATIONS,
+  type OperationResponses,
+} from './generated/operations.gen.js';
 import * as operations from './generated/sdk.gen.js';
 
 export const VERSION: string = JSON.parse(
@@ -115,10 +119,10 @@ function transport(baseFetch: typeof fetch, timeoutMs: number | undefined, maxRe
       }
       if (response?.ok) return response;
       if (response && (last || !RETRY_STATUSES.has(response.status))) {
-        throw await toInboxcnxError(response);
+        throw await toInboxcnxError(response, signal);
       }
       const delay = retryDelay(response, retry);
-      if (delay === null) throw await toInboxcnxError(response as Response);
+      if (delay === null) throw await toInboxcnxError(response as Response, signal);
       await response?.body?.cancel();
       await sleep(delay, signal);
     }
@@ -138,16 +142,24 @@ export function bindOperations(options: InboxcnxOptions): InboxcnxOperations {
   );
   const baseFetch = options.fetch ?? globalThis.fetch;
   const idempotent = new Set<string>(IDEMPOTENT_OPERATIONS);
+  const binary = new Set<string>(BINARY_OPERATIONS);
   const bound: Record<string, unknown> = {};
   for (const [name, operation] of Object.entries(operations)) {
     if (typeof operation !== 'function') continue;
-    bound[name] = (call: RequestOptions = {}) => {
+    bound[name] = (call: RequestOptions & { body?: unknown } = {}) => {
       const { timeoutMs, maxRetries, ...rest } = call;
       const headers = { ...rest.headers };
-      if (idempotent.has(name) && !Object.keys(headers).some((h) => /^idempotency-key$/i.test(h))) {
+      const given = new Set(Object.keys(headers).map((h) => h.toLowerCase()));
+      if (idempotent.has(name) && !given.has('idempotency-key')) {
         headers['Idempotency-Key'] = crypto.randomUUID();
       }
+      // The generated upload operations default to a wildcard, which the API refuses.
+      if (rest.body instanceof Blob && !given.has('content-type')) {
+        headers['Content-Type'] = rest.body.type || 'application/octet-stream';
+      }
       return (operation as (o: unknown) => Promise<unknown>)({
+        // Otherwise the file's own content type decides how it is parsed.
+        ...(binary.has(name) && { parseAs: 'blob' }),
         ...rest,
         headers,
         client,

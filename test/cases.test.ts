@@ -14,6 +14,8 @@ type FakeResponse = {
   body?: unknown;
   text?: string;
   networkError?: boolean;
+  noResponse?: boolean;
+  noBody?: boolean;
 };
 type ExpectedError = {
   status: number;
@@ -23,6 +25,13 @@ type ExpectedError = {
   details: Record<string, unknown>;
 };
 
+/** Rejects when the signal aborts, never resolves. */
+const aborted = (signal: AbortSignal) =>
+  new Promise<never>((_, reject) => {
+    if (signal.aborted) return reject(signal.reason);
+    signal.addEventListener('abort', () => reject(signal.reason), { once: true });
+  });
+
 function fakeFetch(responses: FakeResponse[]) {
   const requests: Request[] = [];
   const fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -31,6 +40,11 @@ function fakeFetch(responses: FakeResponse[]) {
     const next = responses[requests.length - 1];
     if (!next) throw new Error(`unexpected request ${requests.length}`);
     if (next.networkError) throw new TypeError('fetch failed');
+    if (next.noResponse) return aborted(request.signal);
+    if (next.noBody) {
+      const body = new ReadableStream({ pull: () => aborted(request.signal) });
+      return new Response(body, { status: next.status });
+    }
     const body = next.text ?? JSON.stringify(next.body);
     return new Response(body, {
       status: next.status ?? 200,
@@ -65,13 +79,20 @@ async function settle<T>(promise: Promise<T>): Promise<{ value?: T; error?: unkn
 describe('requests', () => {
   type Case = {
     name: string;
-    client?: { maxRetries?: number };
-    call: { operation: string; options: Record<string, unknown> };
+    client?: { maxRetries?: number; timeoutMs?: number };
+    call: {
+      operation: string;
+      options: Record<string, unknown>;
+      file?: { content: string; type?: string };
+    };
     responses: FakeResponse[];
     expect: {
       result?: unknown;
       error?: ExpectedError;
       networkError?: boolean;
+      timeout?: boolean;
+      file?: string;
+      contentType?: string;
       requests: number;
       delaysMs?: number[];
       delaysMaxMs?: number[];
@@ -101,11 +122,25 @@ describe('requests', () => {
       >;
       const call = client[c.call.operation];
       if (!call) throw new Error(`no operation ${c.call.operation}`);
-      const { value, error } = await settle(call(c.call.options));
+      const { value, error } = await settle(
+        call(
+          c.call.file
+            ? {
+                ...c.call.options,
+                body: new Blob([c.call.file.content], { type: c.call.file.type }),
+              }
+            : c.call.options,
+        ),
+      );
 
       if (c.expect.error) expectError(error, c.expect.error);
       else if (c.expect.networkError) expect(error).toBeInstanceOf(TypeError);
-      else {
+      else if (c.expect.timeout) expect(error).toMatchObject({ name: 'TimeoutError' });
+      else if (c.expect.file !== undefined) {
+        expect(error).toBeUndefined();
+        expect(value).toBeInstanceOf(Blob);
+        expect(await (value as Blob).text()).toBe(c.expect.file);
+      } else {
         expect(error).toBeUndefined();
         expect(value).toEqual(c.expect.result);
       }
@@ -118,6 +153,10 @@ describe('requests', () => {
           expect(d).toBeLessThanOrEqual(c.expect.delaysMaxMs?.[i] ?? 0);
         });
       }
+      if (c.expect.contentType) {
+        expect(requests[0]?.headers.get('content-type')).toBe(c.expect.contentType);
+      }
+      if (c.call.file) expect(await requests[0]?.text()).toBe(c.call.file.content);
       const keys = requests.map((r) => r.headers.get('idempotency-key'));
       if (c.expect.idempotencyKey === 'absent') expect(keys.every((k) => k === null)).toBe(true);
       else if (c.expect.idempotencyKey === 'generated') {

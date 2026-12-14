@@ -1,3 +1,5 @@
+// Type-checks the README's examples. Keep them in step with README.md by hand.
+import { openAsBlob } from 'node:fs';
 import { Inboxcnx, InboxcnxError } from '../src/index.js';
 
 declare const messageId: string,
@@ -9,7 +11,7 @@ declare const messageId: string,
   secret: string,
   raw: Buffer;
 const inboxcnx = new Inboxcnx({ apiKey: 'k', timeoutMs: 30_000, maxRetries: 3 });
-export async function f() {
+export async function readmeExamples() {
   const me = await inboxcnx.getMe();
   const message = await inboxcnx.getMessage({
     path: { id: messageId },
@@ -26,6 +28,20 @@ export async function f() {
     if (error instanceof InboxcnxError && error.code === 'draft_etag_mismatch') error.details.etag;
   }
   await inboxcnx.listMessages({ query: { mailboxId }, timeoutMs: 5_000, signal });
+  const file = await openAsBlob('report.pdf', { type: 'application/pdf' });
+  const { uploadId } = await inboxcnx.uploadAttachment({
+    query: { mailboxId, filename: 'report.pdf' },
+    body: file,
+  });
+  await inboxcnx.sendMessage({
+    path: { id: mailboxId },
+    body: {
+      to: [{ email: 'jane@example.com' }],
+      subject: 'Report',
+      body: { text: 'The report is attached.' },
+      attachments: [{ uploadId }],
+    },
+  });
   const rawMail = await inboxcnx.downloadRawMessage({ path: { id: messageId }, parseAs: 'stream' });
   const event = Inboxcnx.verifyWebhook(raw, 'h', secret);
   if (event.type === 'message.received') event.data.message;
@@ -38,14 +54,14 @@ export async function f() {
   });
   return { me, rawMail };
 }
-export async function g() {
-  const s: ReadableStream<Uint8Array> = await inboxcnx.downloadRawMessage({
+export async function outputTypes() {
+  const stream: ReadableStream<Uint8Array> = await inboxcnx.downloadRawMessage({
     path: { id: 'x' },
     parseAs: 'stream',
   });
-  const m = await inboxcnx.getMessage({ path: { id: 'x' } });
-  m.subject satisfies string | null;
+  const message = await inboxcnx.getMessage({ path: { id: 'x' } });
+  message.subject satisfies string | null;
   // @ts-expect-error a message is not a stream
-  const n: ReadableStream = await inboxcnx.getMessage({ path: { id: 'x' } });
-  return { s, n };
+  const notAStream: ReadableStream = await inboxcnx.getMessage({ path: { id: 'x' } });
+  return { stream, notAStream };
 }

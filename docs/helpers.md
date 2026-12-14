@@ -39,11 +39,26 @@ The operations that require an `Idempotency-Key` (sending a message, sending a
 draft) get a random UUID when the caller gives none. The key stays the same
 across the retries of one call, so a retried send goes out once.
 
+### Uploads
+
+The request body is the file itself, without JSON or multipart around it. The
+client picks the `Content-Type` in this order:
+
+1. the header the caller set,
+2. the type of the file object (`blob.type` in JavaScript),
+3. `application/octet-stream`.
+
+### Downloads
+
+An operation that answers with a file returns it as binary data, whatever its
+content type: a JSON attachment is not parsed. The caller can ask for a stream
+instead (`parseAs: 'stream'` in JavaScript).
+
 ### Timeout
 
-The timeout covers the whole call, retries and waits included. It surfaces as
-the platform's own timeout error (`TimeoutError` in JavaScript), not as an
-`InboxcnxError`.
+The timeout covers the whole call: retries, waits and reading the body. It
+surfaces as the platform's own timeout error (`TimeoutError` in JavaScript),
+not as an `InboxcnxError`.
 
 ## InboxcnxError
 
@@ -94,10 +109,12 @@ truncated, since a partial structure would misplace text. Otherwise:
 
 `test/cases/*.json` hold the shared cases, one file per helper:
 
-- `requests.json`: a call by `operationId` with its options, the responses the
-  fake HTTP layer gives in order (`status`, `headers`, `body` or `text`, or
-  `networkError`), and the expected result or error, request count, waits and
-  `Idempotency-Key` handling.
+- `requests.json`: a call by `operationId` with its options and the `file` it
+  uploads, the responses the fake HTTP layer gives in order (`status`,
+  `headers`, `body` or `text`; `networkError`; `noResponse` when none ever
+  comes; `noBody` when the body never arrives), and the expected result,
+  downloaded `file`, error or `timeout`, request count, waits, `contentType`
+  of the request and `Idempotency-Key` handling.
 - `paginate.json`: the pages in order, the expected items, the cursors sent
   and an error if one ends the iteration.
 - `webhooks.json`: the current time, secret, raw body, header and the expected

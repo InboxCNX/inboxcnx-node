@@ -51,12 +51,17 @@ for (const entry of readdirSync(OUT, { recursive: true, withFileTypes: true })) 
 // The operations that take a required Idempotency-Key, for the client to fill.
 const resolve = (p) => (p.$ref ? spec.components.parameters[p.$ref.split('/').pop()] : p);
 const idempotent = [];
+// The operations that answer with a file, whatever its content type.
+const binary = [];
 for (const item of Object.values(spec.paths)) {
   for (const op of Object.values(item)) {
     const params = (op.parameters ?? []).map(resolve);
     if (params.some((p) => p.in === 'header' && p.required && /^idempotency-key$/i.test(p.name))) {
       idempotent.push(op.operationId);
     }
+    const success = Object.entries(op.responses).filter(([status]) => status.startsWith('2'));
+    const bodies = success.flatMap(([, r]) => Object.values(r.content ?? {}));
+    if (bodies.some((b) => b.schema?.format === 'binary')) binary.push(op.operationId);
   }
 }
 // Each operation's success responses by name: TypeScript cannot read them off
@@ -78,6 +83,7 @@ writeFileSync(
     `import type { ${responses.map(([, t]) => t).join(', ')} } from './types.gen.js';`,
     '',
     `export const IDEMPOTENT_OPERATIONS = ${JSON.stringify(idempotent.sort())} as const;`,
+    `export const BINARY_OPERATIONS = ${JSON.stringify(binary.sort())} as const;`,
     '',
     'export type OperationResponses = {',
     ...responses.map(([n, t]) => `  ${n}: ${t};`),

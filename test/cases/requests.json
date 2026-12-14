@@ -544,5 +544,187 @@
       "requests": 2,
       "idempotencyKey": "key-1"
     }
+  },
+  {
+    "name": "an upload sends the type of its file",
+    "call": {
+      "operation": "uploadAttachment",
+      "options": {
+        "query": {
+          "mailboxId": "mbx_1",
+          "filename": "a.pdf"
+        }
+      },
+      "file": {
+        "content": "%PDF",
+        "type": "application/pdf"
+      }
+    },
+    "responses": [
+      {
+        "status": 201,
+        "body": {
+          "uploadId": "upl_1"
+        }
+      }
+    ],
+    "expect": {
+      "result": {
+        "uploadId": "upl_1"
+      },
+      "requests": 1,
+      "contentType": "application/pdf"
+    }
+  },
+  {
+    "name": "an upload of a file without a type is sent as binary",
+    "call": {
+      "operation": "uploadAttachment",
+      "options": {
+        "query": {
+          "mailboxId": "mbx_1",
+          "filename": "a.pdf"
+        }
+      },
+      "file": {
+        "content": "%PDF"
+      }
+    },
+    "responses": [
+      {
+        "status": 201,
+        "body": {
+          "uploadId": "upl_1"
+        }
+      }
+    ],
+    "expect": {
+      "result": {
+        "uploadId": "upl_1"
+      },
+      "requests": 1,
+      "contentType": "application/octet-stream"
+    }
+  },
+  {
+    "name": "the caller's Content-Type is kept for an upload",
+    "call": {
+      "operation": "uploadAttachment",
+      "options": {
+        "query": {
+          "mailboxId": "mbx_1",
+          "filename": "a.pdf"
+        },
+        "headers": {
+          "content-type": "text/plain"
+        }
+      },
+      "file": {
+        "content": "%PDF",
+        "type": "application/pdf"
+      }
+    },
+    "responses": [
+      {
+        "status": 201,
+        "body": {
+          "uploadId": "upl_1"
+        }
+      }
+    ],
+    "expect": {
+      "result": {
+        "uploadId": "upl_1"
+      },
+      "requests": 1,
+      "contentType": "text/plain"
+    }
+  },
+  {
+    "name": "a raw message downloads as a file",
+    "call": {
+      "operation": "downloadRawMessage",
+      "options": {
+        "path": {
+          "id": "x_1"
+        }
+      }
+    },
+    "responses": [
+      {
+        "status": 200,
+        "headers": {
+          "Content-Type": "message/rfc822"
+        },
+        "text": "From: a@example.com\r\n\r\nHi"
+      }
+    ],
+    "expect": {
+      "file": "From: a@example.com\r\n\r\nHi",
+      "requests": 1
+    }
+  },
+  {
+    "name": "a JSON attachment downloads as a file, unparsed",
+    "call": {
+      "operation": "downloadAttachment",
+      "options": {
+        "path": {
+          "id": "x_1"
+        }
+      }
+    },
+    "responses": [
+      {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "text": "{\"a\":1}"
+      }
+    ],
+    "expect": {
+      "file": "{\"a\":1}",
+      "requests": 1
+    }
+  },
+  {
+    "name": "timeout before a response",
+    "client": {
+      "timeoutMs": 20
+    },
+    "call": {
+      "operation": "getMe",
+      "options": {}
+    },
+    "responses": [
+      {
+        "noResponse": true
+      }
+    ],
+    "expect": {
+      "timeout": true,
+      "requests": 1
+    }
+  },
+  {
+    "name": "timeout while an error body is read",
+    "client": {
+      "timeoutMs": 20
+    },
+    "call": {
+      "operation": "getMe",
+      "options": {}
+    },
+    "responses": [
+      {
+        "status": 500,
+        "noBody": true
+      }
+    ],
+    "expect": {
+      "timeout": true,
+      "requests": 1
+    }
   }
 ]

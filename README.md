@@ -72,7 +72,39 @@ const inboxcnx = new Inboxcnx({ apiKey, timeoutMs: 30_000, maxRetries: 3 });
 await inboxcnx.listMessages({ query: { mailboxId }, timeoutMs: 5_000, signal });
 ```
 
+### Uploads
+
+A send takes up to 5 MB of attachments inline as base64, all of them together.
+Upload anything larger first and reference it by its `uploadId`. `openAsBlob`
+reads the file from disk while it is sent:
+
+```ts
+import { openAsBlob } from 'node:fs';
+
+const file = await openAsBlob('report.pdf', { type: 'application/pdf' });
+const { uploadId } = await inboxcnx.uploadAttachment({
+  query: { mailboxId, filename: 'report.pdf' },
+  body: file,
+});
+
+await inboxcnx.sendMessage({
+  path: { id: mailboxId },
+  body: {
+    to: [{ email: 'jane@example.com' }],
+    subject: 'Report',
+    body: { text: 'The report is attached.' },
+    attachments: [{ uploadId }],
+  },
+});
+```
+
+The connection's `capabilities.mail.maxSizeAttachmentsPerEmail` is the limit
+for all attachments of one mail.
+
 ### Downloads
+
+A download returns a `Blob`. Pass `parseAs: 'stream'` to read a large file
+without holding it in memory:
 
 ```ts
 const raw = await inboxcnx.downloadRawMessage({ path: { id: messageId }, parseAs: 'stream' });
