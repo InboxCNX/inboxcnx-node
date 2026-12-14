@@ -64,6 +64,7 @@ export type MessageReceivedEvent = {
             body: {
                 text: string | null;
                 html: string | null;
+                truncated?: boolean;
             };
             attachments: Array<{
                 id: string;
@@ -206,6 +207,10 @@ export type BuiltinEnrichment = {
             } | null;
             error: 'unparseable' | null;
         }>;
+        /**
+         * The results are over the size limit. The rest are left out.
+         */
+        truncated?: boolean;
     } | {
         version: number;
         detected: false;
@@ -271,7 +276,7 @@ export type BuiltinEnrichment = {
             sequence: number | null;
         }>;
         /**
-         * More than 50 events. The rest are left out.
+         * More than 50 events in one calendar file, or results over the size limit. The rest are left out.
          */
         truncated: boolean;
     } | {
@@ -409,7 +414,7 @@ export type BuiltinEnrichment = {
             }>;
         }>;
         /**
-         * Text past 64 KB or past 20 parts was left out.
+         * Text past 64 KB, past 20 parts of the mail or of one attached mail, or past the size limit was left out.
          */
         truncated: boolean;
     } | {
@@ -699,6 +704,7 @@ export type MessageEnrichEvent = {
             body: {
                 text: string | null;
                 html: string | null;
+                truncated?: boolean;
             };
             attachments: Array<{
                 id: string;
@@ -798,6 +804,7 @@ export type DraftCreatedEvent = {
             body: {
                 text: string | null;
                 html: string | null;
+                truncated?: boolean;
             };
             attachments: Array<{
                 id: string;
@@ -892,6 +899,7 @@ export type DraftUpdatedEvent = {
             body: {
                 text: string | null;
                 html: string | null;
+                truncated?: boolean;
             };
             attachments: Array<{
                 id: string;
@@ -986,6 +994,7 @@ export type DraftSentEvent = {
             body: {
                 text: string | null;
                 html: string | null;
+                truncated?: boolean;
             };
             attachments: Array<{
                 id: string;
@@ -1387,6 +1396,10 @@ export type MessageFilterNode = {
      */
     notKeyword?: string;
     /**
+     * Only unread (`true`) or only read (`false`) messages. The same as `notKeyword=$seen` and `keyword=$seen`. A message not stored whose state the provider did not list counts as unread.
+     */
+    unread?: boolean | 'true' | 'false';
+    /**
      * Only messages carrying this label: either a system role (e.g. `inbox`, `sent`) or a source-specific custom label (e.g. a Gmail label).
      */
     label?: string;
@@ -1526,7 +1539,7 @@ export type Message = {
      */
     archived: boolean;
     /**
-     * The formats `bodyFormat` asks for, each `null` when the mail has no such part. A format not asked for is absent.
+     * The formats `bodyFormat` asks for, each `null` when the mail has no such part. A format not asked for is absent. `truncated` is always present.
      */
     body: {
         text?: string | null;
@@ -1538,6 +1551,10 @@ export type Message = {
          * The body as CommonMark with GFM tables, generated on read from `html`, or from `text` when the mail has no HTML or its HTML is larger than 1 MiB or nested too deep. Text is backslash-escaped, so it never forms raw HTML, a link or emphasis. Links keep their URL only for `http`, `https` and `mailto`, images only for `http`, `https` and `cid:` (the attachment with that `cid` serves it); any other link or image is reduced to its text. Remote images are not removed: whether they load is the client’s decision, as for `html`. `null` when the mail has neither HTML nor text.
          */
         markdown?: string | null;
+        /**
+         * The text or the HTML of the mail is over 2 MiB: `text` holds its first 2 MiB and `html` is `null`. `GET /v1/raw/{id}` serves a stored mail whole.
+         */
+        truncated: boolean;
     };
     attachments: Array<{
         id: string;
@@ -1847,6 +1864,18 @@ export type ThreadFilterNode = {
      * Only threads in which at least one message does NOT carry this label. `notLabel=trash` leaves out threads whose every message is in the trash.
      */
     notLabel?: string;
+    /**
+     * Only threads in which at least one message carries this JMAP keyword, e.g. `$flagged` or `$seen`.
+     */
+    keyword?: string;
+    /**
+     * Only threads in which at least one message does NOT carry this JMAP keyword. `notKeyword=$seen` finds threads with unread mail. A message not stored whose state the provider did not list does not count.
+     */
+    notKeyword?: string;
+    /**
+     * Only threads with at least one unread (`true`) or at least one read (`false`) message. The same as `notKeyword=$seen` and `keyword=$seen`, so a thread with both matches either value.
+     */
+    unread?: boolean | 'true' | 'false';
     /**
      * Only threads whose `threadEnrichment` contains this shape, e.g. `{"assignee": "alice"}`. A nested object or a list matches when it contains the given one. In a query string, pass it JSON-encoded.
      */
@@ -4071,6 +4100,10 @@ export type ListMessagesData = {
          */
         notKeyword?: string;
         /**
+         * Only unread (`true`) or only read (`false`) messages. The same as `notKeyword=$seen` and `keyword=$seen`. A message not stored whose state the provider did not list counts as unread.
+         */
+        unread?: boolean | 'true' | 'false';
+        /**
          * Only messages carrying this label: either a system role (e.g. `inbox`, `sent`) or a source-specific custom label (e.g. a Gmail label).
          */
         label?: string;
@@ -4536,19 +4569,6 @@ export type GetMessageErrors = {
         };
     };
     /**
-     * `message_body_too_large`: the text of an unstored message, outside its attachments, is over 2 MiB, too large to read live; import it with `POST /v1/messages/{id}/import`
-     */
-    422: {
-        error: {
-            code: string;
-            message: string;
-            /**
-             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
-             */
-            requestId?: string;
-        };
-    };
-    /**
      * `provider_budget_exhausted`: InboxCNX keeps live access to one provider account at a quarter of the provider’s limit, so the sync of the mailbox never waits. Retry after `Retry-After` seconds
      */
     429: {
@@ -4859,19 +4879,6 @@ export type DownloadAttachmentErrors = {
         };
     };
     /**
-     * `message_body_too_large`: the text of a message InboxCNX does not store is too large to read live; import it with `POST /v1/messages/{id}/import`
-     */
-    422: {
-        error: {
-            code: string;
-            message: string;
-            /**
-             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
-             */
-            requestId?: string;
-        };
-    };
-    /**
      * `provider_budget_exhausted`: InboxCNX keeps live access to one provider account at a quarter of the provider’s limit, so the sync of the mailbox never waits. Retry after `Retry-After` seconds. `rate_limited`: the API key's rate limit, for a message InboxCNX does not store
      */
     429: {
@@ -5148,7 +5155,7 @@ export type UploadAttachmentErrors = {
         };
     };
     /**
-     * `upload_too_large`: more than 35 MB
+     * `upload_too_large`: more than the connection takes per mail
      */
     413: {
         error: {
@@ -6793,7 +6800,20 @@ export type PreviewSendErrors = {
         };
     };
     /**
-     * `template_placeholder_missing` with `missing`: `context` lacks a value. `template_placeholder_invalid`: a value breaks the subject. For inline content: `template_invalid` or `signature_invalid` with `issues`, `asset_not_found` with `names`. `reply_quote_unavailable`: the mail of `reply` has no date to quote it by. `message_body_too_large`: the text of a mail InboxCNX does not store is too large to read live; import it first
+     * `payload_too_large`: the request body is too large
+     */
+    413: {
+        error: {
+            code: string;
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `template_placeholder_missing` with `missing`: `context` lacks a value. `template_placeholder_invalid`: a value breaks the subject. For inline content: `template_invalid` or `signature_invalid` with `issues`, `asset_not_found` with `names`. `reply_quote_unavailable`: the mail of `reply` has no date to quote it by. `message_body_too_large`: the rendered text or HTML is over 2 MiB, after Markdown, template, signature and quote
      */
     422: {
         error: {
@@ -8747,7 +8767,7 @@ export type SendMessageErrors = {
         };
     };
     /**
-     * `too_many_recipients`: more than 25. `invalid_recipient`: the provider refused an address. `from_name_unsupported`: the provider sends under the mailbox’s own name and takes no `fromName`. `idempotency_key_reused`: the key was used with another body. `template_placeholder_missing`: `context` lacks the values named in `missing`. `template_placeholder_invalid`: a value would break the subject. `reply_quote_unavailable`: `quote` is set and InboxCNX knows no mail of the provider id replied to, or the mail has no date to quote it by. `message_body_too_large`: the text of a mail InboxCNX does not store is too large to read live; import it first
+     * `too_many_recipients`: more than 25. `invalid_recipient`: the provider refused an address. `from_name_unsupported`: the provider sends under the mailbox’s own name and takes no `fromName`. `idempotency_key_reused`: the key was used with another body. `template_placeholder_missing`: `context` lacks the values named in `missing`. `template_placeholder_invalid`: a value would break the subject. `reply_quote_unavailable`: `quote` is set and InboxCNX knows no mail of the provider id replied to, or the mail has no date to quote it by. `message_body_too_large`: the rendered text or HTML is over 2 MiB, after Markdown, template, signature and quote
      */
     422: {
         error: {
@@ -8970,7 +8990,7 @@ export type CreateDraftErrors = {
         };
     };
     /**
-     * `too_many_recipients`. `from_name_unsupported`. `template_placeholder_missing`. `template_placeholder_invalid`. `reply_quote_unavailable`: `quote` is set and InboxCNX knows no mail of the provider id replied to, or the mail has no date to quote it by. `message_body_too_large`: the text of a mail InboxCNX does not store is too large to read live; import it first
+     * `too_many_recipients`. `from_name_unsupported`. `template_placeholder_missing`. `template_placeholder_invalid`. `reply_quote_unavailable`: `quote` is set and InboxCNX knows no mail of the provider id replied to, or the mail has no date to quote it by. `message_body_too_large`: the rendered text or HTML is over 2 MiB, after Markdown, template, signature and quote
      */
     422: {
         error: {
@@ -9254,7 +9274,7 @@ export type UpdateDraftErrors = {
         };
     };
     /**
-     * `too_many_recipients`. `from_name_unsupported`. `template_placeholder_missing`. `template_placeholder_invalid`. `reply_quote_unavailable`: `quote` is set and InboxCNX knows no mail of the provider id replied to, or the mail has no date to quote it by. `message_body_too_large`: the text of a mail InboxCNX does not store is too large to read live; import it first
+     * `too_many_recipients`. `from_name_unsupported`. `template_placeholder_missing`. `template_placeholder_invalid`. `reply_quote_unavailable`: `quote` is set and InboxCNX knows no mail of the provider id replied to, or the mail has no date to quote it by. `message_body_too_large`: the rendered text or HTML is over 2 MiB, after Markdown, template, signature and quote, or the draft was changed in the mail client beyond that and the change brings no `body`
      */
     422: {
         error: {
@@ -9392,7 +9412,7 @@ export type SendDraftErrors = {
         };
     };
     /**
-     * `no_recipients`: the draft has no recipient. `too_many_recipients`. `invalid_recipient`. `idempotency_key_reused`: the key was used for another draft or etag
+     * `no_recipients`: the draft has no recipient. `too_many_recipients`. `invalid_recipient`. `idempotency_key_reused`: the key was used for another draft or etag. `message_body_too_large`: the draft was changed in the mail client and its text or HTML is over 2 MiB; change it with a new `body` first
      */
     422: {
         error: {
@@ -9496,6 +9516,18 @@ export type ListThreadsData = {
          * Only threads in which at least one message does NOT carry this label. `notLabel=trash` leaves out threads whose every message is in the trash.
          */
         notLabel?: string;
+        /**
+         * Only threads in which at least one message carries this JMAP keyword, e.g. `$flagged` or `$seen`.
+         */
+        keyword?: string;
+        /**
+         * Only threads in which at least one message does NOT carry this JMAP keyword. `notKeyword=$seen` finds threads with unread mail. A message not stored whose state the provider did not list does not count.
+         */
+        notKeyword?: string;
+        /**
+         * Only threads with at least one unread (`true`) or at least one read (`false`) message. The same as `notKeyword=$seen` and `keyword=$seen`, so a thread with both matches either value.
+         */
+        unread?: boolean | 'true' | 'false';
         /**
          * Only threads whose `threadEnrichment` contains this shape, e.g. `{"assignee": "alice"}`. A nested object or a list matches when it contains the given one. In a query string, pass it JSON-encoded.
          */
@@ -9675,10 +9707,10 @@ export type QueryThreadsData = {
     body?: {
         filter?: ThreadFilterNode;
         /**
-         * How to sort the results, as an array with exactly one entry: `[{ property, isAscending }]`. A longer array is rejected. Omit to sort by most recently active thread first.
+         * How to sort the results, as an array with exactly one entry: `[{ property, isAscending }]`. A longer array is rejected. `lastMessageAt` is the most recent message, `firstMessageAt` the first one. Omit to sort by most recently active thread first.
          */
         sort?: Array<{
-            property: 'lastMessageAt';
+            property: 'lastMessageAt' | 'firstMessageAt';
             isAscending: boolean;
         }>;
         /**
@@ -11094,14 +11126,17 @@ export type StartBackfillData = {
         since: string;
         roles?: Array<'inbox' | 'sent' | 'archive' | 'drafts' | 'junk' | 'trash'>;
         labels?: Array<string>;
+        estimatedMessages?: number;
     } | {
         days: number;
         roles?: Array<'inbox' | 'sent' | 'archive' | 'drafts' | 'junk' | 'trash'>;
         labels?: Array<string>;
+        estimatedMessages?: number;
     } | {
         all: true;
         roles?: Array<'inbox' | 'sent' | 'archive' | 'drafts' | 'junk' | 'trash'>;
         labels?: Array<string>;
+        estimatedMessages?: number;
     };
     path: {
         id: string;
@@ -11305,7 +11340,7 @@ export type EstimateBackfillErrors = {
         };
     };
     /**
-     * `rate_limited`: another request to the mailbox is running; retry after `Retry-After`
+     * `rate_limited`: another request to the mailbox is running, or its connection is still being set up; retry after `Retry-After`
      */
     503: {
         error: {

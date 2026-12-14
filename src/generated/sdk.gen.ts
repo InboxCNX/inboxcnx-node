@@ -674,7 +674,7 @@ export const verifyMessage = <ThrowOnError extends boolean = false>(options: Opt
 /**
  * Upload an attachment to send
  *
- * Uploads a file too large to send inline, as the raw bytes of the request body. Reference it in `POST /v1/mailboxes/{id}/messages/send` as `{ "uploadId": "…" }`, from the same mailbox, within 24 hours; it expires after that. Up to 35 MB per file; the provider’s limit for the whole mail still applies at the send (Gmail and M365: 25 MB of attachments). Unexpired uploads count against a quota per mailbox. Sending must be approved for your organization. A Whitelabel application uploads with an access token of the mailbox, its group or its tenant, as it sends.
+ * Uploads a file too large to send inline, as the raw bytes of the request body. Reference it in `POST /v1/mailboxes/{id}/messages/send` as `{ "uploadId": "…" }`, from the same mailbox, within 24 hours; it expires after that. A file may be as large as the attachments of one mail, which the connection declares as `capabilities.mail.maxSizeAttachmentsPerEmail` (Gmail and M365: 25 MB); the whole mail is held to the same limit at the send. Unexpired uploads count against a quota per mailbox. Sending must be approved for your organization. A Whitelabel application uploads with an access token of the mailbox, its group or its tenant, as it sends.
  */
 export const uploadAttachment = <ThrowOnError extends boolean = false>(options: Options<UploadAttachmentData, ThrowOnError>): RequestResult<UploadAttachmentResponses, UploadAttachmentErrors, ThrowOnError> => (options.client ?? client).post<UploadAttachmentResponses, UploadAttachmentErrors, ThrowOnError>({
     bodySerializer: null,
@@ -2013,11 +2013,13 @@ export const getBackfill = <ThrowOnError extends boolean = false>(options: Optio
  *
  * **Range.** `{ "since": "<ISO date>" }`, `{ "days": n }` or `{ "all": true }`, ending at the time of the request. `roles` and `labels` narrow the run to part of the mailbox’s filter, e.g. one label just added. Giving one of them counts the other as empty. Without them the run follows the mailbox’s filter as it stands while it runs.
  *
+ * **Progress.** `estimatedMessages` takes the count of the range you already have, e.g. from the estimate, as the total the run shows its progress against. Without it the request counts the range itself, and a range too large to count in one request gets no total.
+ *
  * **Delivery.** The run delivers every mail of the range that matches the mailbox’s folders and labels (`effectiveRoles`, `subscribedLabels`), or the part given as `roles` and `labels`, as `message.received` with `data.origin: "backfill"`. It stores only mail within the mailbox’s retention. Mail the mailbox already received is not delivered or billed again, so overlapping ranges cost nothing twice. Subscribed endpoints receive `mailbox.backfill_completed` when the run ends.
  *
  * **Billing.** Backfill mail counts against the allowance like live mail, but never against the Profile’s limits, which cap new mail only.
  *
- * **Waiting.** The run waits while the mailbox is paused or blocked, or its connection needs a reconnect, and continues on its own.
+ * **Waiting.** The run waits while the mailbox is paused or blocked, its connection needs a reconnect or is still being set up, and continues on its own.
  */
 export const startBackfill = <ThrowOnError extends boolean = false>(options: Options<StartBackfillData, ThrowOnError>): RequestResult<StartBackfillResponses, StartBackfillErrors, ThrowOnError> => (options.client ?? client).post<StartBackfillResponses, StartBackfillErrors, ThrowOnError>({
     security: [{
