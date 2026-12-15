@@ -674,7 +674,7 @@ export const verifyMessage = <ThrowOnError extends boolean = false>(options: Opt
 /**
  * Upload an attachment to send
  *
- * Uploads a file too large to send inline, as the raw bytes of the request body. Reference it in `POST /v1/mailboxes/{id}/messages/send` as `{ "uploadId": "…" }`, from the same mailbox, within 24 hours; it expires after that. A file may be as large as the attachments of one mail, which the connection declares as `capabilities.mail.maxSizeAttachmentsPerEmail` (Gmail and M365: 25 MB); the whole mail is held to the same limit at the send. Unexpired uploads count against a quota per mailbox. Sending must be approved for your organization. A Whitelabel application uploads with an access token of the mailbox, its group or its tenant, as it sends.
+ * Uploads a file too large to send inline, as the raw bytes of the request body. Reference it in `POST /v1/mailboxes/{id}/messages/send` or in a draft as `{ "uploadId": "…" }`, from the same mailbox, within 24 hours; it expires after that. A file may be as large as the attachments of one mail, which the connection declares as `capabilities.mail.maxSizeAttachmentsPerEmail` (Gmail and M365: 25 MB); the whole mail is held to the same limit at the send. Unexpired uploads count against a quota per mailbox. A Whitelabel application uploads with an access token of the mailbox, its group or its tenant, as it sends.
  */
 export const uploadAttachment = <ThrowOnError extends boolean = false>(options: Options<UploadAttachmentData, ThrowOnError>): RequestResult<UploadAttachmentResponses, UploadAttachmentErrors, ThrowOnError> => (options.client ?? client).post<UploadAttachmentResponses, UploadAttachmentErrors, ThrowOnError>({
     bodySerializer: null,
@@ -1656,9 +1656,9 @@ export const sendDraft = <ThrowOnError extends boolean = false>(options: Options
 /**
  * List threads
  *
- * Lists the conversations in your mailboxes’ stored mail, most recently active first, to show an inbox by thread. Returns threads matching every given query parameter (all parameters are combined with AND). Omit every parameter to list all threads the caller can see.
+ * Lists the conversations in your mailboxes’ stored mail to show an inbox by thread. Returns threads matching every given query parameter (all parameters are combined with AND). Omit every parameter to list all threads the caller can see.
  *
- * Sorted by most recently active thread first (`order=desc`, the default) or last (`order=asc`). Results are paginated: pass the previous response's `nextCursor` or `prevCursor` back as `cursor` to fetch the next or previous page; `null` means there is none. `include=total` adds the number of matches. See the pagination guide.
+ * Sorted by most recently active thread first by default. `sort=firstMessageAt` sorts by the first message instead, `order=asc` reverses the direction. Results are paginated: pass the previous response's `nextCursor` or `prevCursor` back as `cursor` to fetch the next or previous page; `null` means there is none. `include=total` adds the number of matches. See the pagination guide.
  *
  * To combine filters with OR or NOT, or to nest conditions, use `POST /v1/threads/query` instead: it accepts the same fields inside a filter tree.
  */

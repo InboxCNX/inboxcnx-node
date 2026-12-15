@@ -5284,11 +5284,11 @@ export type UploadAttachmentErrors = {
         };
     };
     /**
-     * `sending_not_approved`: sending is not approved for your organization. `access_token_required`: a Whitelabel application uploads with an access token. `access_not_granted`: the mailbox’s profile does not request `send_mail`. The credential lacks `send:messages`, or is blocked
+     * `access_token_required`: a Whitelabel application uploads with an access token. The credential has neither `send:messages` nor `write:drafts`, or is blocked
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_not_granted' | 'access_token_required' | 'sending_not_approved';
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_token_required';
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -5310,11 +5310,11 @@ export type UploadAttachmentErrors = {
         };
     };
     /**
-     * `connection_scope_missing`: the end user has not granted `send_mail`; a reconnect asks for it
+     * `mailbox_revoked`: the mailbox is revoked. `mailbox_group_deleted`: the credential’s group is deleted
      */
     409: {
         error: {
-            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'connection_scope_missing';
+            code: 'mailbox_revoked' | 'mailbox_group_deleted';
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -5863,7 +5863,7 @@ export type ListTemplatesErrors = {
         };
     };
     /**
-     * The credential lacks the `send:messages` scope
+     * The credential has neither `send:messages` nor `write:drafts`
      */
     403: {
         error: {
@@ -6058,7 +6058,7 @@ export type GetTemplateData = {
 
 export type GetTemplateErrors = {
     /**
-     * The credential lacks the `send:messages` scope
+     * The credential has neither `send:messages` nor `write:drafts`
      */
     403: {
         error: {
@@ -6245,7 +6245,7 @@ export type ListSignaturesErrors = {
         };
     };
     /**
-     * The credential lacks the `send:messages` scope
+     * The credential has neither `send:messages` nor `write:drafts`
      */
     403: {
         error: {
@@ -6440,7 +6440,7 @@ export type GetSignatureData = {
 
 export type GetSignatureErrors = {
     /**
-     * The credential lacks the `send:messages` scope
+     * The credential has neither `send:messages` nor `write:drafts`
      */
     403: {
         error: {
@@ -6598,7 +6598,7 @@ export type GetSendDefaultsErrors = {
         };
     };
     /**
-     * The credential lacks the `send:messages` scope
+     * The credential has neither `send:messages` nor `write:drafts`
      */
     403: {
         error: {
@@ -6942,7 +6942,7 @@ export type PreviewSendErrors = {
         };
     };
     /**
-     * The credential lacks the `send:messages` scope, or `read:messages` for `reply`
+     * The credential has neither `send:messages` nor `write:drafts`. A preview with `reply` also needs `read:messages`, since it shows the quoted mail
      */
     403: {
         error: {
@@ -9745,7 +9745,11 @@ export type ListThreadsData = {
             value?: string | number | boolean | null;
         } | string;
         /**
-         * Sort direction by most recent message. Default: `desc` (most recently active thread first).
+         * Sort axis. `lastMessageAt` is the most recent message, `firstMessageAt` the first one. Default: `lastMessageAt`.
+         */
+        sort?: 'lastMessageAt' | 'firstMessageAt';
+        /**
+         * Sort direction. Default: `desc` (newest first).
          */
         order?: 'asc' | 'desc';
         /**
