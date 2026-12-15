@@ -62,21 +62,6 @@ describe('Inboxcnx', () => {
     expect(await requests[0]?.json()).toEqual({ subject: 'Hi' });
   });
 
-  it('streams a download', async () => {
-    const { fetch } = recorder(
-      () =>
-        new Response('From: a@example.com\r\n\r\nHi', {
-          headers: { 'Content-Type': 'message/rfc822' },
-        }),
-    );
-    const body = await new Inboxcnx({ apiKey: 'k', fetch }).downloadRawMessage({
-      path: { id: 'msg_1' },
-      parseAs: 'stream',
-    });
-    expect(body).toBeInstanceOf(ReadableStream);
-    expect(await new Response(body).text()).toBe('From: a@example.com\r\n\r\nHi');
-  });
-
   it('takes signal, headers, timeoutMs and maxRetries per request', async () => {
     const controller = new AbortController();
     const pending = new Inboxcnx({ apiKey: 'k', fetch: hanging }).getMe({

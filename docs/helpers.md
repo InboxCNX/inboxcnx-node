@@ -50,9 +50,12 @@ client picks the `Content-Type` in this order:
 
 ### Downloads
 
-An operation that answers with a file returns it as binary data, whatever its
-content type: a JSON attachment is not parsed. The caller can ask for a stream
-instead (`parseAs: 'stream'` in JavaScript).
+An operation that answers with a file returns its body as a stream, whatever
+its content type: a JSON attachment is not parsed, and no file is read into
+memory first. With the stream come `contentType`, the `Content-Type` header,
+and `filename` from `Content-Disposition`: the percent-decoded UTF-8
+`filename*` when present, else the quoted or bare `filename`, else null. A
+missing header gives null.
 
 ### Timeout
 
@@ -113,7 +116,7 @@ truncated, since a partial structure would misplace text. Otherwise:
   uploads, the responses the fake HTTP layer gives in order (`status`,
   `headers`, `body` or `text`; `networkError`; `noResponse` when none ever
   comes; `noBody` when the body never arrives), and the expected result,
-  downloaded `file`, error or `timeout`, request count, waits, `contentType`
+  `download` (body, `contentType`, `filename`), error or `timeout`, request count, waits, `contentType`
   of the request and `Idempotency-Key` handling.
 - `paginate.json`: the pages in order, the expected items, the cursors sent
   and an error if one ends the iteration.

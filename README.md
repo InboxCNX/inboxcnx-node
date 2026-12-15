@@ -103,11 +103,13 @@ for all attachments of one mail.
 
 ### Downloads
 
-A download returns a `Blob`. Pass `parseAs: 'stream'` to read a large file
-without holding it in memory:
+A download returns the file as a `ReadableStream`, so a large file is never
+held in memory, together with its `contentType` and `filename`:
 
 ```ts
-const raw = await inboxcnx.downloadRawMessage({ path: { id: messageId }, parseAs: 'stream' });
+const { body, contentType, filename } = await inboxcnx.downloadAttachment({
+  path: { id: attachmentId },
+});
 ```
 
 ### Webhooks

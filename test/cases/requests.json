@@ -641,7 +641,7 @@
     }
   },
   {
-    "name": "a raw message downloads as a file",
+    "name": "a raw message downloads as a stream with its type",
     "call": {
       "operation": "downloadRawMessage",
       "options": {
@@ -660,12 +660,16 @@
       }
     ],
     "expect": {
-      "file": "From: a@example.com\r\n\r\nHi",
+      "download": {
+        "body": "From: a@example.com\r\n\r\nHi",
+        "contentType": "message/rfc822",
+        "filename": null
+      },
       "requests": 1
     }
   },
   {
-    "name": "a JSON attachment downloads as a file, unparsed",
+    "name": "an attachment downloads as a stream, unparsed, with its type and name",
     "call": {
       "operation": "downloadAttachment",
       "options": {
@@ -678,13 +682,47 @@
       {
         "status": 200,
         "headers": {
-          "Content-Type": "application/json"
+          "Content-Type": "application/json",
+          "Content-Disposition": "attachment; filename=\"R_sum_.json\"; filename*=UTF-8''R%C3%A9sum%C3%A9.json"
         },
         "text": "{\"a\":1}"
       }
     ],
     "expect": {
-      "file": "{\"a\":1}",
+      "download": {
+        "body": "{\"a\":1}",
+        "contentType": "application/json",
+        "filename": "Résumé.json"
+      },
+      "requests": 1
+    }
+  },
+  {
+    "name": "a download names its file by the quoted filename without filename*",
+    "call": {
+      "operation": "downloadAttachment",
+      "options": {
+        "path": {
+          "id": "x_1"
+        }
+      }
+    },
+    "responses": [
+      {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json",
+          "Content-Disposition": "attachment; filename=\"a \\\"b\\\".json\""
+        },
+        "text": "{\"a\":1}"
+      }
+    ],
+    "expect": {
+      "download": {
+        "body": "{\"a\":1}",
+        "contentType": "application/json",
+        "filename": "a \"b\".json"
+      },
       "requests": 1
     }
   },

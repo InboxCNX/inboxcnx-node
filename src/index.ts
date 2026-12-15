@@ -1,4 +1,4 @@
-export type { InboxcnxOperations, InboxcnxOptions, RequestOptions } from './client.js';
+export type { Download, InboxcnxOperations, InboxcnxOptions, RequestOptions } from './client.js';
 export { InboxcnxError } from './errors.js';
 export type * from './generated/types.gen.js';
 export { Inboxcnx } from './inboxcnx.js';

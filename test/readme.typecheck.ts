@@ -3,6 +3,7 @@ import { openAsBlob } from 'node:fs';
 import { Inboxcnx, InboxcnxError } from '../src/index.js';
 
 declare const messageId: string,
+  attachmentId: string,
   mailboxId: string,
   draftId: string,
   etag: string,
@@ -42,7 +43,9 @@ export async function readmeExamples() {
       attachments: [{ uploadId }],
     },
   });
-  const rawMail = await inboxcnx.downloadRawMessage({ path: { id: messageId }, parseAs: 'stream' });
+  const { body, contentType, filename } = await inboxcnx.downloadAttachment({
+    path: { id: attachmentId },
+  });
   const event = Inboxcnx.verifyWebhook(raw, 'h', secret);
   if (event.type === 'message.received') event.data.message;
   Inboxcnx.structureView(message.enrichment?.builtin?.structure, [message]);
@@ -52,13 +55,14 @@ export async function readmeExamples() {
     path: { id: mailboxId },
     body: { to: [{ email: 'a@example.com' }], subject: 's', body: { text: 't' } },
   });
-  return { me, rawMail };
+  return { me, body, contentType, filename };
 }
 export async function outputTypes() {
-  const stream: ReadableStream<Uint8Array> = await inboxcnx.downloadRawMessage({
-    path: { id: 'x' },
-    parseAs: 'stream',
-  });
+  const { body: stream, filename } = await inboxcnx.downloadRawMessage({ path: { id: 'x' } });
+  stream satisfies ReadableStream<Uint8Array>;
+  filename satisfies string | null;
+  // @ts-expect-error a download always streams
+  await inboxcnx.downloadAttachment({ path: { id: 'x' }, parseAs: 'blob' });
   const message = await inboxcnx.getMessage({ path: { id: 'x' } });
   message.subject satisfies string | null;
   // @ts-expect-error a message is not a stream

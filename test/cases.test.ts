@@ -1,6 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { Inboxcnx, InboxcnxError, InboxcnxWebhookError, type Structure } from '../src/index.js';
+import {
+  type Download,
+  Inboxcnx,
+  InboxcnxError,
+  InboxcnxWebhookError,
+  type Structure,
+} from '../src/index.js';
 
 // Runs the language-neutral cases in test/cases/ (docs/helpers.md) against
 // the helpers, with a fake fetch that answers from the case's responses.
@@ -91,7 +97,7 @@ describe('requests', () => {
       error?: ExpectedError;
       networkError?: boolean;
       timeout?: boolean;
-      file?: string;
+      download?: { body: string; contentType: string | null; filename: string | null };
       contentType?: string;
       requests: number;
       delaysMs?: number[];
@@ -136,10 +142,11 @@ describe('requests', () => {
       if (c.expect.error) expectError(error, c.expect.error);
       else if (c.expect.networkError) expect(error).toBeInstanceOf(TypeError);
       else if (c.expect.timeout) expect(error).toMatchObject({ name: 'TimeoutError' });
-      else if (c.expect.file !== undefined) {
+      else if (c.expect.download) {
         expect(error).toBeUndefined();
-        expect(value).toBeInstanceOf(Blob);
-        expect(await (value as Blob).text()).toBe(c.expect.file);
+        const { body, ...meta } = value as Download;
+        expect(body).toBeInstanceOf(ReadableStream);
+        expect({ body: await new Response(body).text(), ...meta }).toEqual(c.expect.download);
       } else {
         expect(error).toBeUndefined();
         expect(value).toEqual(c.expect.result);

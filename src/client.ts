@@ -25,6 +25,15 @@ export type InboxcnxOptions = {
   maxRetries?: number;
 };
 
+/** A downloaded file: its bytes as they arrive, with the type and name the response names. */
+export type Download = {
+  body: ReadableStream<Uint8Array>;
+  /** The `Content-Type` of the response, as the sender of the mail declared it. */
+  contentType: string | null;
+  /** The file name from `Content-Disposition`. */
+  filename: string | null;
+};
+
 /** Options every call takes besides its own parameters. */
 export type RequestOptions = {
   signal?: AbortSignal;
@@ -35,6 +44,7 @@ export type RequestOptions = {
 
 type Operations = typeof operations;
 type OperationName = keyof OperationResponses;
+type BinaryOperation = (typeof BINARY_OPERATIONS)[number];
 
 // Set by the client itself, so not part of a call's options. The only header
 // parameter, Idempotency-Key, is filled by the client when missing.
@@ -50,12 +60,16 @@ type CallOptions<K extends OperationName> = Omit<
   NonNullable<Parameters<Operations[K]>[0]>,
   ClientManaged | keyof RequestOptions
 > &
-  RequestOptions;
+  RequestOptions &
+  // A download always streams, so it takes no `parseAs`.
+  (K extends BinaryOperation ? { parseAs?: never } : unknown);
 type Result<K extends OperationName> = OperationResponses[K][keyof OperationResponses[K]];
-// `parseAs: 'stream'` hands back the body unread, whatever the operation returns.
-type Output<K extends OperationName, O> = O extends { parseAs: 'stream' }
-  ? ReadableStream<Uint8Array>
-  : Result<K>;
+// A call with `parseAs: 'stream'` hands back the body unread.
+type Output<K extends OperationName, O> = K extends BinaryOperation
+  ? Download
+  : O extends { parseAs: 'stream' }
+    ? ReadableStream<Uint8Array>
+    : Result<K>;
 type Call<K extends OperationName> = undefined extends Parameters<Operations[K]>[0]
   ? <O extends CallOptions<K> = CallOptions<K>>(options?: O) => Promise<Output<K, O>>
   : <O extends CallOptions<K>>(options: O) => Promise<Output<K, O>>;
@@ -129,6 +143,28 @@ function transport(baseFetch: typeof fetch, timeoutMs: number | undefined, maxRe
   }
 }
 
+/** The file name of a `Content-Disposition` header: `filename*` (RFC 6266) first, else `filename`. */
+function filenameOf(disposition: string | null): string | null {
+  if (!disposition) return null;
+  const extended = /filename\*\s*=\s*utf-8''([^;]+)/i.exec(disposition)?.[1];
+  if (extended) {
+    try {
+      return decodeURIComponent(extended.trim());
+    } catch {}
+  }
+  const plain = /filename\s*=\s*(?:"((?:[^"\\]|\\.)*)"|([^;\s]+))/i.exec(disposition);
+  if (!plain) return null;
+  return plain[1]?.replace(/\\(.)/g, '$1') ?? plain[2] ?? null;
+}
+
+function toDownload(result: { data: ReadableStream<Uint8Array>; response: Response }): Download {
+  return {
+    body: result.data,
+    contentType: result.response.headers.get('content-type'),
+    filename: filenameOf(result.response.headers.get('content-disposition')),
+  };
+}
+
 /** Binds every generated operation to one configured client. */
 export function bindOperations(options: InboxcnxOptions): InboxcnxOperations {
   const client = createGeneratedClient(
@@ -157,10 +193,12 @@ export function bindOperations(options: InboxcnxOptions): InboxcnxOperations {
       if (rest.body instanceof Blob && !given.has('content-type')) {
         headers['Content-Type'] = rest.body.type || 'application/octet-stream';
       }
-      return (operation as (o: unknown) => Promise<unknown>)({
-        // Otherwise the file's own content type decides how it is parsed.
-        ...(binary.has(name) && { parseAs: 'blob' }),
+      const download = binary.has(name);
+      const result = (operation as (o: unknown) => Promise<unknown>)({
         ...rest,
+        // A file is streamed to the caller, never read into memory first, and
+        // its type and name come from the response headers.
+        ...(download && { parseAs: 'stream', responseStyle: 'fields' }),
         headers,
         client,
         fetch: transport(
@@ -169,6 +207,9 @@ export function bindOperations(options: InboxcnxOptions): InboxcnxOperations {
           maxRetries ?? options.maxRetries ?? 2,
         ),
       });
+      return download
+        ? result.then((r) => toDownload(r as Parameters<typeof toDownload>[0]))
+        : result;
     };
   }
   return bound as InboxcnxOperations;
