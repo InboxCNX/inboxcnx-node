@@ -1326,7 +1326,7 @@ export const verifyLockEvent = <ThrowOnError extends boolean = false>(options: O
 /**
  * Update messages in bulk
  *
- * Moves up to 100 messages of one mailbox and changes their read state, flags and labels in one call, for bulk actions such as archive or mark all as read. Same rules as `PATCH /v1/messages/{id}`. An unknown id refuses the whole request before any change. `failed` lists the messages the provider refused while it took the others: `code` is `rate_limited` for one the provider throttled, which can be sent again, and `provider_refused` otherwise.
+ * Moves up to 100 messages of one mailbox and changes their read state, flags and labels in one call, for bulk actions such as archive or mark all as read. Same rules as `PATCH /v1/messages/{id}`. An unknown id refuses the whole request before any change. `failed` lists the messages the provider refused while it took the others: `code` is `provider_rate_limited` for one the provider throttled, which can be sent again, and `provider_refused` otherwise.
  */
 export const batchUpdateMessages = <ThrowOnError extends boolean = false>(options?: Options<BatchUpdateMessagesData, ThrowOnError>): RequestResult<BatchUpdateMessagesResponses, BatchUpdateMessagesErrors, ThrowOnError> => (options?.client ?? client).post<BatchUpdateMessagesResponses, BatchUpdateMessagesErrors, ThrowOnError>({
     security: [{
@@ -1954,7 +1954,7 @@ export const createAccessToken = <ThrowOnError extends boolean = false>(options:
  *
  * Lists a mailbox’s folders and the labels of its account, with the ones it subscribes, so you can build a folder and label picker with one call. A mailbox-scoped token reads its own mailbox.
  *
- * - `system` holds the folders (`labels.system` on `message-v1`): those `available`, the application’s default, the mailbox’s `override` (`null` when it follows the default) and the `effective` ones.
+ * - `system` holds the folders (`labels.system` on `message-v1`): those `available`, the application’s default, the mailbox’s own `subscribedRoles` (`null` when it follows the default) and the `effectiveRoles`.
  * - `custom` holds the mailbox’s own folders, labels and categories, read live from the provider (`labels.custom` on `message-v1`). It is a tree through `parentId`, with `subscribed` per label, sorted categories first, then folders before tags, each by `path`. A subscribed id the mailbox no longer has is listed with `missing: true`.
  *
  * Provider differences:
