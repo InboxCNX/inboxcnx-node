@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import { Inboxcnx } from '../src/index.js';
 
@@ -28,6 +29,11 @@ describe('Inboxcnx', () => {
     expect(requests[0]?.headers.get('authorization')).toBe('Bearer icnx_secret');
     expect(requests[0]?.headers.get('user-agent')).toBe(`inboxcnx-node/${Inboxcnx.VERSION}`);
     expect(Inboxcnx.VERSION).toMatch(/^\d+\.\d+\.\d+/);
+  });
+
+  it('ships the version of its package.json', () => {
+    const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+    expect(Inboxcnx.VERSION).toBe(pkg.version);
   });
 
   it('calls the production API unless told otherwise', async () => {

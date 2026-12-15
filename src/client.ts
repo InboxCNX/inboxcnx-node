@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs';
 import { toInboxcnxError } from './errors.js';
 import { createConfig, createClient as createGeneratedClient } from './generated/client/index.js';
 import {
@@ -7,10 +6,9 @@ import {
   type OperationResponses,
 } from './generated/operations.gen.js';
 import * as operations from './generated/sdk.gen.js';
+import { VERSION } from './version.js';
 
-export const VERSION: string = JSON.parse(
-  readFileSync(new URL('../package.json', import.meta.url), 'utf8'),
-).version;
+export { VERSION } from './version.js';
 
 export type InboxcnxOptions = {
   /** An API key (`icnx_…`) or an access token (`icnxt_…`). */

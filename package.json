@@ -32,8 +32,8 @@
   },
   "packageManager": "pnpm@11.0.9",
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
-    "prepare": "tsc -p tsconfig.build.json",
+    "build": "node scripts/version.mjs && tsc -p tsconfig.build.json",
+    "prepare": "node scripts/version.mjs && tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit",
     "test": "vitest --run",
     "generate": "node scripts/generate.mjs"
