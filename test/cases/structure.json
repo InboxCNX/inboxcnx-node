@@ -111,7 +111,48 @@
     }
   },
   {
-    "name": "not detected",
+    "name": "not detected, only the mail's own text",
+    "structure": {
+      "version": 1,
+      "detected": false,
+      "truncated": false,
+      "parts": [
+        {
+          "id": 0,
+          "kind": "self",
+          "embeddedIn": null,
+          "header": null,
+          "source": null,
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Thanks, see you Monday."
+            },
+            {
+              "type": "text",
+              "text": "Ann"
+            }
+          ]
+        }
+      ]
+    },
+    "threadMessages": [],
+    "expect": {
+      "own": [
+        {
+          "type": "text",
+          "text": "Thanks, see you Monday."
+        },
+        {
+          "type": "text",
+          "text": "Ann"
+        }
+      ],
+      "embedded": []
+    }
+  },
+  {
+    "name": "not detected, no body",
     "structure": {
       "version": 1,
       "detected": false,
@@ -120,7 +161,8 @@
     },
     "threadMessages": [],
     "expect": {
-      "view": null
+      "own": [],
+      "embedded": []
     }
   },
   {

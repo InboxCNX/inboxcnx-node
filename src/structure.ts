@@ -28,14 +28,16 @@ const normalizeId = (id: string) => id.trim().replace(/^<|>$/g, '');
 
 /**
  * Resolves a mail's structure into its own blocks and the earlier mails
- * embedded in it. Null when nothing was detected, the step failed or the text
- * was cut, since a partial structure would misplace text.
+ * embedded in it. `detected: false` still carries the mail's own text, so it
+ * resolves to that with nothing embedded. Null when the structure is absent,
+ * the step failed or the text was cut, since a partial structure would
+ * misplace text.
  */
 export function structureView<M extends { messageId?: readonly string[] | null }>(
   structure: Structure | null | undefined,
   threadMessages: readonly M[] = [],
 ): StructureView<M> | null {
-  if (!structure || !('parts' in structure) || !structure.detected || structure.truncated) {
+  if (!structure || 'error' in structure || !('parts' in structure) || structure.truncated) {
     return null;
   }
   const byId = new Map(structure.parts.map((p) => [p.id, p]));

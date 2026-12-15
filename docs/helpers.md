@@ -98,8 +98,9 @@ in constant time.
 ## Structure view
 
 Takes `enrichment.builtin.structure` of a message and the messages of its
-thread. Returns null when the structure is absent, not detected, failed or
-truncated, since a partial structure would misplace text. Otherwise:
+thread. Returns null when the structure is absent, failed or truncated, since
+a partial structure would misplace text. `detected: false` is no reason for
+null: its parts still hold the mail's own text. Otherwise:
 
 - `own`: the blocks of the part with `kind: "self"` and no `embeddedIn`.
 - `embedded`: every other part in order, each with its `depth` (the length of
