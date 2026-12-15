@@ -1539,6 +1539,14 @@ export type MessageFilterNode = {
      */
     before?: string;
     /**
+     * Only messages sent at or after this instant (inclusive). A message without a `Date:` header counts as sent when received.
+     */
+    sentAfter?: string;
+    /**
+     * Only messages sent strictly before this instant. A message without a `Date:` header counts as sent when received.
+     */
+    sentBefore?: string;
+    /**
      * Only messages whose total size in bytes is at least this value.
      */
     minSize?: number | null;
@@ -2020,6 +2028,14 @@ export type ThreadFilterNode = {
      * Only threads whose most recent message was received strictly before this instant.
      */
     before?: string;
+    /**
+     * Only threads whose first message was received at or after this instant (inclusive).
+     */
+    firstMessageAfter?: string;
+    /**
+     * Only threads whose first message was received strictly before this instant.
+     */
+    firstMessageBefore?: string;
     /**
      * Only threads ingested through this connection mailbox.
      */
@@ -4260,6 +4276,14 @@ export type ListMessagesData = {
          * Only messages received strictly before this instant.
          */
         before?: string;
+        /**
+         * Only messages sent at or after this instant (inclusive). A message without a `Date:` header counts as sent when received.
+         */
+        sentAfter?: string;
+        /**
+         * Only messages sent strictly before this instant. A message without a `Date:` header counts as sent when received.
+         */
+        sentBefore?: string;
         /**
          * Only messages whose total size in bytes is at least this value.
          */
@@ -7504,11 +7528,23 @@ export type ListLockEventsData = {
          */
         kind?: 'lock' | 'legal_hold' | 'mailbox_legal_hold' | 'deletion' | 'locks_end';
         /**
-         * Only entries written at or after this instant.
+         * Only entries written at or after this instant (inclusive).
+         */
+        after?: string;
+        /**
+         * Only entries written strictly before this instant.
+         */
+        before?: string;
+        /**
+         * Use `after`.
+         *
+         * @deprecated
          */
         since?: string;
         /**
-         * Only entries written before this instant.
+         * Use `before`.
+         *
+         * @deprecated
          */
         until?: string;
         /**
@@ -9688,6 +9724,14 @@ export type ListThreadsData = {
          * Only threads whose most recent message was received strictly before this instant.
          */
         before?: string;
+        /**
+         * Only threads whose first message was received at or after this instant (inclusive).
+         */
+        firstMessageAfter?: string;
+        /**
+         * Only threads whose first message was received strictly before this instant.
+         */
+        firstMessageBefore?: string;
         /**
          * Only threads ingested through this connection mailbox.
          */
