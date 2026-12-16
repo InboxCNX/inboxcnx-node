@@ -455,11 +455,13 @@ export const updateMailboxGroup = <ThrowOnError extends boolean = false>(options
  *
  * Lists the stored mail of your mailboxes, newest first, filtered by sender, date, folder, search text and more. Returns messages matching every given query parameter (all parameters are combined with AND). Omit every parameter to list all messages the caller can see.
  *
- * Results are paginated: pass the previous response's `nextCursor` or `prevCursor` back as `cursor` to fetch the next or previous page; `null` means there is none. `include=total` adds the number of matches. See the pagination guide.
+ * Results are paginated: pass the previous response's `nextCursor` or `prevCursor` back as `cursor` to fetch the next or previous page; `null` means there is none. `include=total` adds the number of matches. `include=body` returns each message whole, as `GET /v1/messages/{id}` does, to show a thread with all its mails in one call. See the pagination guide.
  *
  * To combine filters with OR or NOT, or to nest conditions, use `POST /v1/messages/query` instead: it accepts the same fields inside a filter tree.
  *
  * `source=provider` asks the mailbox at the provider instead of the stored mail, see `source`.
+ *
+ * Message bodies (`body.html`) are returned exactly as the sender wrote them; see `GET /v1/messages/{id}` for how to render them.
  */
 export const listMessages = <ThrowOnError extends boolean = false>(options?: Options<ListMessagesData, ThrowOnError>): RequestResult<ListMessagesResponses, ListMessagesErrors, ThrowOnError> => (options?.client ?? client).get<ListMessagesResponses, ListMessagesErrors, ThrowOnError>({
     querySerializer: { parameters: { payloadContains: { object: { style: 'form' } } } },
@@ -501,9 +503,11 @@ export const listMessages = <ThrowOnError extends boolean = false>(options?: Opt
  *
  * Omit `filter` entirely to match every message the caller can see. The filter tree is limited to 6 levels of nesting and 40 conditions in total; a tree that exceeds either limit is rejected with `filter_depth_exceeded` or `filter_condition_count_exceeded`.
  *
- * Results are paginated the same way as `GET /v1/messages`; `include: ["total"]` adds the number of matches.
+ * Results are paginated the same way as `GET /v1/messages`; `include: ["total"]` adds the number of matches, `include: ["body"]` returns each message whole.
  *
  * `source: "provider"` asks the mailbox at the provider instead of the stored mail, with the leaves `source` names, and without `sort` or `total`.
+ *
+ * Message bodies (`body.html`) are returned exactly as the sender wrote them; see `GET /v1/messages/{id}` for how to render them.
  */
 export const queryMessages = <ThrowOnError extends boolean = false>(options?: Options<QueryMessagesData, ThrowOnError>): RequestResult<QueryMessagesResponses, QueryMessagesErrors, ThrowOnError> => (options?.client ?? client).post<QueryMessagesResponses, QueryMessagesErrors, ThrowOnError>({
     security: [{
@@ -1724,7 +1728,7 @@ export const queryThreads = <ThrowOnError extends boolean = false>(options?: Opt
 /**
  * List similar threads
  *
- * Returns the conversations most like this one, best first, to show related mail beside a thread: the same supplier, the same service, the same case. Similarity comes from the participants and the words the threads share, and rare ones count more than common ones; your own mailbox addresses are left out. Searches the thread’s mailbox, or with `mailboxGroupId` every mailbox of that group. Never returns the thread itself. A merged-away id answers for the thread it was merged into.
+ * Returns the conversations most like this one, best first, to show related mail beside a thread: the same supplier, the same service, the same case. Similarity comes from the participants and the words the threads share, and rare ones count more than common ones; your own mailbox addresses are left out. A word counts by the mails whose own text holds it, without quotes and signatures, and the newest mails count most, so the threads follow what the conversation is about now. Searches the thread’s mailbox, or with `mailboxGroupId` every mailbox of that group. Each item is the thread as `GET /v1/threads` lists it, with `similarity` added. Never returns the thread itself. A merged-away id answers for the thread it was merged into.
  */
 export const listSimilarThreads = <ThrowOnError extends boolean = false>(options: Options<ListSimilarThreadsData, ThrowOnError>): RequestResult<ListSimilarThreadsResponses, ListSimilarThreadsErrors, ThrowOnError> => (options.client ?? client).get<ListSimilarThreadsResponses, ListSimilarThreadsErrors, ThrowOnError>({
     security: [{

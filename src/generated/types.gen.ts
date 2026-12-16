@@ -1416,6 +1416,134 @@ export type MailboxGroup = {
     deletedAt: string | null;
 };
 
+export type Message = {
+    id: string;
+    mailboxId: string;
+    /**
+     * The InboxCNX thread of the message, as `GET /v1/threads/{id}` reads it. `null` when the provider names no thread, and in a webhook for a mail delivered without being stored.
+     */
+    threadId: string | null;
+    /**
+     * Whether InboxCNX stores the message. `false`: delivered without being stored, found with `source=provider`, or past its retention and kept for your `enrichment.application`. Read through the API it carries its ids, thread, provider state and your enrichment, never a stored copy of its content: `GET /v1/messages/{id}` reads it live from the provider and `POST /v1/messages/{id}/import` stores it.
+     */
+    stored: boolean;
+    providerMessageId: string;
+    providerThreadId: string | null;
+    source: 'gmail' | 'm365' | 'imap';
+    receivedAt: string | null;
+    sentAt: string | null;
+    subject: string | null;
+    from: Array<{
+        name: string | null;
+        email: string;
+    }> | null;
+    sender: Array<{
+        name: string | null;
+        email: string;
+    }> | null;
+    to: Array<{
+        name: string | null;
+        email: string;
+    }> | null;
+    cc: Array<{
+        name: string | null;
+        email: string;
+    }> | null;
+    bcc: Array<{
+        name: string | null;
+        email: string;
+    }> | null;
+    replyTo: Array<{
+        name: string | null;
+        email: string;
+    }> | null;
+    messageId: Array<string> | null;
+    inReplyTo: Array<string> | null;
+    references: Array<string> | null;
+    size: number | null;
+    keywords: {
+        [key: string]: boolean;
+    };
+    labels: {
+        system: Array<'inbox' | 'archive' | 'drafts' | 'sent' | 'trash' | 'junk' | 'all' | 'flagged' | 'important'>;
+        custom: Array<string>;
+    };
+    language: string | null;
+    preview: string | null;
+    hasAttachment: boolean;
+    /**
+     * The formats of the mail, each `null` when it has no such part. A webhook always carries `text` and `html`, `GET /v1/messages/{id}` the formats `bodyFormat` asks for; a format not asked for is absent. `truncated` is always present.
+     */
+    body: {
+        text?: string | null;
+        /**
+         * The HTML part as sent. An embedded image stays a `cid:` link; the attachment with that `cid` serves it through its `downloadUrl`.
+         */
+        html?: string | null;
+        /**
+         * The body as CommonMark with GFM tables, generated on read from `html`, or from `text` when the mail has no HTML or its HTML is larger than 1 MiB or nested too deep. Text is backslash-escaped, so it never forms raw HTML, a link or emphasis. Links keep their URL only for `http`, `https` and `mailto`, images only for `http`, `https` and `cid:` (the attachment with that `cid` serves it); any other link or image is reduced to its text. Remote images are not removed: whether they load is the client’s decision, as for `html`. `null` when the mail has neither HTML nor text.
+         */
+        markdown?: string | null;
+        /**
+         * The text or the HTML of the mail is over 2 MiB: `text` holds its first 2 MiB and `html` is `null`. `GET /v1/raw/{id}` serves a stored mail whole.
+         */
+        truncated: boolean;
+    };
+    attachments: Array<{
+        id: string;
+        name: string | null;
+        contentType: string | null;
+        size: number | null;
+        disposition: string | null;
+        cid: string | null;
+        downloadUrl: string | null;
+    }>;
+    raw: {
+        downloadUrl: string | null;
+    };
+    enrichment: MessageEnrichment;
+    enrichmentProvenance: EnrichmentProvenance;
+    /**
+     * When the message passed each stage of the pipeline. A webhook carries the stages up to its own creation. `null` for a message read live from the provider.
+     */
+    lifecycle: {
+        providerReceivedAt: string;
+        detectedAt: string | null;
+        fetchedAt: string | null;
+        processedAt: string | null;
+        storedAt: string | null;
+        webhookEnqueuedAt: string | null;
+        webhookDeliveredAt: string | null;
+    } | null;
+    /**
+     * When the provider state in `keywords` and `labels` was read. It orders webhooks and API answers: take a state only if its `stateAt` is newer than the one you hold. `null` for a mail stored before this was recorded.
+     */
+    stateAt: string | null;
+    /**
+     * When the provider deleted the mail. `null` while it exists there.
+     */
+    deletedAt: string | null;
+    /**
+     * The lock against deletion, or `null`. `retainUntil` is `null` for a lock without end; a past one locks nothing any more.
+     */
+    lock: {
+        mode: 'compliance' | 'governance';
+        retainUntil: string | null;
+    } | null;
+    /**
+     * The legal holds that keep the message: its own and the one on its mailbox. Each is released separately.
+     */
+    legalHold: {
+        message: boolean;
+        mailbox: boolean;
+    };
+    /**
+     * The provider deleted the mail, and a lock or a legal hold keeps the stored copy at this moment.
+     */
+    archived: boolean;
+    draft: Draft;
+};
+
 export type MessageSummary = {
     id: string;
     mailboxId: string;
@@ -1587,6 +1715,10 @@ export type MessageFilterNode = {
      */
     threadId?: string;
     /**
+     * Only these messages, by id, at most 200, to load a known set in one call. Ids that do not exist or that the credential cannot read are left out without an error. The answer follows the sort order, not the order of the list. In a query string, comma-separated.
+     */
+    ids?: Array<string> | string;
+    /**
      * Only messages ingested through this connection mailbox.
      */
     mailboxId?: string;
@@ -1626,134 +1758,6 @@ export type MessageFilterNode = {
         op: 'eq' | 'ne' | 'gt' | 'gte' | 'lt' | 'lte' | 'startsWith' | 'exists';
         value?: string | number | boolean | null;
     } | string;
-};
-
-export type Message = {
-    id: string;
-    mailboxId: string;
-    /**
-     * The InboxCNX thread of the message, as `GET /v1/threads/{id}` reads it. `null` when the provider names no thread, and in a webhook for a mail delivered without being stored.
-     */
-    threadId: string | null;
-    /**
-     * Whether InboxCNX stores the message. `false`: delivered without being stored, found with `source=provider`, or past its retention and kept for your `enrichment.application`. Read through the API it carries its ids, thread, provider state and your enrichment, never a stored copy of its content: `GET /v1/messages/{id}` reads it live from the provider and `POST /v1/messages/{id}/import` stores it.
-     */
-    stored: boolean;
-    providerMessageId: string;
-    providerThreadId: string | null;
-    source: 'gmail' | 'm365' | 'imap';
-    receivedAt: string | null;
-    sentAt: string | null;
-    subject: string | null;
-    from: Array<{
-        name: string | null;
-        email: string;
-    }> | null;
-    sender: Array<{
-        name: string | null;
-        email: string;
-    }> | null;
-    to: Array<{
-        name: string | null;
-        email: string;
-    }> | null;
-    cc: Array<{
-        name: string | null;
-        email: string;
-    }> | null;
-    bcc: Array<{
-        name: string | null;
-        email: string;
-    }> | null;
-    replyTo: Array<{
-        name: string | null;
-        email: string;
-    }> | null;
-    messageId: Array<string> | null;
-    inReplyTo: Array<string> | null;
-    references: Array<string> | null;
-    size: number | null;
-    keywords: {
-        [key: string]: boolean;
-    };
-    labels: {
-        system: Array<'inbox' | 'archive' | 'drafts' | 'sent' | 'trash' | 'junk' | 'all' | 'flagged' | 'important'>;
-        custom: Array<string>;
-    };
-    language: string | null;
-    preview: string | null;
-    hasAttachment: boolean;
-    /**
-     * The formats of the mail, each `null` when it has no such part. A webhook always carries `text` and `html`, `GET /v1/messages/{id}` the formats `bodyFormat` asks for; a format not asked for is absent. `truncated` is always present.
-     */
-    body: {
-        text?: string | null;
-        /**
-         * The HTML part as sent. An embedded image stays a `cid:` link; the attachment with that `cid` serves it through its `downloadUrl`.
-         */
-        html?: string | null;
-        /**
-         * The body as CommonMark with GFM tables, generated on read from `html`, or from `text` when the mail has no HTML or its HTML is larger than 1 MiB or nested too deep. Text is backslash-escaped, so it never forms raw HTML, a link or emphasis. Links keep their URL only for `http`, `https` and `mailto`, images only for `http`, `https` and `cid:` (the attachment with that `cid` serves it); any other link or image is reduced to its text. Remote images are not removed: whether they load is the client’s decision, as for `html`. `null` when the mail has neither HTML nor text.
-         */
-        markdown?: string | null;
-        /**
-         * The text or the HTML of the mail is over 2 MiB: `text` holds its first 2 MiB and `html` is `null`. `GET /v1/raw/{id}` serves a stored mail whole.
-         */
-        truncated: boolean;
-    };
-    attachments: Array<{
-        id: string;
-        name: string | null;
-        contentType: string | null;
-        size: number | null;
-        disposition: string | null;
-        cid: string | null;
-        downloadUrl: string | null;
-    }>;
-    raw: {
-        downloadUrl: string | null;
-    };
-    enrichment: MessageEnrichment;
-    enrichmentProvenance: EnrichmentProvenance;
-    /**
-     * When the message passed each stage of the pipeline. A webhook carries the stages up to its own creation. `null` for a message read live from the provider.
-     */
-    lifecycle: {
-        providerReceivedAt: string;
-        detectedAt: string | null;
-        fetchedAt: string | null;
-        processedAt: string | null;
-        storedAt: string | null;
-        webhookEnqueuedAt: string | null;
-        webhookDeliveredAt: string | null;
-    } | null;
-    /**
-     * When the provider state in `keywords` and `labels` was read. It orders webhooks and API answers: take a state only if its `stateAt` is newer than the one you hold. `null` for a mail stored before this was recorded.
-     */
-    stateAt: string | null;
-    /**
-     * When the provider deleted the mail. `null` while it exists there.
-     */
-    deletedAt: string | null;
-    /**
-     * The lock against deletion, or `null`. `retainUntil` is `null` for a lock without end; a past one locks nothing any more.
-     */
-    lock: {
-        mode: 'compliance' | 'governance';
-        retainUntil: string | null;
-    } | null;
-    /**
-     * The legal holds that keep the message: its own and the one on its mailbox. Each is released separately.
-     */
-    legalHold: {
-        message: boolean;
-        mailbox: boolean;
-    };
-    /**
-     * The provider deleted the mail, and a lock or a legal hold keeps the stored copy at this moment.
-     */
-    archived: boolean;
-    draft: Draft;
 };
 
 export type TemplateAsset = {
@@ -2037,6 +2041,10 @@ export type ThreadFilterNode = {
      */
     firstMessageBefore?: string;
     /**
+     * Only these threads, by id, at most 200, to load a known set in one call. Ids that do not exist or that the credential cannot read are left out without an error. The answer follows the sort order, not the order of the list. In a query string, comma-separated.
+     */
+    ids?: Array<string> | string;
+    /**
      * Only threads ingested through this connection mailbox.
      */
     mailboxId?: string;
@@ -2096,20 +2104,79 @@ export type ThreadFilterNode = {
 
 export type SimilarThreadList = {
     data: Array<SimilarThread>;
+    /**
+     * Always `null`: the best threads, without paging.
+     */
+    nextCursor: null;
+    /**
+     * Always `null`.
+     */
+    prevCursor: null;
 };
 
 export type SimilarThread = {
-    threadId: string;
+    id: string;
     /**
-     * How much of the thread’s weight the hit shares, from 0 to 1. Rare participants and words weigh more than common ones.
+     * The mailbox the thread lives in, the one to reply from: `POST /v1/mailboxes/{id}/drafts` or `POST /v1/mailboxes/{id}/messages/send`.
      */
-    score: number;
+    mailboxId: string;
+    providerThreadId: string | null;
+    source: 'gmail' | 'm365' | 'imap';
+    subject: string | null;
+    participants: Array<{
+        name: string | null;
+        email: string;
+    }>;
+    messageCount: number;
+    hasAttachment: boolean;
     /**
-     * The same share per signal: shared participants (addresses and their domains) and shared words of subjects and bodies.
+     * When the earliest stored message arrived. `null` while the thread holds no stored mail.
      */
-    signals: {
-        participants: number;
-        text: number;
+    firstMessageAt: string | null;
+    /**
+     * When the latest stored message arrived. `null` while the thread holds no stored mail.
+     */
+    lastMessageAt: string | null;
+    lastInboundAt: string | null;
+    lastOutboundAt: string | null;
+    /**
+     * The `preview` of the thread’s newest stored message. `null` while the thread holds no stored mail.
+     */
+    preview: string | null;
+    labels: {
+        system: Array<'inbox' | 'archive' | 'drafts' | 'sent' | 'trash' | 'junk' | 'all' | 'flagged' | 'important'>;
+        custom: Array<string>;
+    };
+    keywords: {
+        any: {
+            [key: string]: boolean;
+        };
+        all: {
+            [key: string]: boolean;
+        };
+    };
+    /**
+     * Your own data on the conversation, such as an assignee or a status: set by the `threadEnrichment` of your enrichment endpoint and by `PATCH /v1/threads/{id}/enrichment`. `null` without any key. Stored only at InboxCNX, never written to the mailbox at the provider. It goes when the mail is no longer stored: a message’s with the message, a thread’s with the thread once its last message is deleted. With retention 0 nothing is stored.
+     */
+    threadEnrichment: {
+        [key: string]: unknown;
+    } | null;
+    enrichmentProvenance: EnrichmentProvenance;
+    /**
+     * How similar the thread is to the one asked about.
+     */
+    similarity: {
+        /**
+         * How much of the thread’s weight the hit shares, from 0 to 1. Rare participants and words weigh more than common ones, and words of the newest mails more than older ones.
+         */
+        score: number;
+        /**
+         * The same share per signal: shared participants (addresses and their domains) and shared words of subjects and bodies.
+         */
+        signals: {
+            participants: number;
+            text: number;
+        };
     };
 };
 
@@ -4325,6 +4392,10 @@ export type ListMessagesData = {
          */
         threadId?: string;
         /**
+         * Only these messages, by id, at most 200, to load a known set in one call. Ids that do not exist or that the credential cannot read are left out without an error. The answer follows the sort order, not the order of the list. In a query string, comma-separated.
+         */
+        ids?: Array<string> | string;
+        /**
          * Only messages ingested through this connection mailbox.
          */
         mailboxId?: string;
@@ -4385,16 +4456,20 @@ export type ListMessagesData = {
          */
         limit?: number;
         /**
-         * `total` adds the number of matching results, counted up to 10000.
+         * Extra content, comma-separated without spaces. `total` adds the number of matching results, counted up to 10000. `body` makes each item the whole message, as `GET /v1/messages/{id}` returns it: `body` in the formats of `bodyFormat`, `attachments` with `cid` and `downloadUrl`, and `lifecycle`. A message InboxCNX does not store (`stored: false`) is read live from the provider and counts against the provider budget of its connection: Gmail covers 25 such reads a minute, M365 1,250 in 10 minutes and IMAP 60 a minute, less the provider search with `source=provider`. The page then ends before the first such message the budget no longer covers, and `nextCursor` goes on there; when that is the first message of the page, the answer is `429 provider_budget_exhausted` with `Retry-After`. For bodies of mail InboxCNX does not store on Gmail, use `limit=24` or less. Stored mail costs nothing.
          */
-        include?: 'total';
+        include?: string;
+        /**
+         * Only with `include=body`: the body formats to return, `html`, `text`, `markdown`. Default `html,text`. Comma-separated without spaces.
+         */
+        bodyFormat?: string;
     };
     url: '/v1/messages';
 };
 
 export type ListMessagesErrors = {
     /**
-     * Invalid query, malformed cursor, or a page beyond the relevance depth limit. With `source=provider`: `provider_filter_unsupported`, named in `field`: the provider cannot answer that field, `sort`, `order` or `include=total`; query it with `source=local`. `provider_label_required`: an IMAP mailbox needs `label`
+     * Invalid query, malformed cursor, or a page beyond the relevance depth limit. `invalid_request` also for `bodyFormat` without `include=body`. With `source=provider`: `provider_filter_unsupported`, named in `field`: the provider cannot answer that field, `sort`, `order` or `include=total`; query it with `source=local`. `provider_label_required`: an IMAP mailbox needs `label`
      */
     400: {
         error: {
@@ -4464,10 +4539,10 @@ export type ListMessagesError = ListMessagesErrors[keyof ListMessagesErrors];
 
 export type ListMessagesResponses = {
     /**
-     * A page of message summaries, without `body` and `attachments`
+     * A page of message summaries, without `body`, `attachments` and `lifecycle`. With `include=body`, a page of whole messages
      */
     200: {
-        data: Array<MessageSummary>;
+        data: Array<Message | MessageSummary>;
         /**
          * Pass back as `cursor` for the next page. Null on the last page.
          */
@@ -4519,9 +4594,13 @@ export type QueryMessagesData = {
          */
         limit?: number;
         /**
-         * `total` adds the number of matching results, counted up to 10000.
+         * `total` adds the number of matching results, counted up to 10000. `body` makes each item the whole message, as `GET /v1/messages/{id}` returns it: `body` in the formats of `bodyFormat`, `attachments` with `cid` and `downloadUrl`, and `lifecycle`. A message InboxCNX does not store (`stored: false`) is read live from the provider and counts against the provider budget of its connection: Gmail covers 25 such reads a minute, M365 1,250 in 10 minutes and IMAP 60 a minute, less the provider search with `source=provider`. The page then ends before the first such message the budget no longer covers, and `nextCursor` goes on there; when that is the first message of the page, the answer is `429 provider_budget_exhausted` with `Retry-After`. For bodies of mail InboxCNX does not store on Gmail, use `limit=24` or less. Stored mail costs nothing.
          */
-        include?: Array<'total'>;
+        include?: Array<'total' | 'body'>;
+        /**
+         * Only with `include=body`: the body formats to return, `html`, `text`, `markdown`. Default `html,text`.
+         */
+        bodyFormat?: Array<'html' | 'text' | 'markdown'>;
     };
     path?: never;
     query?: never;
@@ -4530,7 +4609,7 @@ export type QueryMessagesData = {
 
 export type QueryMessagesErrors = {
     /**
-     * Invalid filter tree, malformed cursor, or a tree past the depth/count limit. With `source=provider`: `provider_filter_unsupported`, named in `field`: the provider cannot answer that field, `sort`, `order` or `include=total`; query it with `source=local`. `provider_label_required`: an IMAP mailbox needs `label`
+     * Invalid filter tree, malformed cursor, or a tree past the depth/count limit. `invalid_request` also for `bodyFormat` without `include=body`. With `source=provider`: `provider_filter_unsupported`, named in `field`: the provider cannot answer that field, `sort`, `order` or `include=total`; query it with `source=local`. `provider_label_required`: an IMAP mailbox needs `label`
      */
     400: {
         error: {
@@ -4600,10 +4679,10 @@ export type QueryMessagesError = QueryMessagesErrors[keyof QueryMessagesErrors];
 
 export type QueryMessagesResponses = {
     /**
-     * A page of message summaries, without `body` and `attachments`
+     * A page of message summaries, without `body`, `attachments` and `lifecycle`. With `include=body`, a page of whole messages
      */
     200: {
-        data: Array<MessageSummary>;
+        data: Array<Message | MessageSummary>;
         /**
          * Pass back as `cursor` for the next page. Null on the last page.
          */
@@ -4726,7 +4805,7 @@ export type GetMessageData = {
     };
     query?: {
         /**
-         * The body formats to return, comma-separated without spaces: `html`, `text`, `markdown`. Default `html,text`. `markdown` is converted on every read.
+         * The body formats to return, comma-separated without spaces: `html`, `text`, `markdown`. Default `html,text`.
          */
         bodyFormat?: string;
     };
@@ -9733,6 +9812,10 @@ export type ListThreadsData = {
          */
         firstMessageBefore?: string;
         /**
+         * Only these threads, by id, at most 200, to load a known set in one call. Ids that do not exist or that the credential cannot read are left out without an error. The answer follows the sort order, not the order of the list. In a query string, comma-separated.
+         */
+        ids?: Array<string> | string;
+        /**
          * Only threads ingested through this connection mailbox.
          */
         mailboxId?: string;
@@ -9899,6 +9982,10 @@ export type ListThreadsResponses = {
             lastMessageAt: string | null;
             lastInboundAt: string | null;
             lastOutboundAt: string | null;
+            /**
+             * The `preview` of the thread’s newest stored message. `null` while the thread holds no stored mail.
+             */
+            preview: string | null;
             labels: {
                 system: Array<'inbox' | 'archive' | 'drafts' | 'sent' | 'trash' | 'junk' | 'all' | 'flagged' | 'important'>;
                 custom: Array<string>;
@@ -10054,6 +10141,10 @@ export type QueryThreadsResponses = {
             lastMessageAt: string | null;
             lastInboundAt: string | null;
             lastOutboundAt: string | null;
+            /**
+             * The `preview` of the thread’s newest stored message. `null` while the thread holds no stored mail.
+             */
+            preview: string | null;
             labels: {
                 system: Array<'inbox' | 'archive' | 'drafts' | 'sent' | 'trash' | 'junk' | 'all' | 'flagged' | 'important'>;
                 custom: Array<string>;
@@ -10291,6 +10382,10 @@ export type GetThreadResponses = {
         lastMessageAt: string | null;
         lastInboundAt: string | null;
         lastOutboundAt: string | null;
+        /**
+         * The `preview` of the thread’s newest stored message. `null` while the thread holds no stored mail.
+         */
+        preview: string | null;
         labels: {
             system: Array<'inbox' | 'archive' | 'drafts' | 'sent' | 'trash' | 'junk' | 'all' | 'flagged' | 'important'>;
             custom: Array<string>;
