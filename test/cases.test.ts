@@ -8,6 +8,13 @@ import {
   type Structure,
 } from '../src/index.js';
 
+// The batch limit comes from the spec. The cases split at a smaller one.
+const { BATCH_MAX } = vi.hoisted(() => ({ BATCH_MAX: 2 }));
+vi.mock('../src/generated/operations.gen.js', async (original) => ({
+  ...(await original<object>()),
+  MESSAGE_BATCH_MAX_IDS: BATCH_MAX,
+}));
+
 // Runs the language-neutral cases in test/cases/ (docs/helpers.md) against
 // the helpers, with a fake fetch that answers from the case's responses.
 
@@ -124,9 +131,10 @@ describe('requests', () => {
       }) as typeof setTimeout);
       const client = new Inboxcnx({ apiKey: 'icnx_test', fetch, ...c.client }) as unknown as Record<
         string,
-        (o: unknown) => Promise<unknown>
+        Record<string, (o: unknown) => Promise<unknown>>
       >;
-      const call = client[c.call.operation];
+      const [ns = '', method = ''] = c.call.operation.split('.');
+      const call = client[ns]?.[method];
       if (!call) throw new Error(`no operation ${c.call.operation}`);
       const { value, error } = await settle(
         call(
@@ -191,7 +199,7 @@ describe('paginate', () => {
       let error: unknown;
       try {
         for await (const item of inboxcnx.paginate((cursor) =>
-          inboxcnx.listMessages({ query: cursor ? { cursor } : {} }),
+          inboxcnx.messages.list({ query: cursor ? { cursor } : {} }),
         )) {
           items.push(item);
         }
@@ -264,6 +272,92 @@ describe('structureView', () => {
           messageId: e.message?.id ?? null,
         })),
       ).toEqual(c.expect.embedded);
+    });
+  }
+});
+
+describe('mail helpers', () => {
+  type Case = {
+    name: string;
+    helper: string;
+    args: unknown[];
+    batchMax?: number;
+    files?: { content: string; type: string; name: string; cid?: string }[];
+    toUrl?: string;
+    responses?: FakeResponse[];
+    expect: {
+      result?: unknown;
+      items?: unknown[];
+      thrown?: boolean;
+      error?: ExpectedError;
+      requests?: {
+        method: string;
+        url: string;
+        body?: unknown;
+        text?: string;
+        contentType?: string;
+      }[];
+    };
+  };
+
+  for (const c of load<Case>('mail.json')) {
+    it(c.name, async () => {
+      if (c.batchMax !== undefined) expect(c.batchMax).toBe(BATCH_MAX);
+      const { fetch, requests } = fakeFetch(c.responses ?? []);
+      const inboxcnx = new Inboxcnx({ apiKey: 'icnx_test', fetch, maxRetries: 0 });
+      const args = [...c.args];
+      if (c.files) {
+        args.push(
+          c.files.map(({ content, type, ...f }) => ({ ...f, file: new Blob([content], { type }) })),
+        );
+      }
+      if (c.toUrl) {
+        const pattern = c.toUrl;
+        args.push((a: { id: string }) => pattern.replace('{id}', a.id));
+      }
+      const helpers: Record<string, (...a: unknown[]) => unknown> = {
+        'messages.updateMany': (...a) => Reflect.apply(inboxcnx.messages.updateMany, null, a),
+        'messages.sendWithFiles': (...a) => Reflect.apply(inboxcnx.messages.sendWithFiles, null, a),
+        'threads.messages': (...a) => Reflect.apply(inboxcnx.threads.messages, null, a),
+        can: (...a) => Reflect.apply(Inboxcnx.can, null, a),
+        replaceCidLinks: (...a) => Reflect.apply(Inboxcnx.replaceCidLinks, null, a),
+        isSent: (...a) => Reflect.apply(Inboxcnx.isSent, null, a),
+        folderOf: (...a) => Reflect.apply(Inboxcnx.folderOf, null, a),
+      };
+      const run = helpers[c.helper];
+      if (!run) throw new Error(`no helper ${c.helper}`);
+      const out = run(...args);
+
+      let value: unknown;
+      let error: unknown;
+      const items: unknown[] = [];
+      try {
+        if (c.expect.items)
+          for await (const item of out as AsyncIterable<unknown>) items.push(item);
+        else value = await out;
+      } catch (e) {
+        error = e;
+      }
+      if (c.expect.error) expectError(error, c.expect.error);
+      else if (c.expect.thrown) expect(error).toBeInstanceOf(Error);
+      else expect(error).toBeUndefined();
+      if (c.expect.items) expect(items).toEqual(c.expect.items);
+      else if (!c.expect.error) expect(value).toEqual(c.expect.result);
+
+      const sent = await Promise.all(
+        requests.map(async (r, i) => {
+          const want = c.expect.requests?.[i];
+          const url = new URL(r.url);
+          return {
+            method: r.method,
+            url: url.pathname + url.search,
+            ...(want?.body !== undefined && { body: await r.json() }),
+            ...(want?.text !== undefined && { text: await r.text() }),
+            ...(want?.contentType !== undefined && { contentType: r.headers.get('content-type') }),
+          };
+        }),
+      );
+      expect(sent).toEqual(c.expect.requests ?? []);
     });
   }
 });

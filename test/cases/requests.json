@@ -2,7 +2,7 @@
   {
     "name": "success returns the body",
     "call": {
-      "operation": "getMe",
+      "operation": "identity.getMe",
       "options": {}
     },
     "responses": [
@@ -25,7 +25,7 @@
   {
     "name": "error with requestId and details",
     "call": {
-      "operation": "updateDraft",
+      "operation": "drafts.update",
       "options": {
         "path": {
           "id": "drf_1"
@@ -65,7 +65,7 @@
   {
     "name": "error without requestId in the body falls back to X-Request-Id",
     "call": {
-      "operation": "getMe",
+      "operation": "identity.getMe",
       "options": {}
     },
     "responses": [
@@ -96,7 +96,7 @@
   {
     "name": "error without any requestId",
     "call": {
-      "operation": "getMe",
+      "operation": "identity.getMe",
       "options": {}
     },
     "responses": [
@@ -124,7 +124,7 @@
   {
     "name": "non-JSON error body",
     "call": {
-      "operation": "getMe",
+      "operation": "identity.getMe",
       "options": {}
     },
     "responses": [
@@ -150,7 +150,7 @@
   {
     "name": "429 with Retry-After, then success",
     "call": {
-      "operation": "getMe",
+      "operation": "identity.getMe",
       "options": {}
     },
     "responses": [
@@ -186,7 +186,7 @@
   {
     "name": "503 without Retry-After backs off",
     "call": {
-      "operation": "getMe",
+      "operation": "identity.getMe",
       "options": {}
     },
     "responses": [
@@ -231,7 +231,7 @@
       "maxRetries": 2
     },
     "call": {
-      "operation": "getMe",
+      "operation": "identity.getMe",
       "options": {}
     },
     "responses": [
@@ -280,7 +280,7 @@
       "maxRetries": 2
     },
     "call": {
-      "operation": "getMe",
+      "operation": "identity.getMe",
       "options": {
         "maxRetries": 0
       }
@@ -310,7 +310,7 @@
   {
     "name": "Retry-After beyond 60 seconds is not waited for",
     "call": {
-      "operation": "getMe",
+      "operation": "identity.getMe",
       "options": {}
     },
     "responses": [
@@ -341,7 +341,7 @@
   {
     "name": "400 is not retried",
     "call": {
-      "operation": "getMe",
+      "operation": "identity.getMe",
       "options": {}
     },
     "responses": [
@@ -369,7 +369,7 @@
   {
     "name": "network error is retried",
     "call": {
-      "operation": "getMe",
+      "operation": "identity.getMe",
       "options": {}
     },
     "responses": [
@@ -398,7 +398,7 @@
       "maxRetries": 1
     },
     "call": {
-      "operation": "getMe",
+      "operation": "identity.getMe",
       "options": {}
     },
     "responses": [
@@ -417,7 +417,7 @@
   {
     "name": "POST without Idempotency-Key is not retried",
     "call": {
-      "operation": "createDraft",
+      "operation": "drafts.create",
       "options": {
         "path": {
           "id": "mbx_1"
@@ -453,7 +453,7 @@
   {
     "name": "send is retried with the same generated key",
     "call": {
-      "operation": "sendMessage",
+      "operation": "messages.send",
       "options": {
         "path": {
           "id": "mbx_1"
@@ -499,7 +499,7 @@
   {
     "name": "caller's Idempotency-Key is kept",
     "call": {
-      "operation": "sendMessage",
+      "operation": "messages.send",
       "options": {
         "path": {
           "id": "mbx_1"
@@ -548,7 +548,7 @@
   {
     "name": "an upload sends the type of its file",
     "call": {
-      "operation": "uploadAttachment",
+      "operation": "messages.uploadAttachment",
       "options": {
         "query": {
           "mailboxId": "mbx_1",
@@ -579,7 +579,7 @@
   {
     "name": "an upload of a file without a type is sent as binary",
     "call": {
-      "operation": "uploadAttachment",
+      "operation": "messages.uploadAttachment",
       "options": {
         "query": {
           "mailboxId": "mbx_1",
@@ -609,7 +609,7 @@
   {
     "name": "the caller's Content-Type is kept for an upload",
     "call": {
-      "operation": "uploadAttachment",
+      "operation": "messages.uploadAttachment",
       "options": {
         "query": {
           "mailboxId": "mbx_1",
@@ -643,7 +643,7 @@
   {
     "name": "a raw message downloads as a stream with its type",
     "call": {
-      "operation": "downloadRawMessage",
+      "operation": "messages.downloadRawMessage",
       "options": {
         "path": {
           "id": "x_1"
@@ -671,7 +671,7 @@
   {
     "name": "an attachment downloads as a stream, unparsed, with its type and name",
     "call": {
-      "operation": "downloadAttachment",
+      "operation": "messages.downloadAttachment",
       "options": {
         "path": {
           "id": "x_1"
@@ -700,7 +700,7 @@
   {
     "name": "a download names its file by the quoted filename without filename*",
     "call": {
-      "operation": "downloadAttachment",
+      "operation": "messages.downloadAttachment",
       "options": {
         "path": {
           "id": "x_1"
@@ -732,7 +732,7 @@
       "timeoutMs": 20
     },
     "call": {
-      "operation": "getMe",
+      "operation": "identity.getMe",
       "options": {}
     },
     "responses": [
@@ -751,7 +751,7 @@
       "timeoutMs": 20
     },
     "call": {
-      "operation": "getMe",
+      "operation": "identity.getMe",
       "options": {}
     },
     "responses": [

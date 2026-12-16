@@ -3,6 +3,7 @@ import { createConfig, createClient as createGeneratedClient } from './generated
 import {
   BINARY_OPERATIONS,
   IDEMPOTENT_OPERATIONS,
+  NAMESPACES,
   type OperationResponses,
 } from './generated/operations.gen.js';
 import * as operations from './generated/sdk.gen.js';
@@ -72,8 +73,17 @@ type Call<K extends OperationName> = undefined extends Parameters<Operations[K]>
   ? <O extends CallOptions<K> = CallOptions<K>>(options?: O) => Promise<Output<K, O>>
   : <O extends CallOptions<K>>(options: O) => Promise<Output<K, O>>;
 
-/** Every operation of the API, each returning its response body and throwing `InboxcnxError` outside 2xx. */
-export type InboxcnxOperations = { [K in OperationName]: Call<K> };
+type Namespaces = typeof NAMESPACES;
+
+/** Every operation of the API in the namespace of its tag, each returning its response body and throwing `InboxcnxError` outside 2xx. */
+export type InboxcnxOperations = {
+  [N in keyof Namespaces]: { [M in keyof Namespaces[N]]: Call<Namespaces[N][M] & OperationName> };
+};
+
+/** An operation as `namespace.method`, such as `messages.send`. */
+export type OperationPath = {
+  [N in keyof Namespaces]: `${N & string}.${keyof Namespaces[N] & string}`;
+}[keyof Namespaces];
 
 const RETRY_STATUSES = new Set([408, 429, 502, 503, 504]);
 const BASE_DELAY_MS = 500;
@@ -163,7 +173,7 @@ function toDownload(result: { data: ReadableStream<Uint8Array>; response: Respon
   };
 }
 
-/** Binds every generated operation to one configured client. */
+/** Binds every generated operation to one configured client, grouped into the namespaces of their tags. */
 export function bindOperations(options: InboxcnxOptions): InboxcnxOperations {
   const client = createGeneratedClient(
     createConfig({
@@ -210,5 +220,12 @@ export function bindOperations(options: InboxcnxOptions): InboxcnxOperations {
         : result;
     };
   }
-  return bound as InboxcnxOperations;
+  const table: Record<string, Record<string, string>> = NAMESPACES;
+  const grouped = Object.fromEntries(
+    Object.entries(table).map(([ns, methods]) => [
+      ns,
+      Object.fromEntries(Object.entries(methods).map(([method, id]) => [method, bound[id]])),
+    ]),
+  );
+  return grouped as InboxcnxOperations;
 }

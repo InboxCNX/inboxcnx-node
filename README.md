@@ -22,22 +22,26 @@ import { Inboxcnx, InboxcnxError } from '@inboxcnx/inboxcnx-node';
 
 const inboxcnx = new Inboxcnx({ apiKey: process.env.INBOXCNX_API_KEY! });
 
-const me = await inboxcnx.getMe();
+const me = await inboxcnx.identity.getMe();
 
-const message = await inboxcnx.getMessage({
+const message = await inboxcnx.messages.get({
   path: { id: messageId },
   query: { bodyFormat: 'markdown' },
 });
 ```
 
-Each method is named after the operation's `operationId` in the API reference.
-It returns the response body and throws for any status outside 2xx.
+The methods are grouped by the sections of the API reference: `messages`,
+`threads`, `drafts`, `mailboxes` and so on. A method is the operation's
+`operationId`, without the section's noun when nothing else follows the verb:
+`listMessages` is `messages.list`, `setMessageLock` stays
+`locks.setMessageLock`. Each returns the response body and throws for any
+status outside 2xx.
 
 ### Pagination
 
 ```ts
 for await (const thread of inboxcnx.paginate((cursor) =>
-  inboxcnx.listThreads({ query: { mailboxId, cursor } }),
+  inboxcnx.threads.list({ query: { mailboxId, cursor } }),
 )) {
   console.log(thread.subject);
 }
@@ -47,7 +51,7 @@ for await (const thread of inboxcnx.paginate((cursor) =>
 
 ```ts
 try {
-  await inboxcnx.updateDraft({ path: { id: draftId }, body: { etag, subject } });
+  await inboxcnx.drafts.update({ path: { id: draftId }, body: { etag, subject } });
 } catch (error) {
   if (error instanceof InboxcnxError && error.code === 'draft_etag_mismatch') {
     // error.details.etag is the draft's current etag: reload and retry.
@@ -69,25 +73,46 @@ get an `Idempotency-Key` automatically, so a retried send goes out once.
 ```ts
 const inboxcnx = new Inboxcnx({ apiKey, timeoutMs: 30_000, maxRetries: 3 });
 
-await inboxcnx.listMessages({ query: { mailboxId }, timeoutMs: 5_000, signal });
+await inboxcnx.messages.list({ query: { mailboxId }, timeoutMs: 5_000, signal });
 ```
+
+### Sending files
+
+`messages.sendWithFiles` uploads each file and sends the mail with the
+uploads attached. `openAsBlob` reads a file from disk while it is sent, so no
+file is held in memory:
+
+```ts
+import { openAsBlob } from 'node:fs';
+
+await inboxcnx.messages.sendWithFiles(
+  mailboxId,
+  {
+    to: [{ email: 'jane@example.com' }],
+    subject: 'Report',
+    body: { text: 'The report is attached.' },
+  },
+  [{ file: await openAsBlob('report.pdf', { type: 'application/pdf' }), name: 'report.pdf' }],
+);
+```
+
+A file with a `cid` can be shown in the HTML body as `<img src="cid:…">`.
 
 ### Uploads
 
 A send takes up to 5 MB of attachments inline as base64, all of them together.
-Upload anything larger first and reference it by its `uploadId`. `openAsBlob`
-reads the file from disk while it is sent:
+Upload anything larger first and reference it by its `uploadId`:
 
 ```ts
 import { openAsBlob } from 'node:fs';
 
 const file = await openAsBlob('report.pdf', { type: 'application/pdf' });
-const { uploadId } = await inboxcnx.uploadAttachment({
+const { uploadId } = await inboxcnx.messages.uploadAttachment({
   query: { mailboxId, filename: 'report.pdf' },
   body: file,
 });
 
-await inboxcnx.sendMessage({
+await inboxcnx.messages.send({
   path: { id: mailboxId },
   body: {
     to: [{ email: 'jane@example.com' }],
@@ -107,10 +132,43 @@ A download returns the file as a `ReadableStream`, so a large file is never
 held in memory, together with its `contentType` and `filename`:
 
 ```ts
-const { body, contentType, filename } = await inboxcnx.downloadAttachment({
+const { body, contentType, filename } = await inboxcnx.messages.downloadAttachment({
   path: { id: attachmentId },
 });
 ```
+
+### Threads and bulk changes
+
+```ts
+for await (const message of inboxcnx.threads.messages(threadId, { body: true })) {
+  console.log(message.body.text);
+}
+
+const { failed } = await inboxcnx.messages.updateMany(messages, { move: 'archive' });
+```
+
+`threads.messages` yields a thread's messages oldest first, with `body: true`
+each one whole. `messages.updateMany` takes messages of any number of
+mailboxes and splits them into as many batch requests as needed. `failed`
+lists the messages the provider refused. Those with `provider_rate_limited` can
+be sent again.
+
+### Scopes, folders and inline images
+
+```ts
+const { scopes } = await inboxcnx.identity.getMe();
+if (Inboxcnx.can(scopes, 'messages.send')) { … }
+
+const labels = await inboxcnx.mailboxes.listMailboxLabels({ path: { id: mailboxId } });
+Inboxcnx.folderOf(message, labels); // { label } | { role: 'inbox' } | null
+Inboxcnx.isSent(message);
+
+const html = Inboxcnx.replaceCidLinks(message.body.html ?? '', message.attachments, (a) => `/attachments/${a.id}`);
+```
+
+An attachment's `downloadUrl` needs your credential, so `replaceCidLinks`
+points each embedded image at a URL you serve, for example a route that
+streams `messages.downloadAttachment`.
 
 ### Webhooks
 

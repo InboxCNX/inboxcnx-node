@@ -75,6 +75,48 @@ const responses = names.map((name) => {
   return [name, type];
 });
 
+// One namespace per tag, camelCase without `and`. A method drops the tag's
+// noun when that noun is all that follows the verb (`listMessages` →
+// `messages.list`); any other operationId stays whole.
+const words = (tag) => tag.split(/\s+/).filter((w) => w.toLowerCase() !== 'and');
+const camel = (ws) =>
+  ws.map((w, i) => (i ? w[0].toUpperCase() : w[0].toLowerCase()) + w.slice(1)).join('');
+const singular = (w) =>
+  w
+    .replace(/(x|s|ch|sh)es$/, '$1')
+    .replace(/ies$/, 'y')
+    .replace(/s$/, '');
+const namespaces = {};
+const scopes = {};
+for (const item of Object.values(spec.paths)) {
+  for (const op of Object.values(item)) {
+    const tag = op.tags?.[0];
+    if (!tag) throw new Error(`${op.operationId} has no tag`);
+    const ns = camel(words(tag));
+    const noun = `${ns[0].toUpperCase()}${ns.slice(1)}`;
+    const [, verb, rest] = /^([a-z]+)(.*)$/.exec(op.operationId);
+    const method = rest === noun || rest === singular(noun) ? verb : op.operationId;
+    namespaces[ns] ??= {};
+    if (namespaces[ns][method]) {
+      throw new Error(`${ns}.${method} would name ${namespaces[ns][method]} and ${op.operationId}`);
+    }
+    namespaces[ns][method] = op.operationId;
+    // Alternatives, one per credential type; each lists the scopes it needs.
+    const sets = (op.security ?? spec.security ?? []).map((alt) =>
+      Object.values(alt).flat().sort(),
+    );
+    scopes[op.operationId] = [...new Set(sets.map((set) => JSON.stringify(set)))].map((set) =>
+      JSON.parse(set),
+    );
+  }
+}
+const sorted = (object) =>
+  Object.fromEntries(Object.entries(object).sort(([a], [b]) => a.localeCompare(b)));
+for (const ns of Object.keys(namespaces)) namespaces[ns] = sorted(namespaces[ns]);
+const batchIds =
+  spec.paths['/v1/messages/batch'].post.requestBody.content['application/json'].schema.properties
+    .ids;
+
 writeFileSync(
   join(OUT, 'operations.gen.ts'),
   [
@@ -84,6 +126,12 @@ writeFileSync(
     '',
     `export const IDEMPOTENT_OPERATIONS = ${JSON.stringify(idempotent.sort())} as const;`,
     `export const BINARY_OPERATIONS = ${JSON.stringify(binary.sort())} as const;`,
+    `export const MESSAGE_BATCH_MAX_IDS = ${batchIds.maxItems};`,
+    '',
+    `export const NAMESPACES = ${JSON.stringify(sorted(namespaces), null, 2)} as const;`,
+    '',
+    '/** Per operation, the scope sets that allow it, one per credential type. An empty set needs no scope. */',
+    `export const OPERATION_SCOPES: Record<string, readonly (readonly string[])[]> = ${JSON.stringify(sorted(scopes))};`,
     '',
     'export type OperationResponses = {',
     ...responses.map(([n, t]) => `  ${n}: ${t};`),

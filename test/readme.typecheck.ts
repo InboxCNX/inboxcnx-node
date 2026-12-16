@@ -9,32 +9,34 @@ declare const messageId: string,
   etag: string,
   subject: string,
   signal: AbortSignal,
+  threadId: string,
+  messages: { id: string; mailboxId: string }[],
   secret: string,
   raw: Buffer;
 const inboxcnx = new Inboxcnx({ apiKey: 'k', timeoutMs: 30_000, maxRetries: 3 });
 export async function readmeExamples() {
-  const me = await inboxcnx.getMe();
-  const message = await inboxcnx.getMessage({
+  const me = await inboxcnx.identity.getMe();
+  const message = await inboxcnx.messages.get({
     path: { id: messageId },
     query: { bodyFormat: 'markdown' },
   });
   for await (const thread of inboxcnx.paginate((cursor) =>
-    inboxcnx.listThreads({ query: { mailboxId, cursor } }),
+    inboxcnx.threads.list({ query: { mailboxId, cursor } }),
   )) {
     thread.subject;
   }
   try {
-    await inboxcnx.updateDraft({ path: { id: draftId }, body: { etag, subject } });
+    await inboxcnx.drafts.update({ path: { id: draftId }, body: { etag, subject } });
   } catch (error) {
     if (error instanceof InboxcnxError && error.code === 'draft_etag_mismatch') error.details.etag;
   }
-  await inboxcnx.listMessages({ query: { mailboxId }, timeoutMs: 5_000, signal });
+  await inboxcnx.messages.list({ query: { mailboxId }, timeoutMs: 5_000, signal });
   const file = await openAsBlob('report.pdf', { type: 'application/pdf' });
-  const { uploadId } = await inboxcnx.uploadAttachment({
+  const { uploadId } = await inboxcnx.messages.uploadAttachment({
     query: { mailboxId, filename: 'report.pdf' },
     body: file,
   });
-  await inboxcnx.sendMessage({
+  await inboxcnx.messages.send({
     path: { id: mailboxId },
     body: {
       to: [{ email: 'jane@example.com' }],
@@ -43,29 +45,60 @@ export async function readmeExamples() {
       attachments: [{ uploadId }],
     },
   });
-  const { body, contentType, filename } = await inboxcnx.downloadAttachment({
+  const { body, contentType, filename } = await inboxcnx.messages.downloadAttachment({
     path: { id: attachmentId },
   });
+  await inboxcnx.messages.sendWithFiles(
+    mailboxId,
+    {
+      to: [{ email: 'jane@example.com' }],
+      subject: 'Report',
+      body: { text: 'The report is attached.' },
+    },
+    [{ file: await openAsBlob('report.pdf', { type: 'application/pdf' }), name: 'report.pdf' }],
+  );
+  for await (const whole of inboxcnx.threads.messages(threadId, { body: true })) {
+    whole.body.text;
+  }
+  const { failed } = await inboxcnx.messages.updateMany(messages, { move: 'archive' });
+  const { scopes } = await inboxcnx.identity.getMe();
+  Inboxcnx.can(scopes, 'messages.send');
+  const labels = await inboxcnx.mailboxes.listMailboxLabels({ path: { id: mailboxId } });
+  Inboxcnx.folderOf(message, labels);
+  Inboxcnx.isSent(message);
+  Inboxcnx.replaceCidLinks(
+    message.body.html ?? '',
+    message.attachments,
+    (a) => `/attachments/${a.id}`,
+  );
   const event = Inboxcnx.verifyWebhook(raw, 'h', secret);
   if (event.type === 'message.received') event.data.message;
   Inboxcnx.structureView(message.enrichment?.builtin?.structure, [message]);
   // @ts-expect-error a required path parameter is missing
-  await inboxcnx.getMessage({});
-  await inboxcnx.sendMessage({
+  await inboxcnx.messages.get({});
+  await inboxcnx.messages.send({
     path: { id: mailboxId },
     body: { to: [{ email: 'a@example.com' }], subject: 's', body: { text: 't' } },
   });
-  return { me, body, contentType, filename };
+  return { me, body, contentType, filename, failed };
 }
 export async function outputTypes() {
-  const { body: stream, filename } = await inboxcnx.downloadRawMessage({ path: { id: 'x' } });
+  const { body: stream, filename } = await inboxcnx.messages.downloadRawMessage({
+    path: { id: 'x' },
+  });
   stream satisfies ReadableStream<Uint8Array>;
   filename satisfies string | null;
   // @ts-expect-error a download always streams
-  await inboxcnx.downloadAttachment({ path: { id: 'x' }, parseAs: 'blob' });
-  const message = await inboxcnx.getMessage({ path: { id: 'x' } });
+  await inboxcnx.messages.downloadAttachment({ path: { id: 'x' }, parseAs: 'blob' });
+  const message = await inboxcnx.messages.get({ path: { id: 'x' } });
   message.subject satisfies string | null;
   // @ts-expect-error a message is not a stream
-  const notAStream: ReadableStream = await inboxcnx.getMessage({ path: { id: 'x' } });
+  const notAStream: ReadableStream = await inboxcnx.messages.get({ path: { id: 'x' } });
+  for await (const summary of inboxcnx.threads.messages('t')) {
+    // @ts-expect-error without `body: true` a message comes without its body
+    summary.body;
+  }
+  // @ts-expect-error not an operation
+  Inboxcnx.can([], 'messages.nope');
   return { stream, notAStream };
 }

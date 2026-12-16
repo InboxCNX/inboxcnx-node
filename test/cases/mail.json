@@ -1,0 +1,270 @@
+[
+  {
+    "name": "updateMany splits by mailbox and into batches, and sums the results",
+    "helper": "messages.updateMany",
+    "batchMax": 2,
+    "args": [
+      [
+        { "id": "m1", "mailboxId": "mbx_a" },
+        { "id": "m2", "mailboxId": "mbx_b" },
+        { "id": "m3", "mailboxId": "mbx_a" },
+        { "id": "m4", "mailboxId": "mbx_a" }
+      ],
+      { "move": "archive" }
+    ],
+    "responses": [
+      { "body": { "updated": 2, "failed": [] } },
+      { "body": { "updated": 0, "failed": [{ "id": "m4", "code": "provider_rate_limited" }] } },
+      { "body": { "updated": 1, "failed": [] } }
+    ],
+    "expect": {
+      "result": { "updated": 3, "failed": [{ "id": "m4", "code": "provider_rate_limited" }] },
+      "requests": [
+        {
+          "method": "POST",
+          "url": "/v1/messages/batch",
+          "body": { "move": "archive", "ids": ["m1", "m3"] }
+        },
+        {
+          "method": "POST",
+          "url": "/v1/messages/batch",
+          "body": { "move": "archive", "ids": ["m4"] }
+        },
+        {
+          "method": "POST",
+          "url": "/v1/messages/batch",
+          "body": { "move": "archive", "ids": ["m2"] }
+        }
+      ]
+    }
+  },
+  {
+    "name": "threads.messages reads every page oldest first",
+    "helper": "threads.messages",
+    "args": ["thr_1"],
+    "responses": [
+      { "body": { "data": [{ "id": "m1" }], "nextCursor": "c2" } },
+      { "body": { "data": [{ "id": "m2" }], "nextCursor": null } }
+    ],
+    "expect": {
+      "items": [{ "id": "m1" }, { "id": "m2" }],
+      "requests": [
+        { "method": "GET", "url": "/v1/messages?threadId=thr_1&sort=receivedAt&order=asc" },
+        {
+          "method": "GET",
+          "url": "/v1/messages?threadId=thr_1&sort=receivedAt&order=asc&cursor=c2"
+        }
+      ]
+    }
+  },
+  {
+    "name": "threads.messages with body asks for whole messages",
+    "helper": "threads.messages",
+    "args": ["thr_1", { "body": true, "bodyFormat": "markdown", "limit": 200 }],
+    "responses": [
+      { "body": { "data": [{ "id": "m1", "body": { "text": "Hi" } }], "nextCursor": null } }
+    ],
+    "expect": {
+      "items": [{ "id": "m1", "body": { "text": "Hi" } }],
+      "requests": [
+        {
+          "method": "GET",
+          "url": "/v1/messages?threadId=thr_1&sort=receivedAt&order=asc&limit=200&include=body&bodyFormat=markdown"
+        }
+      ]
+    }
+  },
+  {
+    "name": "threads.messages with body fails on a message without one",
+    "helper": "threads.messages",
+    "args": ["thr_1", { "body": true }],
+    "responses": [{ "body": { "data": [{ "id": "m1" }], "nextCursor": null } }],
+    "expect": {
+      "items": [],
+      "thrown": true,
+      "requests": [
+        {
+          "method": "GET",
+          "url": "/v1/messages?threadId=thr_1&sort=receivedAt&order=asc&include=body"
+        }
+      ]
+    }
+  },
+  {
+    "name": "sendWithFiles uploads each file and sends with the uploads",
+    "helper": "messages.sendWithFiles",
+    "args": [
+      "mbx_1",
+      {
+        "to": [{ "email": "jane@example.com" }],
+        "subject": "Report",
+        "body": { "text": "Attached." }
+      }
+    ],
+    "files": [
+      { "content": "%PDF", "type": "application/pdf", "name": "report.pdf" },
+      { "content": "PNG", "type": "image/png", "name": "logo.png", "cid": "logo" }
+    ],
+    "responses": [
+      {
+        "status": 201,
+        "body": { "uploadId": "up_1", "size": 4, "expiresAt": "2026-12-17T00:00:00Z" }
+      },
+      {
+        "status": 201,
+        "body": { "uploadId": "up_2", "size": 3, "expiresAt": "2026-12-17T00:00:00Z" }
+      },
+      { "status": 202, "body": { "id": "snd_1" } }
+    ],
+    "expect": {
+      "result": { "id": "snd_1" },
+      "requests": [
+        {
+          "method": "POST",
+          "url": "/v1/uploads?mailboxId=mbx_1&filename=report.pdf",
+          "text": "%PDF",
+          "contentType": "application/pdf"
+        },
+        {
+          "method": "POST",
+          "url": "/v1/uploads?mailboxId=mbx_1&filename=logo.png",
+          "text": "PNG",
+          "contentType": "image/png"
+        },
+        {
+          "method": "POST",
+          "url": "/v1/mailboxes/mbx_1/messages/send",
+          "body": {
+            "to": [{ "email": "jane@example.com" }],
+            "subject": "Report",
+            "body": { "text": "Attached." },
+            "attachments": [{ "uploadId": "up_1" }, { "uploadId": "up_2", "cid": "logo" }]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "name": "sendWithFiles sends nothing when an upload fails",
+    "helper": "messages.sendWithFiles",
+    "args": [
+      "mbx_1",
+      {
+        "to": [{ "email": "jane@example.com" }],
+        "subject": "Report",
+        "body": { "text": "Attached." }
+      }
+    ],
+    "files": [{ "content": "%PDF", "type": "application/pdf", "name": "report.pdf" }],
+    "responses": [
+      {
+        "status": 413,
+        "body": { "error": { "code": "upload_too_large", "message": "Too large." } }
+      }
+    ],
+    "expect": {
+      "error": {
+        "status": 413,
+        "code": "upload_too_large",
+        "message": "Too large.",
+        "requestId": null,
+        "details": {}
+      },
+      "requests": [
+        {
+          "method": "POST",
+          "url": "/v1/uploads?mailboxId=mbx_1&filename=report.pdf",
+          "text": "%PDF"
+        }
+      ]
+    }
+  },
+  {
+    "name": "can: the scope is held",
+    "helper": "can",
+    "args": [["read:messages", "send:messages"], "messages.send"],
+    "expect": { "result": true }
+  },
+  {
+    "name": "can: the scope is missing",
+    "helper": "can",
+    "args": [["read:messages"], "messages.send"],
+    "expect": { "result": false }
+  },
+  {
+    "name": "can: an operation that needs no scope",
+    "helper": "can",
+    "args": [[], "identity.getMe"],
+    "expect": { "result": true }
+  },
+  {
+    "name": "replaceCidLinks: a known cid, one in angle brackets, an unknown one, cid: inside a word",
+    "helper": "replaceCidLinks",
+    "args": [
+      "<img src=\"cid:logo\"><img src='cid:sig%40x'><img src=\"cid:gone\"> placid:logo",
+      [
+        { "id": "att_1", "cid": "logo" },
+        { "id": "att_2", "cid": "<sig@x>" },
+        { "id": "att_3", "cid": null }
+      ]
+    ],
+    "toUrl": "/attachments/{id}",
+    "expect": {
+      "result": "<img src=\"/attachments/att_1\"><img src='/attachments/att_2'><img src=\"cid:gone\"> placid:logo"
+    }
+  },
+  {
+    "name": "isSent: sent mail",
+    "helper": "isSent",
+    "args": [{ "labels": { "system": ["sent", "all"], "custom": [] } }],
+    "expect": { "result": true }
+  },
+  {
+    "name": "isSent: received mail",
+    "helper": "isSent",
+    "args": [{ "labels": { "system": ["inbox"], "custom": [] } }],
+    "expect": { "result": false }
+  },
+  {
+    "name": "folderOf: a custom folder",
+    "helper": "folderOf",
+    "args": [
+      { "labels": { "system": [], "custom": ["folder:Clients/Acme", "keyword:urgent"] } },
+      {
+        "custom": [
+          { "id": "keyword:urgent", "kind": "tag" },
+          { "id": "folder:Clients/Acme", "kind": "folder", "path": "Clients/Acme" }
+        ]
+      }
+    ],
+    "expect": {
+      "result": {
+        "label": { "id": "folder:Clients/Acme", "kind": "folder", "path": "Clients/Acme" }
+      }
+    }
+  },
+  {
+    "name": "folderOf: a system folder, trash before sent",
+    "helper": "folderOf",
+    "args": [
+      { "labels": { "system": ["sent", "trash"], "custom": ["Label_1"] } },
+      { "custom": [{ "id": "Label_1", "kind": "tag" }] }
+    ],
+    "expect": { "result": { "role": "trash" } }
+  },
+  {
+    "name": "folderOf: a tag is no folder",
+    "helper": "folderOf",
+    "args": [
+      { "labels": { "system": [], "custom": ["keyword:urgent"] } },
+      { "custom": [{ "id": "keyword:urgent", "kind": "tag" }] }
+    ],
+    "expect": { "result": null }
+  },
+  {
+    "name": "folderOf: no folder",
+    "helper": "folderOf",
+    "args": [{ "labels": { "system": ["flagged"], "custom": [] } }, { "custom": [] }],
+    "expect": { "result": null }
+  }
+]

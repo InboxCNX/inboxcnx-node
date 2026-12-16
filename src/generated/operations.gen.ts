@@ -4,6 +4,141 @@ import type { BatchMarkNotSpamMessagesResponses, BatchReportSpamMessagesResponse
 
 export const IDEMPOTENT_OPERATIONS = ["sendDraft","sendMessage"] as const;
 export const BINARY_OPERATIONS = ["downloadAsset","downloadAttachment","downloadRawMessage"] as const;
+export const MESSAGE_BATCH_MAX_IDS = 100;
+
+export const NAMESPACES = {
+  "application": {
+    "update": "updateApplication"
+  },
+  "backfills": {
+    "cancel": "cancelBackfill",
+    "estimate": "estimateBackfill",
+    "get": "getBackfill",
+    "list": "listBackfills",
+    "start": "startBackfill"
+  },
+  "drafts": {
+    "create": "createDraft",
+    "delete": "deleteDraft",
+    "send": "sendDraft",
+    "update": "updateDraft"
+  },
+  "identity": {
+    "getMe": "getMe"
+  },
+  "locks": {
+    "getLockEventSeal": "getLockEventSeal",
+    "listLockEvents": "listLockEvents",
+    "lockMailbox": "lockMailbox",
+    "removeMessageLock": "removeMessageLock",
+    "setMailboxLegalHold": "setMailboxLegalHold",
+    "setMessageLegalHold": "setMessageLegalHold",
+    "setMessageLock": "setMessageLock",
+    "verifyLockEvent": "verifyLockEvent"
+  },
+  "mailboxes": {
+    "connect": "connectMailbox",
+    "createAccessToken": "createAccessToken",
+    "detectProvider": "detectProvider",
+    "get": "getMailbox",
+    "list": "listMailboxes",
+    "listMailboxLabels": "listMailboxLabels",
+    "revoke": "revokeMailbox",
+    "update": "updateMailbox"
+  },
+  "mailboxGroups": {
+    "create": "createMailboxGroup",
+    "delete": "deleteMailboxGroup",
+    "get": "getMailboxGroup",
+    "list": "listMailboxGroups",
+    "update": "updateMailboxGroup"
+  },
+  "messages": {
+    "batchMarkNotSpamMessages": "batchMarkNotSpamMessages",
+    "batchReportSpamMessages": "batchReportSpamMessages",
+    "batchTrashMessages": "batchTrashMessages",
+    "batchUntrashMessages": "batchUntrashMessages",
+    "batchUpdateMessages": "batchUpdateMessages",
+    "downloadAttachment": "downloadAttachment",
+    "downloadRawMessage": "downloadRawMessage",
+    "get": "getMessage",
+    "getMessageSeal": "getMessageSeal",
+    "import": "importMessage",
+    "list": "listMessages",
+    "markNotSpamMessage": "markNotSpamMessage",
+    "patchMessageEnrichment": "patchMessageEnrichment",
+    "query": "queryMessages",
+    "reportSpamMessage": "reportSpamMessage",
+    "send": "sendMessage",
+    "trash": "trashMessage",
+    "untrash": "untrashMessage",
+    "update": "updateMessage",
+    "uploadAttachment": "uploadAttachment",
+    "verify": "verifyMessage"
+  },
+  "profiles": {
+    "create": "createProfile",
+    "delete": "deleteProfile",
+    "get": "getProfile",
+    "list": "listProfiles",
+    "update": "updateProfile"
+  },
+  "seal": {
+    "getSealRoot": "getSealRoot",
+    "listSealRoots": "listSealRoots"
+  },
+  "status": {
+    "get": "getStatus"
+  },
+  "templatesSignatures": {
+    "createSignature": "createSignature",
+    "createTemplate": "createTemplate",
+    "deleteAsset": "deleteAsset",
+    "deleteSignature": "deleteSignature",
+    "deleteTemplate": "deleteTemplate",
+    "downloadAsset": "downloadAsset",
+    "getAsset": "getAsset",
+    "getSendDefaults": "getSendDefaults",
+    "getSignature": "getSignature",
+    "getTemplate": "getTemplate",
+    "listAssets": "listAssets",
+    "listSignatures": "listSignatures",
+    "listTemplates": "listTemplates",
+    "previewSend": "previewSend",
+    "replaceAsset": "replaceAsset",
+    "setApplicationSendDefaults": "setApplicationSendDefaults",
+    "setMailboxSendDefaults": "setMailboxSendDefaults",
+    "setTenantSendDefaults": "setTenantSendDefaults",
+    "updateSignature": "updateSignature",
+    "updateTemplate": "updateTemplate",
+    "uploadAsset": "uploadAsset"
+  },
+  "threads": {
+    "get": "getThread",
+    "list": "listThreads",
+    "listSimilarThreads": "listSimilarThreads",
+    "patchThreadEnrichment": "patchThreadEnrichment",
+    "query": "queryThreads"
+  },
+  "usage": {
+    "get": "getUsage"
+  },
+  "webhookEndpoints": {
+    "create": "createWebhookEndpoint",
+    "delete": "deleteWebhookEndpoint",
+    "get": "getWebhookEndpoint",
+    "getDeliveryStats": "getDeliveryStats",
+    "list": "listWebhookEndpoints",
+    "listDeliveries": "listDeliveries",
+    "listWebhookEventTypes": "listWebhookEventTypes",
+    "replayDelivery": "replayDelivery",
+    "rotateWebhookSecret": "rotateWebhookSecret",
+    "update": "updateWebhookEndpoint"
+  }
+} as const;
+
+/** Per operation, the scope sets that allow it, one per credential type. An empty set needs no scope. */
+export const OPERATION_SCOPES: Record<string, readonly (readonly string[])[]> = {"batchMarkNotSpamMessages":[["report:spam"]],"batchReportSpamMessages":[["report:spam"]],"batchTrashMessages":[["delete:messages"]],"batchUntrashMessages":[["delete:messages"]],"batchUpdateMessages":[["modify:messages"]],"cancelBackfill":[["write:mailboxes"]],"connectMailbox":[["write:mailboxes"]],"createAccessToken":[["read:messages"]],"createDraft":[["write:drafts"]],"createMailboxGroup":[["write:mailboxes"]],"createProfile":[["write:application"]],"createSignature":[["write:templates"]],"createTemplate":[["write:templates"]],"createWebhookEndpoint":[["write:webhooks"]],"deleteAsset":[["write:templates"]],"deleteDraft":[["write:drafts"]],"deleteMailboxGroup":[["write:mailboxes"]],"deleteProfile":[["write:application"]],"deleteSignature":[["write:templates"]],"deleteTemplate":[["write:templates"]],"deleteWebhookEndpoint":[["write:webhooks"]],"detectProvider":[["write:mailboxes"]],"downloadAsset":[["send:messages"],["write:drafts"]],"downloadAttachment":[["read:messages"]],"downloadRawMessage":[["read:messages"]],"estimateBackfill":[["write:mailboxes"]],"getAsset":[["send:messages"],["write:drafts"]],"getBackfill":[["write:mailboxes"]],"getDeliveryStats":[["read:messages"]],"getLockEventSeal":[["read:messages"]],"getMailbox":[["read:messages"]],"getMailboxGroup":[["read:messages"]],"getMe":[[]],"getMessage":[["read:messages"]],"getMessageSeal":[["read:messages"]],"getProfile":[["write:application"]],"getSealRoot":[],"getSendDefaults":[["send:messages"],["write:drafts"]],"getSignature":[["send:messages"],["write:drafts"]],"getStatus":[[]],"getTemplate":[["send:messages"],["write:drafts"]],"getThread":[["read:messages"]],"getUsage":[["read:usage"]],"getWebhookEndpoint":[["write:webhooks"]],"importMessage":[["write:mailboxes"]],"listAssets":[["send:messages"],["write:drafts"]],"listBackfills":[["write:mailboxes"]],"listDeliveries":[["read:messages"]],"listLockEvents":[["read:messages"]],"listMailboxes":[["read:messages"]],"listMailboxGroups":[["read:messages"]],"listMailboxLabels":[["read:messages"]],"listMessages":[["read:messages"]],"listProfiles":[["write:application"]],"listSealRoots":[],"listSignatures":[["send:messages"],["write:drafts"]],"listSimilarThreads":[["read:messages"]],"listTemplates":[["send:messages"],["write:drafts"]],"listThreads":[["read:messages"]],"listWebhookEndpoints":[["write:webhooks"]],"listWebhookEventTypes":[["write:webhooks"]],"lockMailbox":[["lock:messages"]],"markNotSpamMessage":[["report:spam"]],"patchMessageEnrichment":[["write:enrichments"]],"patchThreadEnrichment":[["write:enrichments"]],"previewSend":[["send:messages"],["write:drafts"]],"queryMessages":[["read:messages"]],"queryThreads":[["read:messages"]],"removeMessageLock":[["bypass:lock"]],"replaceAsset":[["write:templates"]],"replayDelivery":[["write:webhooks"]],"reportSpamMessage":[["report:spam"]],"revokeMailbox":[["write:mailboxes"]],"rotateWebhookSecret":[["write:webhooks"]],"sendDraft":[["send:messages","write:drafts"]],"sendMessage":[["send:messages"]],"setApplicationSendDefaults":[["write:templates"]],"setMailboxLegalHold":[["hold:messages"]],"setMailboxSendDefaults":[["write:templates"]],"setMessageLegalHold":[["hold:messages"]],"setMessageLock":[["lock:messages"]],"setTenantSendDefaults":[["write:templates"]],"startBackfill":[["write:mailboxes"]],"trashMessage":[["delete:messages"]],"untrashMessage":[["delete:messages"]],"updateApplication":[["write:application"]],"updateDraft":[["write:drafts"]],"updateMailbox":[["write:mailboxes"]],"updateMailboxGroup":[["write:mailboxes"]],"updateMessage":[["modify:messages"]],"updateProfile":[["write:application"]],"updateSignature":[["write:templates"]],"updateTemplate":[["write:templates"]],"updateWebhookEndpoint":[["write:webhooks"]],"uploadAsset":[["write:templates"]],"uploadAttachment":[["send:messages"],["write:drafts"]],"verifyLockEvent":[["read:messages"]],"verifyMessage":[["read:messages"]]};
 
 export type OperationResponses = {
   batchMarkNotSpamMessages: BatchMarkNotSpamMessagesResponses;

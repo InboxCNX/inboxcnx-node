@@ -9,9 +9,13 @@ in TypeScript the entry point is the class `Inboxcnx`.
 
 Created with an API key or access token and optionally a base URL (default
 `https://api.inboxcnx.com`), an HTTP implementation, a timeout and a retry
-count. Every API operation is a method named after its `operationId`. It
-returns the parsed response body and fails with an `InboxcnxError` for any
-status outside 2xx.
+count. Every API operation is a method in a namespace per tag of the spec:
+the tag in camelCase without the word `and` (`Webhook Endpoints` →
+`webhookEndpoints`, `Templates and signatures` → `templatesSignatures`). The
+method is the `operationId`, cut to its leading verb when the rest is the tag's
+noun, plural or singular (`listMessages` → `messages.list`, `getMailbox` →
+`mailboxes.get`), else whole (`locks.setMessageLock`). It returns the parsed
+response body and fails with an `InboxcnxError` for any status outside 2xx.
 
 Every request carries `Authorization: Bearer <credential>` and
 `User-Agent: inboxcnx-<language>/<version>`.
@@ -109,11 +113,44 @@ null: its parts still hold the mail's own text. Otherwise:
   `header.messageId` with the messages' `messageId` values, ignoring
   surrounding whitespace and angle brackets. Null when none matches.
 
+## Mail helpers
+
+Built on the operations, in the namespace of the operations they use:
+
+- `messages.updateMany(messages, change)`: groups messages of any number of
+  mailboxes by `mailboxId`, sends one `batchUpdateMessages` per mailbox and
+  per batch of at most the spec's `maxItems` ids (100), one after another,
+  and returns `updated` summed and `failed` concatenated.
+- `threads.messages(threadId, options)`: iterates `messages.list` with
+  `threadId`, `sort=receivedAt`, `order=asc`, page by page on demand. With
+  `body: true` it adds `include=body` and the given `bodyFormat`, and fails
+  on a message that comes without `body`.
+- `messages.sendWithFiles(mailboxId, message, files)`: uploads each file in
+  turn through `uploadAttachment` (`mailboxId`, `filename` from its name),
+  then sends the message with its own attachments plus `{ uploadId }`, and
+  `cid` when the file has one. An upload error ends the call before the send.
+  A caller's headers go with the send only, so an `Idempotency-Key` does not
+  make an upload retryable.
+
+On plain data, without a request:
+
+- `can(scopes, operation)`: the operation's `security` in the spec lists
+  scope sets, one per credential type. True when one set is empty or all of
+  its scopes are among `scopes`. False for an unknown operation.
+- `replaceCidLinks(html, attachments, toUrl)`: each `cid:<id>` that starts a
+  word in the HTML, whose percent-decoded id equals an attachment's `cid`
+  without angle brackets, becomes `toUrl(attachment)`. Others stay.
+- `isSent(message)`: `labels.system` contains `sent`.
+- `folderOf(message, mailboxLabels)`: the first of `mailboxLabels.custom` with
+  `kind: "folder"` whose id is in `labels.custom`, as `{ label }`; else the
+  first of `trash`, `junk`, `drafts`, `inbox`, `sent`, `archive` in
+  `labels.system`, as `{ role }`; else null.
+
 ## Test cases
 
 `test/cases/*.json` hold the shared cases, one file per helper:
 
-- `requests.json`: a call by `operationId` with its options and the `file` it
+- `requests.json`: a call by `namespace.method` with its options and the `file` it
   uploads, the responses the fake HTTP layer gives in order (`status`,
   `headers`, `body` or `text`; `networkError`; `noResponse` when none ever
   comes; `noBody` when the body never arrives), and the expected result,
@@ -124,3 +161,8 @@ null: its parts still hold the mail's own text. Otherwise:
 - `webhooks.json`: the current time, secret, raw body, header and the expected
   event, or `error: true`.
 - `structure.json`: a structure, thread messages and the expected view.
+- `mail.json`: a mail helper by name, its arguments, the `files` it sends,
+  a `toUrl` pattern with `{id}`, the responses in order, and the expected
+  result, items, error or `thrown`, and the requests (method, path with query,
+  JSON `body`, `text`, `contentType`). `batchMax` is the batch limit the case
+  assumes in place of the spec's.
