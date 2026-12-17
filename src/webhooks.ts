@@ -4,15 +4,17 @@ import type { Webhooks } from './generated/types.gen.js';
 /** An event InboxCNX delivers to a webhook endpoint, discriminated by `type`. */
 export type WebhookEvent = Webhooks['body'];
 
-/** Thrown by `Inboxcnx.verifyWebhook` for a delivery that must be rejected. */
+/** Thrown by `verifyWebhook` for a delivery that must be rejected. */
 export class InboxcnxWebhookError extends Error {
+  /** `InboxcnxWebhookError`, also after bundling renames the class. */
   override readonly name = 'InboxcnxWebhookError';
 }
 
 const TOLERANCE_SECONDS = 300;
 
 /**
- * Checks the `x-inboxcnx-signature` header of a delivery and returns its event.
+ * Checks the `x-inboxcnx-signature` header of a webhook delivery and returns
+ * its event. Throws `InboxcnxWebhookError` for a delivery to reject.
  *
  * Pass the body exactly as received, before any JSON parsing: the signature
  * covers the raw bytes. During a secret rotation the header carries a `v1` per

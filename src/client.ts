@@ -3,14 +3,16 @@ import { createConfig, createClient as createGeneratedClient } from './generated
 import {
   BINARY_OPERATIONS,
   IDEMPOTENT_OPERATIONS,
+  type InboxcnxOperations,
   NAMESPACES,
   type OperationResponses,
 } from './generated/operations.gen.js';
 import * as operations from './generated/sdk.gen.js';
 import { VERSION } from './version.js';
 
-export { VERSION } from './version.js';
+export type { InboxcnxOperations } from './generated/operations.gen.js';
 
+/** Options of `new Inboxcnx(…)`. */
 export type InboxcnxOptions = {
   /** An API key (`icnx_…`) or an access token (`icnxt_…`). */
   apiKey: string;
@@ -26,6 +28,7 @@ export type InboxcnxOptions = {
 
 /** A downloaded file: its bytes as they arrive, with the type and name the response names. */
 export type Download = {
+  /** The file's bytes, not yet read. */
   body: ReadableStream<Uint8Array>;
   /** The `Content-Type` of the response, as the sender of the mail declared it. */
   contentType: string | null;
@@ -35,9 +38,13 @@ export type Download = {
 
 /** Options every call takes besides its own parameters. */
 export type RequestOptions = {
+  /** Aborts the call, retries included. */
   signal?: AbortSignal;
+  /** Sent with this call. An `Idempotency-Key` here replaces the generated one. */
   headers?: Record<string, string>;
+  /** The client's `timeoutMs`, for this call. */
   timeoutMs?: number;
+  /** The client's `maxRetries`, for this call. */
   maxRetries?: number;
 };
 
@@ -69,16 +76,12 @@ type Output<K extends OperationName, O> = K extends BinaryOperation
   : O extends { parseAs: 'stream' }
     ? ReadableStream<Uint8Array>
     : Result<K>;
-type Call<K extends OperationName> = undefined extends Parameters<Operations[K]>[0]
+/** The method of one operation: its options in, its response body out. */
+export type Call<K extends OperationName> = undefined extends Parameters<Operations[K]>[0]
   ? <O extends CallOptions<K> = CallOptions<K>>(options?: O) => Promise<Output<K, O>>
   : <O extends CallOptions<K>>(options: O) => Promise<Output<K, O>>;
 
 type Namespaces = typeof NAMESPACES;
-
-/** Every operation of the API in the namespace of its tag, each returning its response body and throwing `InboxcnxError` outside 2xx. */
-export type InboxcnxOperations = {
-  [N in keyof Namespaces]: { [M in keyof Namespaces[N]]: Call<Namespaces[N][M] & OperationName> };
-};
 
 /** An operation as `namespace.method`, such as `messages.send`. */
 export type OperationPath = {
@@ -91,12 +94,12 @@ const MAX_DELAY_MS = 8_000;
 const MAX_RETRY_AFTER_MS = 60_000;
 
 /** Delay before retry number `attempt` (0-based): `Retry-After` when given, else exponential backoff with full jitter. */
-function retryDelay(response: Response | null, attempt: number): number | null {
+function retryDelay(response: Response | null, attempt: number): number {
   const header = response?.headers.get('retry-after');
   if (header) {
     const seconds = Number(header);
     const ms = Number.isFinite(seconds) ? seconds * 1000 : Date.parse(header) - Date.now();
-    if (!Number.isNaN(ms)) return ms > MAX_RETRY_AFTER_MS ? null : Math.max(0, ms);
+    if (!Number.isNaN(ms)) return Math.max(0, ms);
   }
   return Math.random() * Math.min(MAX_DELAY_MS, BASE_DELAY_MS * 2 ** attempt);
 }
@@ -144,7 +147,8 @@ function transport(baseFetch: typeof fetch, timeoutMs: number | undefined, maxRe
         throw await toInboxcnxError(response, signal);
       }
       const delay = retryDelay(response, retry);
-      if (delay === null) throw await toInboxcnxError(response as Response, signal);
+      // Only Retry-After asks for more than the backoff gives, and only a response carries it.
+      if (delay > MAX_RETRY_AFTER_MS && response) throw await toInboxcnxError(response, signal);
       await response?.body?.cancel();
       await sleep(delay, signal);
     }
@@ -158,7 +162,9 @@ function filenameOf(disposition: string | null): string | null {
   if (extended) {
     try {
       return decodeURIComponent(extended.trim());
-    } catch {}
+    } catch {
+      // A malformed escape falls back to the plain `filename`.
+    }
   }
   const plain = /filename\s*=\s*(?:"((?:[^"\\]|\\.)*)"|([^;\s]+))/i.exec(disposition);
   if (!plain) return null;

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import { NAMESPACES } from '../src/generated/operations.gen.js';
 import * as generated from '../src/generated/sdk.gen.js';
-import { Inboxcnx } from '../src/index.js';
+import { Inboxcnx, VERSION } from '../src/index.js';
 
 function recorder(
   respond: (request: Request) => Response | Promise<Response> = () => Response.json({}),
@@ -29,8 +29,8 @@ describe('Inboxcnx', () => {
     const { fetch, requests } = recorder();
     await new Inboxcnx({ apiKey: 'icnx_secret', fetch }).identity.getMe();
     expect(requests[0]?.headers.get('authorization')).toBe('Bearer icnx_secret');
-    expect(requests[0]?.headers.get('user-agent')).toBe(`inboxcnx-node/${Inboxcnx.VERSION}`);
-    expect(Inboxcnx.VERSION).toMatch(/^\d+\.\d+\.\d+/);
+    expect(requests[0]?.headers.get('user-agent')).toBe(`inboxcnx-node/${VERSION}`);
+    expect(VERSION).toMatch(/^\d+\.\d+\.\d+/);
   });
 
   it('reaches every operation through the namespace of its tag, once', () => {
@@ -54,7 +54,7 @@ describe('Inboxcnx', () => {
 
   it('ships the version of its package.json', () => {
     const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
-    expect(Inboxcnx.VERSION).toBe(pkg.version);
+    expect(VERSION).toBe(pkg.version);
   });
 
   it('calls the production API unless told otherwise', async () => {

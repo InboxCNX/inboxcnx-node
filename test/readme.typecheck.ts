@@ -1,6 +1,16 @@
 // Type-checks the README's examples. Keep them in step with README.md by hand.
 import { openAsBlob } from 'node:fs';
-import { Inboxcnx, InboxcnxError } from '../src/index.js';
+import {
+  can,
+  folderOf,
+  Inboxcnx,
+  InboxcnxError,
+  isSent,
+  paginate,
+  replaceCidLinks,
+  structureView,
+  verifyWebhook,
+} from '../src/index.js';
 
 declare const messageId: string,
   attachmentId: string,
@@ -20,7 +30,7 @@ export async function readmeExamples() {
     path: { id: messageId },
     query: { bodyFormat: 'markdown' },
   });
-  for await (const thread of inboxcnx.paginate((cursor) =>
+  for await (const thread of paginate((cursor) =>
     inboxcnx.threads.list({ query: { mailboxId, cursor } }),
   )) {
     thread.subject;
@@ -62,18 +72,14 @@ export async function readmeExamples() {
   }
   const { failed } = await inboxcnx.messages.updateMany(messages, { move: 'archive' });
   const { scopes } = await inboxcnx.identity.getMe();
-  Inboxcnx.can(scopes, 'messages.send');
+  can(scopes, 'messages.send');
   const labels = await inboxcnx.mailboxes.listMailboxLabels({ path: { id: mailboxId } });
-  Inboxcnx.folderOf(message, labels);
-  Inboxcnx.isSent(message);
-  Inboxcnx.replaceCidLinks(
-    message.body.html ?? '',
-    message.attachments,
-    (a) => `/attachments/${a.id}`,
-  );
-  const event = Inboxcnx.verifyWebhook(raw, 'h', secret);
+  folderOf(message, labels);
+  isSent(message);
+  replaceCidLinks(message.body.html ?? '', message.attachments, (a) => `/attachments/${a.id}`);
+  const event = verifyWebhook(raw, 'h', secret);
   if (event.type === 'message.received') event.data.message;
-  Inboxcnx.structureView(message.enrichment?.builtin?.structure, [message]);
+  structureView(message.enrichment?.builtin?.structure, [message]);
   // @ts-expect-error a required path parameter is missing
   await inboxcnx.messages.get({});
   await inboxcnx.messages.send({
@@ -99,6 +105,6 @@ export async function outputTypes() {
     summary.body;
   }
   // @ts-expect-error not an operation
-  Inboxcnx.can([], 'messages.nope');
+  can([], 'messages.nope');
   return { stream, notAStream };
 }

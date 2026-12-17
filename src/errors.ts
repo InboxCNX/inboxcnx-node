@@ -1,5 +1,6 @@
 /** Thrown for every response outside 2xx, after any retries. */
 export class InboxcnxError extends Error {
+  /** `InboxcnxError`, also after bundling renames the class. */
   override readonly name = 'InboxcnxError';
 
   constructor(
@@ -30,7 +31,9 @@ export async function toInboxcnxError(
   let body: unknown;
   try {
     body = JSON.parse(text);
-  } catch {}
+  } catch {
+    // Not JSON, such as a proxy's HTML page: reported as unexpected_response below.
+  }
   const error = (body as { error?: unknown } | undefined)?.error;
   if (error && typeof error === 'object') {
     const { code, message, requestId, ...details } = error as Record<string, unknown>;

@@ -3,7 +3,8 @@
 The hand-written layer on top of the generated client, described without
 reference to one language. Every InboxCNX library implements these helpers and
 passes the cases in `test/cases/`. Names follow each language's conventions;
-in TypeScript the entry point is the class `Inboxcnx`.
+in TypeScript the entry point is the class `Inboxcnx`, and a helper that needs
+no client is a function of the package, not a member of the class.
 
 ## Client
 

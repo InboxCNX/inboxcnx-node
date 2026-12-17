@@ -10,6 +10,7 @@ export type StructureBlock = StructurePart['blocks'][number];
 
 /** An earlier mail embedded in this one. */
 export type EmbeddedPart<M> = {
+  /** The part as the structure holds it. */
   part: StructurePart;
   /** 1 for a part embedded in the mail's own text, 2 for one embedded in that part, and so on. */
   depth: number;
@@ -17,6 +18,7 @@ export type EmbeddedPart<M> = {
   message: M | null;
 };
 
+/** A mail split into the text its author wrote and the earlier mails embedded in it. */
 export type StructureView<M> = {
   /** The blocks the mail's author wrote. */
   own: StructureBlock[];
@@ -27,13 +29,15 @@ export type StructureView<M> = {
 const normalizeId = (id: string) => id.trim().replace(/^<|>$/g, '');
 
 /**
- * Resolves a mail's structure into its own blocks and the earlier mails
- * embedded in it. `detected: false` still carries the mail's own text, so it
- * resolves to that with nothing embedded. A part that only repeats pieces of
- * another, such as the lines an inline answer quotes, is left out, since the
- * part it comes from holds its text. Null when the structure is absent,
- * the step failed or the text was cut, since a partial structure would
- * misplace text.
+ * Resolves `enrichment.builtin.structure` of a message into the blocks its
+ * author wrote and the earlier mails embedded in it, each with its nesting
+ * depth and the message of `threadMessages` it quotes, matched by Message-ID.
+ *
+ * `detected: false` still carries the mail's own text, so it resolves to that
+ * with nothing embedded. A part that only repeats pieces of another, such as
+ * the lines an inline answer quotes, is left out, since the part it comes
+ * from holds its text. Null when the structure is absent, the step failed or
+ * the text was cut, since a partial structure would misplace text.
  */
 export function structureView<M extends { messageId?: readonly string[] | null }>(
   structure: Structure | null | undefined,

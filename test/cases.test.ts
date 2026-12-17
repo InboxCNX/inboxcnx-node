@@ -1,11 +1,18 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  can,
   type Download,
+  folderOf,
   Inboxcnx,
   InboxcnxError,
   InboxcnxWebhookError,
+  isSent,
+  paginate,
+  replaceCidLinks,
   type Structure,
+  structureView,
+  verifyWebhook,
 } from '../src/index.js';
 
 // The batch limit comes from the spec. The cases split at a smaller one.
@@ -198,7 +205,7 @@ describe('paginate', () => {
       const items: unknown[] = [];
       let error: unknown;
       try {
-        for await (const item of inboxcnx.paginate((cursor) =>
+        for await (const item of paginate((cursor) =>
           inboxcnx.messages.list({ query: cursor ? { cursor } : {} }),
         )) {
           items.push(item);
@@ -233,13 +240,13 @@ describe('verifyWebhook', () => {
   for (const c of load<Case>('webhooks.json')) {
     it(c.name, () => {
       vi.useFakeTimers({ toFake: ['Date'], now: c.now * 1000 });
-      const run = () => Inboxcnx.verifyWebhook(c.body, c.header, c.secret);
+      const run = () => verifyWebhook(c.body, c.header, c.secret);
       if (c.expect.error) expect(run).toThrow(InboxcnxWebhookError);
       else {
         expect(run()).toEqual(c.expect.event);
-        expect(
-          Inboxcnx.verifyWebhook(new TextEncoder().encode(c.body), c.header, c.secret),
-        ).toEqual(c.expect.event);
+        expect(verifyWebhook(new TextEncoder().encode(c.body), c.header, c.secret)).toEqual(
+          c.expect.event,
+        );
       }
     });
   }
@@ -259,7 +266,7 @@ describe('structureView', () => {
 
   for (const c of load<Case>('structure.json')) {
     it(c.name, () => {
-      const view = Inboxcnx.structureView(c.structure, c.threadMessages);
+      const view = structureView(c.structure, c.threadMessages);
       if (c.expect.view === null) {
         expect(view).toBeNull();
         return;
@@ -319,10 +326,10 @@ describe('mail helpers', () => {
         'messages.updateMany': (...a) => Reflect.apply(inboxcnx.messages.updateMany, null, a),
         'messages.sendWithFiles': (...a) => Reflect.apply(inboxcnx.messages.sendWithFiles, null, a),
         'threads.messages': (...a) => Reflect.apply(inboxcnx.threads.messages, null, a),
-        can: (...a) => Reflect.apply(Inboxcnx.can, null, a),
-        replaceCidLinks: (...a) => Reflect.apply(Inboxcnx.replaceCidLinks, null, a),
-        isSent: (...a) => Reflect.apply(Inboxcnx.isSent, null, a),
-        folderOf: (...a) => Reflect.apply(Inboxcnx.folderOf, null, a),
+        can: (...a) => Reflect.apply(can, null, a),
+        replaceCidLinks: (...a) => Reflect.apply(replaceCidLinks, null, a),
+        isSent: (...a) => Reflect.apply(isSent, null, a),
+        folderOf: (...a) => Reflect.apply(folderOf, null, a),
       };
       const run = helpers[c.helper];
       if (!run) throw new Error(`no helper ${c.helper}`);

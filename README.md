@@ -37,10 +37,15 @@ The methods are grouped by the sections of the API reference: `messages`,
 `locks.setMessageLock`. Each returns the response body and throws for any
 status outside 2xx.
 
+Helpers that need no client are exported on their own, such as `paginate`,
+`verifyWebhook` or `can`.
+
 ### Pagination
 
 ```ts
-for await (const thread of inboxcnx.paginate((cursor) =>
+import { paginate } from '@inboxcnx/inboxcnx-node';
+
+for await (const thread of paginate((cursor) =>
   inboxcnx.threads.list({ query: { mailboxId, cursor } }),
 )) {
   console.log(thread.subject);
@@ -156,14 +161,16 @@ be sent again.
 ### Scopes, folders and inline images
 
 ```ts
+import { can, folderOf, isSent, replaceCidLinks } from '@inboxcnx/inboxcnx-node';
+
 const { scopes } = await inboxcnx.identity.getMe();
-if (Inboxcnx.can(scopes, 'messages.send')) { … }
+if (can(scopes, 'messages.send')) { … }
 
 const labels = await inboxcnx.mailboxes.listMailboxLabels({ path: { id: mailboxId } });
-Inboxcnx.folderOf(message, labels); // { label } | { role: 'inbox' } | null
-Inboxcnx.isSent(message);
+folderOf(message, labels); // { label } | { role: 'inbox' } | null
+isSent(message);
 
-const html = Inboxcnx.replaceCidLinks(message.body.html ?? '', message.attachments, (a) => `/attachments/${a.id}`);
+const html = replaceCidLinks(message.body.html ?? '', message.attachments, (a) => `/attachments/${a.id}`);
 ```
 
 An attachment's `downloadUrl` needs your credential, so `replaceCidLinks`
@@ -175,11 +182,11 @@ streams `messages.downloadAttachment`.
 Verify the signature on the raw body, before parsing it:
 
 ```ts
-import { Inboxcnx, InboxcnxWebhookError } from '@inboxcnx/inboxcnx-node';
+import { InboxcnxWebhookError, verifyWebhook } from '@inboxcnx/inboxcnx-node';
 
 app.post('/webhooks/inboxcnx', express.raw({ type: 'application/json' }), (req, res) => {
   try {
-    const event = Inboxcnx.verifyWebhook(req.body, req.get('x-inboxcnx-signature'), secret);
+    const event = verifyWebhook(req.body, req.get('x-inboxcnx-signature'), secret);
     if (event.type === 'message.received') {
       // event.data.message …
     }
@@ -193,7 +200,7 @@ app.post('/webhooks/inboxcnx', express.raw({ type: 'application/json' }), (req, 
 
 ### Mail structure
 
-`Inboxcnx.structureView(message.enrichment?.builtin?.structure, threadMessages)`
+`structureView(message.enrichment?.builtin?.structure, threadMessages)`
 splits a mail into the text its author wrote and the earlier mails quoted or
 forwarded in it, each with its nesting depth and the thread message it quotes.
 

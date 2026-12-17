@@ -5,5 +5,5 @@ import { readFileSync, writeFileSync } from 'node:fs';
 const { version } = JSON.parse(readFileSync('package.json', 'utf8'));
 writeFileSync(
   'src/version.ts',
-  `// Written by scripts/version.mjs from package.json. Do not edit.\nexport const VERSION = '${version}';\n`,
+  `// Written by scripts/version.mjs from package.json. Do not edit.\n/** The version of this library, also sent as \`User-Agent: inboxcnx-node/<version>\`. */\nexport const VERSION = '${version}';\n`,
 );
