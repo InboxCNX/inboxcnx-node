@@ -1061,9 +1061,9 @@ export const updateSignature = <ThrowOnError extends boolean = false>(options: O
 /**
  * Get send defaults
  *
- * Returns the application’s default template and signature and every tenant default the credential can read: all of them for an application key, its own tenant’s for a tenant, mailbox or group token.
+ * Returns the application’s default template, signature and sender name and every tenant default the credential can read: all of them for an application key, its own tenant’s for a tenant, mailbox or group token.
  *
- * With `mailboxId`, `mailbox` also names what a send from that mailbox applies when it gives no `templateId` or `signatureId`, where each comes from and its `custom.*` placeholders: the `context` keys such a send needs.
+ * With `mailboxId`, `mailbox` also names what a send from that mailbox applies when it gives no `templateId`, `signatureId` or `fromName`, where each comes from and its `custom.*` placeholders: the `context` keys such a send needs.
  */
 export const getSendDefaults = <ThrowOnError extends boolean = false>(options?: Options<GetSendDefaultsData, ThrowOnError>): RequestResult<GetSendDefaultsResponses, GetSendDefaultsErrors, ThrowOnError> => (options?.client ?? client).get<GetSendDefaultsResponses, GetSendDefaultsErrors, ThrowOnError>({
     security: [{
@@ -1082,7 +1082,7 @@ export const getSendDefaults = <ThrowOnError extends boolean = false>(options?: 
 /**
  * Set the application’s send defaults
  *
- * Sets the template and signature a send applies when neither the mailbox nor its tenant has one. Only with an API key of the whole application: a tenant, mailbox or group credential gets 404. The target must be one of the whole application. `templateId` or `signatureId` names the default, `null` clears it, a field left out stays as it is. The target must be one the carrier’s mailboxes may use: of the application or of the carrier’s tenant, and a mailbox signature only as its own mailbox’s default.
+ * Sets the template, signature and sender name a send applies when neither the mailbox nor its tenant has one. A provider that sends under the mailbox’s own name (M365, `capabilities.mail.fromName` false) skips the sender name. Only with an API key of the whole application: a tenant, mailbox or group credential gets 404. The target must be one of the whole application. `templateId` or `signatureId` names the default, `fromName` sets the sender name, `null` clears either, a field left out stays as it is. The target must be one the carrier’s mailboxes may use: of the application or of the carrier’s tenant, and a mailbox signature only as its own mailbox’s default. A send without `fromName` goes out under the default sender name, its placeholders filled from the send’s `context`.
  */
 export const setApplicationSendDefaults = <ThrowOnError extends boolean = false>(options?: Options<SetApplicationSendDefaultsData, ThrowOnError>): RequestResult<SetApplicationSendDefaultsResponses, SetApplicationSendDefaultsErrors, ThrowOnError> => (options?.client ?? client).patch<SetApplicationSendDefaultsResponses, SetApplicationSendDefaultsErrors, ThrowOnError>({
     security: [{
@@ -1105,7 +1105,7 @@ export const setApplicationSendDefaults = <ThrowOnError extends boolean = false>
 /**
  * Set a tenant’s send defaults
  *
- * Sets the template and signature a send from the tenant’s mailboxes applies when the mailbox has none. With an API key of the whole application or the tenant’s own token. `templateId` or `signatureId` names the default, `null` clears it, a field left out stays as it is. The target must be one the carrier’s mailboxes may use: of the application or of the carrier’s tenant, and a mailbox signature only as its own mailbox’s default.
+ * Sets the template, signature and sender name a send from the tenant’s mailboxes applies when the mailbox has none. A provider that sends under the mailbox’s own name skips the sender name. With an API key of the whole application or the tenant’s own token. `templateId` or `signatureId` names the default, `fromName` sets the sender name, `null` clears either, a field left out stays as it is. The target must be one the carrier’s mailboxes may use: of the application or of the carrier’s tenant, and a mailbox signature only as its own mailbox’s default. A send without `fromName` goes out under the default sender name, its placeholders filled from the send’s `context`.
  */
 export const setTenantSendDefaults = <ThrowOnError extends boolean = false>(options: Options<SetTenantSendDefaultsData, ThrowOnError>): RequestResult<SetTenantSendDefaultsResponses, SetTenantSendDefaultsErrors, ThrowOnError> => (options.client ?? client).patch<SetTenantSendDefaultsResponses, SetTenantSendDefaultsErrors, ThrowOnError>({
     security: [{
@@ -1128,7 +1128,7 @@ export const setTenantSendDefaults = <ThrowOnError extends boolean = false>(opti
 /**
  * Set a mailbox’s send defaults
  *
- * Sets the template and signature a send from the mailbox applies when it names none. These come first, before the tenant’s and the application’s. With any credential that reaches the mailbox, its own mailbox or group token included. `templateId` or `signatureId` names the default, `null` clears it, a field left out stays as it is. The target must be one the carrier’s mailboxes may use: of the application or of the carrier’s tenant, and a mailbox signature only as its own mailbox’s default.
+ * Sets the template, signature and sender name a send from the mailbox applies when it names none. These come first, before the tenant’s and the application’s. A mailbox whose provider sends under its own name (`capabilities.mail.fromName` false) refuses a sender name with `from_name_unsupported`. With any credential that reaches the mailbox, its own mailbox or group token included. `templateId` or `signatureId` names the default, `fromName` sets the sender name, `null` clears either, a field left out stays as it is. The target must be one the carrier’s mailboxes may use: of the application or of the carrier’s tenant, and a mailbox signature only as its own mailbox’s default. A send without `fromName` goes out under the default sender name, its placeholders filled from the send’s `context`.
  */
 export const setMailboxSendDefaults = <ThrowOnError extends boolean = false>(options: Options<SetMailboxSendDefaultsData, ThrowOnError>): RequestResult<SetMailboxSendDefaultsResponses, SetMailboxSendDefaultsErrors, ThrowOnError> => (options.client ?? client).patch<SetMailboxSendDefaultsResponses, SetMailboxSendDefaultsErrors, ThrowOnError>({
     security: [{
@@ -1156,6 +1156,7 @@ export const setMailboxSendDefaults = <ThrowOnError extends boolean = false>(opt
  * - `templateId`, `signatureId`: what to apply. Left out or `null`, none: a preview takes no defaults, as it has no mailbox.
  * - `template`, `signature`: unsaved content in place of an id, for an editor that previews while it types. Taken as `POST /v1/templates` and `POST /v1/signatures` take it, with the same checks and the same `422` answers, and never stored. An `asset:<name>` resolves to an asset of your tenant or of the application, as on a create. An id and content for the same part answer `400`.
  * - `context`, `mailbox`: sample values for the placeholders. A `custom.*` placeholder without a value answers `422 template_placeholder_missing`, as a send would.
+ * - `fromName`: an unsaved default sender name, checked as `PATCH /v1/send-defaults*` checks it (`400 invalid_request`) and filled from `context` and `mailbox`. The answer’s `fromName` is the filled name, which is also `{{mailbox.name}}` of the template and signature, as on a send.
  * - `subject`, `body`: a sample of what a send gives, `body` as a send takes it. Without `body`, an empty HTML and text part show the template and signature alone.
  * - `reply`, `quote`, `quoteLocale`, `quoteTimeZone`: a reply to a stored mail, as a send takes them. With `quote`, the preview shows the quote. `reply` needs the `read:messages` scope and a mail the credential can read, else `404 reply_target_not_found`.
  *
@@ -1521,7 +1522,7 @@ export const markNotSpamMessage = <ThrowOnError extends boolean = false>(options
 /**
  * Send a message
  *
- * Sends a new mail, or a reply in a thread, from the mailbox at the provider. The mailbox’s own address is the sender. `fromName` sets the display name; without it the mailbox’s own name is used. M365 always sends under the mailbox’s own name and refuses `fromName` with `from_name_unsupported`.
+ * Sends a new mail, or a reply in a thread, from the mailbox at the provider. The mailbox’s own address is the sender. `fromName` sets the display name; without it the default sender name applies, else the mailbox’s own name. M365 always sends under the mailbox’s own name: it refuses `fromName` with `from_name_unsupported` and skips an inherited default sender name.
  *
  * The body is `text`, `html`, both, or `markdown`. InboxCNX converts what is missing: `html` alone gets a text part, `markdown` becomes an HTML and a text part.
  *

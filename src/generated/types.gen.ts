@@ -365,6 +365,10 @@ export type BuiltinEnrichment = {
             id: number;
             kind: 'self' | 'reply' | 'forward';
             embeddedIn: number | null;
+            /**
+             * Set on a part that holds only pieces of another part’s text, such as the lines an inline answer quotes: the id of the part holding all of it.
+             */
+            fragmentOf?: number;
             header: {
                 from: {
                     name: string | null;
@@ -403,11 +407,11 @@ export type BuiltinEnrichment = {
             blocks: Array<{
                 type: 'text';
                 /**
-                 * Plain text. For a mail with HTML it is rendered from `markdown`.
+                 * Plain text, rendered from `markdown` when that comes from the mail’s HTML.
                  */
                 text: string;
                 /**
-                 * The block as CommonMark, cut from the Markdown `bodyFormat=markdown` returns for the mail. Absent on results computed before it was added.
+                 * The block as CommonMark: the HTML it covers, converted as `bodyFormat=markdown` converts a mail, or its text escaped. Absent on results computed before it was added.
                  */
                 markdown?: string;
                 /**
@@ -420,17 +424,26 @@ export type BuiltinEnrichment = {
             } | {
                 type: 'quote';
                 /**
-                 * Plain text. For a mail with HTML it is rendered from `markdown`.
+                 * Plain text, rendered from `markdown` when that comes from the mail’s HTML.
                  */
                 text: string;
                 /**
-                 * The block as CommonMark, cut from the Markdown `bodyFormat=markdown` returns for the mail. Absent on results computed before it was added.
+                 * The block as CommonMark: the HTML it covers, converted as `bodyFormat=markdown` converts a mail, or its text escaped. Absent on results computed before it was added.
                  */
                 markdown?: string;
                 /**
                  * The id of the part the quoted text was found in.
                  */
                 quotes: number | null;
+            } | {
+                type: 'image';
+                /**
+                 * The attachment the image shows, as listed under the mail’s `attachments`.
+                 */
+                attachmentId: string | null;
+                alt: string | null;
+                width: number | null;
+                height: number | null;
             } | {
                 type: 'signature';
                 text: string;
@@ -1863,10 +1876,18 @@ export type SendDefaults = {
     application: {
         templateId: string | null;
         signatureId: string | null;
+        /**
+         * The default sender name as stored
+         */
+        fromName: string | null;
     };
     tenants: Array<{
         templateId: string | null;
         signatureId: string | null;
+        /**
+         * The default sender name as stored
+         */
+        fromName: string | null;
         externalTenantId: string;
     }>;
     /**
@@ -1898,6 +1919,23 @@ export type SendDefaults = {
              */
             placeholders: Array<string>;
         } | null;
+        /**
+         * The default sender name a send without `fromName` takes. Set also on a mailbox whose provider skips it (`capabilities.mail.fromName` false)
+         */
+        fromName: {
+            /**
+             * The stored text, placeholders unfilled
+             */
+            value: string;
+            /**
+             * The default it comes from
+             */
+            source: 'mailbox' | 'tenant' | 'application';
+            /**
+             * The `custom.*` placeholders the content uses, e.g. `custom.firstName`. A send that applies it needs a `context` value for each.
+             */
+            placeholders: Array<string>;
+        } | null;
     };
 };
 
@@ -1905,6 +1943,10 @@ export type SendPreview = {
     subject: string | null;
     html: string | null;
     text: string | null;
+    /**
+     * The filled `fromName` of the request; null without one
+     */
+    fromName: string | null;
 };
 
 export type MessageLockResult = {
@@ -2303,6 +2345,10 @@ export type ConnectionCapabilities = {
          * The most bytes of attachments, decoded, one mail to send may carry: the limit `POST /v1/mailboxes/{id}/messages/send` enforces (`message_too_large`). IMAP: derived from the SMTP server’s `SIZE`, less room for headers and body. `null` when no limit is known.
          */
         maxSizeAttachmentsPerEmail: number | null;
+        /**
+         * A send can go out under another display name: `fromName` on a send or draft, and a default sender name. M365 `false`: it sends under the mailbox’s own name, refuses `fromName` (`from_name_unsupported`) and skips a default sender name of the tenant or Application.
+         */
+        fromName: boolean;
     };
     identity: {
         /**
@@ -6743,6 +6789,10 @@ export type SetApplicationSendDefaultsData = {
     body?: {
         templateId?: string | null;
         signatureId?: string | null;
+        /**
+         * The sender name a send without `fromName` goes out under. At most 200 characters, no line break, no `<`, `>` or `"`. Placeholders: `{{mailbox.name}}` (the display name at the provider), `{{mailbox.address}}`, `{{custom.<key>}}` from the send’s `context`. Ignored by a provider that sends under the mailbox’s own name
+         */
+        fromName?: string | null;
     };
     path?: never;
     query?: never;
@@ -6800,6 +6850,10 @@ export type SetApplicationSendDefaultsResponses = {
     200: {
         templateId: string | null;
         signatureId: string | null;
+        /**
+         * The default sender name as stored
+         */
+        fromName: string | null;
     };
 };
 
@@ -6809,6 +6863,10 @@ export type SetTenantSendDefaultsData = {
     body?: {
         templateId?: string | null;
         signatureId?: string | null;
+        /**
+         * The sender name a send without `fromName` goes out under. At most 200 characters, no line break, no `<`, `>` or `"`. Placeholders: `{{mailbox.name}}` (the display name at the provider), `{{mailbox.address}}`, `{{custom.<key>}}` from the send’s `context`. Ignored by a provider that sends under the mailbox’s own name
+         */
+        fromName?: string | null;
     };
     path: {
         /**
@@ -6871,6 +6929,10 @@ export type SetTenantSendDefaultsResponses = {
     200: {
         templateId: string | null;
         signatureId: string | null;
+        /**
+         * The default sender name as stored
+         */
+        fromName: string | null;
     };
 };
 
@@ -6880,6 +6942,10 @@ export type SetMailboxSendDefaultsData = {
     body?: {
         templateId?: string | null;
         signatureId?: string | null;
+        /**
+         * The sender name a send without `fromName` goes out under. At most 200 characters, no line break, no `<`, `>` or `"`. Placeholders: `{{mailbox.name}}` (the display name at the provider), `{{mailbox.address}}`, `{{custom.<key>}}` from the send’s `context`. Ignored by a provider that sends under the mailbox’s own name
+         */
+        fromName?: string | null;
     };
     path: {
         mailboxId: string;
@@ -6928,6 +6994,19 @@ export type SetMailboxSendDefaultsErrors = {
             requestId?: string;
         };
     };
+    /**
+     * `from_name_unsupported`: the provider sends under the mailbox’s own name
+     */
+    422: {
+        error: {
+            code: 'from_name_unsupported';
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
 };
 
 export type SetMailboxSendDefaultsError = SetMailboxSendDefaultsErrors[keyof SetMailboxSendDefaultsErrors];
@@ -6939,6 +7018,10 @@ export type SetMailboxSendDefaultsResponses = {
     200: {
         templateId: string | null;
         signatureId: string | null;
+        /**
+         * The default sender name as stored
+         */
+        fromName: string | null;
     };
 };
 
@@ -6990,6 +7073,10 @@ export type PreviewSendData = {
             [key: string]: string;
         };
         /**
+         * An unsaved default sender name: checked as a stored one, filled from `context` and `mailbox`. The filled name is `{{mailbox.name}}` for the template and signature
+         */
+        fromName?: string;
+        /**
          * Sample values for `{{mailbox.name}}` and `{{mailbox.address}}`
          */
         mailbox: {
@@ -7032,7 +7119,7 @@ export type PreviewSendData = {
 
 export type PreviewSendErrors = {
     /**
-     * Invalid body, also an id and inline content for the same part. `body_too_complex`: the HTML nests too deep to convert to text
+     * Invalid body, also an id and inline content for the same part, or a `fromName` with a line break, `<`, `>`, `"` or a placeholder other than `mailbox.*` and `custom.*`. `body_too_complex`: the HTML nests too deep to convert to text
      */
     400: {
         error: {
@@ -7097,7 +7184,7 @@ export type PreviewSendErrors = {
         };
     };
     /**
-     * `template_placeholder_missing` with `missing`: `context` lacks a value. `template_placeholder_invalid`: a value breaks the subject. For inline content: `template_invalid` or `signature_invalid` with `issues`, `template_asset_not_found` with `names`. `reply_quote_unavailable`: the mail of `reply` has no date to quote it by. `message_body_too_large`: the rendered text or HTML is over 2 MiB, after Markdown, template, signature and quote
+     * `template_placeholder_missing` with `missing`: `context` lacks a value. `template_placeholder_invalid`: a value breaks the subject or the sender name, or the sender name is over 200 characters. For inline content: `template_invalid` or `signature_invalid` with `issues`, `template_asset_not_found` with `names`. `reply_quote_unavailable`: the mail of `reply` has no date to quote it by. `message_body_too_large`: the rendered text or HTML is over 2 MiB, after Markdown, template, signature and quote
      */
     422: {
         error: {
@@ -8934,6 +9021,9 @@ export type SendMessageData = {
              */
             markdown: string;
         };
+        /**
+         * The display name the mail goes out under. Without it, the default sender name of the mailbox, else its tenant’s, else the Application’s (`PATCH /v1/send-defaults*`), its placeholders filled from `context`; without a default, the mailbox’s own display name, else the bare address. M365 refuses it with `from_name_unsupported` and skips an inherited default.
+         */
         fromName?: string;
         reply?: {
             id: string;
@@ -9141,6 +9231,9 @@ export type CreateDraftData = {
             name?: string | null;
         }>;
         subject?: string;
+        /**
+         * The display name the mail goes out under. Without it, the default sender name of the mailbox, else its tenant’s, else the Application’s (`PATCH /v1/send-defaults*`), its placeholders filled from `context`; without a default, the mailbox’s own display name, else the bare address. M365 refuses it with `from_name_unsupported` and skips an inherited default. A draft without it shows the filled default, and sending it keeps that name.
+         */
         fromName?: string;
         /**
          * Replaces the draft’s attachments. An item is inline base64, an upload (`uploadId`) or an attachment the draft or the forwarded mail already has (`attachmentId`). Uploaded and inline files appear in the message’s `attachments` once the `draft.*` webhook of the write is out.
@@ -9440,6 +9533,9 @@ export type UpdateDraftData = {
             name?: string | null;
         }>;
         subject?: string;
+        /**
+         * The display name the mail goes out under. Without it, the default sender name of the mailbox, else its tenant’s, else the Application’s (`PATCH /v1/send-defaults*`), its placeholders filled from `context`; without a default, the mailbox’s own display name, else the bare address. M365 refuses it with `from_name_unsupported` and skips an inherited default. A draft without it shows the filled default, and sending it keeps that name.
+         */
         fromName?: string;
         /**
          * Replaces the draft’s attachments. An item is inline base64, an upload (`uploadId`) or an attachment the draft or the forwarded mail already has (`attachmentId`). Uploaded and inline files appear in the message’s `attachments` once the `draft.*` webhook of the write is out.
