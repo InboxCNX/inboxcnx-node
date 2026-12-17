@@ -1,6 +1,6 @@
 {
   "name": "@inboxcnx/inboxcnx-node",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Node.js and TypeScript client for the InboxCNX API.",
   "license": "MIT",
   "type": "module",
