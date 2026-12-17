@@ -5,7 +5,7 @@ export type Structure = NonNullable<BuiltinEnrichment['structure']>;
 type Detected = Extract<Structure, { parts: unknown }>;
 /** One part of a mail: its own text, or an earlier mail quoted or forwarded in it. */
 export type StructurePart = Detected['parts'][number];
-/** A paragraph, list, quote or signature of a part. */
+/** A paragraph, list, quote, signature or image of a part. */
 export type StructureBlock = StructurePart['blocks'][number];
 
 /** An earlier mail embedded in this one. */
@@ -29,7 +29,9 @@ const normalizeId = (id: string) => id.trim().replace(/^<|>$/g, '');
 /**
  * Resolves a mail's structure into its own blocks and the earlier mails
  * embedded in it. `detected: false` still carries the mail's own text, so it
- * resolves to that with nothing embedded. Null when the structure is absent,
+ * resolves to that with nothing embedded. A part that only repeats pieces of
+ * another, such as the lines an inline answer quotes, is left out, since the
+ * part it comes from holds its text. Null when the structure is absent,
  * the step failed or the text was cut, since a partial structure would
  * misplace text.
  */
@@ -59,7 +61,7 @@ export function structureView<M extends { messageId?: readonly string[] | null }
   return {
     own: own?.blocks ?? [],
     embedded: structure.parts
-      .filter((p) => p !== own)
+      .filter((p) => p !== own && p.fragmentOf === undefined)
       .map((part) => {
         const id = part.header?.messageId;
         return {
