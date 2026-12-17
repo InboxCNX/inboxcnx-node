@@ -1,10 +1,10 @@
 # inboxcnx-node
 
-Node.js and TypeScript client for the [InboxCNX API](https://api.inboxcnx.com/openapi.json):
+Node.js and TypeScript client for the API of [InboxCNX](https://www.inboxcnx.com/):
 connect your users' mailboxes, read their mail and threads, send and receive
 webhooks. Every API operation is a typed method, generated from the API's
-OpenAPI spec with [Hey API](https://github.com/hey-api/hey-api). No runtime
-dependencies.
+[OpenAPI spec](https://api.inboxcnx.com/openapi.json). No runtime dependencies.
+The API is documented at [inboxcnx.com/docs](https://www.inboxcnx.com/docs/).
 
 Requires Node.js 22.12 or later. ESM, loadable from CommonJS through
 `require()`.
