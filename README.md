@@ -18,9 +18,9 @@ npm install @inboxcnx/inboxcnx-node
 ## Use
 
 ```ts
-import { Inboxcnx, InboxcnxError } from '@inboxcnx/inboxcnx-node';
+import { ApiError, InboxCNX } from '@inboxcnx/inboxcnx-node';
 
-const inboxcnx = new Inboxcnx({ apiKey: process.env.INBOXCNX_API_KEY! });
+const inboxcnx = new InboxCNX({ apiKey: process.env.INBOXCNX_API_KEY! });
 
 const me = await inboxcnx.identity.getMe();
 
@@ -58,14 +58,14 @@ for await (const thread of paginate((cursor) =>
 try {
   await inboxcnx.drafts.update({ path: { id: draftId }, body: { etag, subject } });
 } catch (error) {
-  if (error instanceof InboxcnxError && error.code === 'draft_etag_mismatch') {
+  if (error instanceof ApiError && error.code === 'draft_etag_mismatch') {
     // error.details.etag is the draft's current etag: reload and retry.
   }
   throw error;
 }
 ```
 
-`InboxcnxError` carries `status`, `code`, `message`, `requestId` and `details`
+`ApiError` carries `status`, `code`, `message`, `requestId` and `details`
 (the further fields of the API's error). Branch on `code`, and quote
 `requestId` when you contact support.
 
@@ -76,7 +76,7 @@ try {
 get an `Idempotency-Key` automatically, so a retried send goes out once.
 
 ```ts
-const inboxcnx = new Inboxcnx({ apiKey, timeoutMs: 30_000, maxRetries: 3 });
+const inboxcnx = new InboxCNX({ apiKey, timeoutMs: 30_000, maxRetries: 3 });
 
 await inboxcnx.messages.list({ query: { mailboxId }, timeoutMs: 5_000, signal });
 ```
@@ -182,7 +182,7 @@ streams `messages.downloadAttachment`.
 Verify the signature on the raw body, before parsing it:
 
 ```ts
-import { InboxcnxWebhookError, verifyWebhook } from '@inboxcnx/inboxcnx-node';
+import { WebhookError, verifyWebhook } from '@inboxcnx/inboxcnx-node';
 
 app.post('/webhooks/inboxcnx', express.raw({ type: 'application/json' }), (req, res) => {
   try {
@@ -192,7 +192,7 @@ app.post('/webhooks/inboxcnx', express.raw({ type: 'application/json' }), (req, 
     }
     res.sendStatus(204);
   } catch (error) {
-    if (error instanceof InboxcnxWebhookError) return res.sendStatus(400);
+    if (error instanceof WebhookError) return res.sendStatus(400);
     throw error;
   }
 });

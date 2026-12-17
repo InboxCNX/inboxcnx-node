@@ -24,7 +24,7 @@ pnpm build
   change there belongs in the API or in the generator script.
 - `src/client.ts`: the transport under every call (timeout, retries, error
   mapping) and the binding of the generated operations into namespaces.
-- `src/inboxcnx.ts`: the `Inboxcnx` class, the operations plus the namespace
+- `src/inboxcnx.ts`: the `InboxCNX` class, the operations plus the namespace
   helpers.
 - `src/mail.ts`, `src/structure.ts`, `src/webhooks.ts`, `src/paginate.ts`,
   `src/errors.ts`: the hand-written helpers and errors.
@@ -46,12 +46,12 @@ for everything `src/index.ts` exports. A check enforces them on every change.
   (`static x = fn`, `x: typeof fn`). An assignment drops the doc an editor
   shows, which leads to copies of the text or pointer comments, and both go
   stale.
-- **`Inboxcnx` holds only what needs its configured client**: the API's
+- **`InboxCNX` holds only what needs its configured client**: the API's
   operations and the helpers in their namespaces. A namespace helper is a
   method of the object `messageHelpers(api)` or `threadHelpers(api)` in
   `src/mail.ts`, added for the namespace of the operations it uses.
 - **A helper that needs no client is a function of the package**, exported
-  from `src/index.ts`, never a static member of `Inboxcnx`.
+  from `src/index.ts`, never a static member of `InboxCNX`.
 - **Operation methods come from the spec.** A namespace is a tag of the spec
   and a method's doc is its operation's summary and description, both written
   by `scripts/generate.mjs`. Better wording for an operation belongs in the

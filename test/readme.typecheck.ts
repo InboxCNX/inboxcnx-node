@@ -1,10 +1,10 @@
 // Type-checks the README's examples. Keep them in step with README.md by hand.
 import { openAsBlob } from 'node:fs';
 import {
+  ApiError,
   can,
   folderOf,
-  Inboxcnx,
-  InboxcnxError,
+  InboxCNX,
   isSent,
   paginate,
   replaceCidLinks,
@@ -23,7 +23,7 @@ declare const messageId: string,
   messages: { id: string; mailboxId: string }[],
   secret: string,
   raw: Buffer;
-const inboxcnx = new Inboxcnx({ apiKey: 'k', timeoutMs: 30_000, maxRetries: 3 });
+const inboxcnx = new InboxCNX({ apiKey: 'k', timeoutMs: 30_000, maxRetries: 3 });
 export async function readmeExamples() {
   const me = await inboxcnx.identity.getMe();
   const message = await inboxcnx.messages.get({
@@ -38,7 +38,7 @@ export async function readmeExamples() {
   try {
     await inboxcnx.drafts.update({ path: { id: draftId }, body: { etag, subject } });
   } catch (error) {
-    if (error instanceof InboxcnxError && error.code === 'draft_etag_mismatch') error.details.etag;
+    if (error instanceof ApiError && error.code === 'draft_etag_mismatch') error.details.etag;
   }
   await inboxcnx.messages.list({ query: { mailboxId }, timeoutMs: 5_000, signal });
   const file = await openAsBlob('report.pdf', { type: 'application/pdf' });

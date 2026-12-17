@@ -3,7 +3,7 @@
 The hand-written layer on top of the generated client, described without
 reference to one language. Every InboxCNX library implements these helpers and
 passes the cases in `test/cases/`. Names follow each language's conventions;
-in TypeScript the entry point is the class `Inboxcnx`, and a helper that needs
+in TypeScript the entry point is the class `InboxCNX`, and a helper that needs
 no client is a function of the package, not a member of the class.
 
 ## Client
@@ -16,7 +16,7 @@ the tag in camelCase without the word `and` (`Webhook Endpoints` →
 method is the `operationId`, cut to its leading verb when the rest is the tag's
 noun, plural or singular (`listMessages` → `messages.list`, `getMailbox` →
 `mailboxes.get`), else whole (`locks.setMessageLock`). It returns the parsed
-response body and fails with an `InboxcnxError` for any status outside 2xx.
+response body and fails with an `ApiError` for any status outside 2xx.
 
 Every request carries `Authorization: Bearer <credential>` and
 `User-Agent: inboxcnx-<language>/<version>`.
@@ -66,9 +66,9 @@ missing header gives null.
 
 The timeout covers the whole call: retries, waits and reading the body. It
 surfaces as the platform's own timeout error (`TimeoutError` in JavaScript),
-not as an `InboxcnxError`.
+not as an `ApiError`.
 
-## InboxcnxError
+## ApiError
 
 Built from the API's error body `{ "error": { "code", "message", … } }`:
 

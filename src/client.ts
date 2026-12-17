@@ -3,17 +3,17 @@ import { createConfig, createClient as createGeneratedClient } from './generated
 import {
   BINARY_OPERATIONS,
   IDEMPOTENT_OPERATIONS,
-  type InboxcnxOperations,
+  type InboxCNXOperations,
   NAMESPACES,
   type OperationResponses,
 } from './generated/operations.gen.js';
 import * as operations from './generated/sdk.gen.js';
 import { VERSION } from './version.js';
 
-export type { InboxcnxOperations } from './generated/operations.gen.js';
+export type { InboxCNXOperations } from './generated/operations.gen.js';
 
-/** Options of `new Inboxcnx(…)`. */
-export type InboxcnxOptions = {
+/** Options of `new InboxCNX(…)`. */
+export type InboxCNXOptions = {
   /** An API key (`icnx_…`) or an access token (`icnxt_…`). */
   apiKey: string;
   /** Defaults to `https://api.inboxcnx.com`. */
@@ -180,7 +180,7 @@ function toDownload(result: { data: ReadableStream<Uint8Array>; response: Respon
 }
 
 /** Binds every generated operation to one configured client, grouped into the namespaces of their tags. */
-export function bindOperations(options: InboxcnxOptions): InboxcnxOperations {
+export function bindOperations(options: InboxCNXOptions): InboxCNXOperations {
   const client = createGeneratedClient(
     createConfig({
       baseUrl: options.baseUrl ?? 'https://api.inboxcnx.com',
@@ -233,5 +233,5 @@ export function bindOperations(options: InboxcnxOptions): InboxcnxOperations {
       Object.fromEntries(Object.entries(methods).map(([method, id]) => [method, bound[id]])),
     ]),
   );
-  return grouped as InboxcnxOperations;
+  return grouped as InboxCNXOperations;
 }

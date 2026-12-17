@@ -1,7 +1,7 @@
 /** Thrown for every response outside 2xx, after any retries. */
-export class InboxcnxError extends Error {
-  /** `InboxcnxError`, also after bundling renames the class. */
-  override readonly name = 'InboxcnxError';
+export class ApiError extends Error {
+  /** `ApiError`, also after bundling renames the class. */
+  override readonly name = 'ApiError';
 
   constructor(
     /** The HTTP status. */
@@ -18,11 +18,8 @@ export class InboxcnxError extends Error {
   }
 }
 
-/** Reads an error response into an InboxcnxError. Throws the signal's reason when it aborts the read. */
-export async function toInboxcnxError(
-  response: Response,
-  signal: AbortSignal,
-): Promise<InboxcnxError> {
+/** Reads an error response into an ApiError. Throws the signal's reason when it aborts the read. */
+export async function toInboxcnxError(response: Response, signal: AbortSignal): Promise<ApiError> {
   const headerId = response.headers.get('x-request-id');
   const text = await response.text().catch(() => {
     if (signal.aborted) throw signal.reason;
@@ -38,7 +35,7 @@ export async function toInboxcnxError(
   if (error && typeof error === 'object') {
     const { code, message, requestId, ...details } = error as Record<string, unknown>;
     if (typeof code === 'string' && typeof message === 'string') {
-      return new InboxcnxError(
+      return new ApiError(
         response.status,
         code,
         message,
@@ -47,7 +44,7 @@ export async function toInboxcnxError(
       );
     }
   }
-  return new InboxcnxError(
+  return new ApiError(
     response.status,
     'unexpected_response',
     `HTTP ${response.status}${text ? `: ${text.slice(0, 200)}` : ''}`,

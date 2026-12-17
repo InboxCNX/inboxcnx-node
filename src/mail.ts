@@ -1,4 +1,4 @@
-import type { InboxcnxOperations, OperationPath, RequestOptions } from './client.js';
+import type { InboxCNXOperations, OperationPath, RequestOptions } from './client.js';
 import { MESSAGE_BATCH_MAX_IDS, NAMESPACES, OPERATION_SCOPES } from './generated/operations.gen.js';
 import type {
   BatchUpdateMessagesData,
@@ -38,7 +38,7 @@ export type ThreadOptions<B extends boolean = boolean> = RequestOptions & {
 };
 
 /** The helpers of the `messages` namespace, bound to a client's operations. */
-export const messageHelpers = (api: InboxcnxOperations) => ({
+export const messageHelpers = (api: InboxCNXOperations) => ({
   /**
    * Changes messages of any number of mailboxes. Sends one batch request per
    * mailbox and slice of ids the API takes at once, one after another, and
@@ -101,7 +101,7 @@ export const messageHelpers = (api: InboxcnxOperations) => ({
 });
 
 /** The helpers of the `threads` namespace, bound to a client's operations. */
-export const threadHelpers = (api: InboxcnxOperations) => ({
+export const threadHelpers = (api: InboxCNXOperations) => ({
   /**
    * A thread's messages, oldest first, fetching a page only when the previous
    * one is used up. With `body: true` each message comes whole, as
@@ -122,7 +122,7 @@ export const threadHelpers = (api: InboxcnxOperations) => ({
 });
 
 async function* threadMessages(
-  api: InboxcnxOperations,
+  api: InboxCNXOperations,
   threadId: string,
   { body = false, bodyFormat, limit, ...options }: ThreadOptions<boolean>,
 ): AsyncGenerator<Message | MessageSummary, void, undefined> {

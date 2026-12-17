@@ -1,18 +1,18 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  ApiError,
   can,
   type Download,
   folderOf,
-  Inboxcnx,
-  InboxcnxError,
-  InboxcnxWebhookError,
+  InboxCNX,
   isSent,
   paginate,
   replaceCidLinks,
   type Structure,
   structureView,
   verifyWebhook,
+  WebhookError,
 } from '../src/index.js';
 
 // The batch limit comes from the spec. The cases split at a smaller one.
@@ -75,8 +75,8 @@ function fakeFetch(responses: FakeResponse[]) {
 }
 
 function expectError(error: unknown, expected: ExpectedError) {
-  expect(error).toBeInstanceOf(InboxcnxError);
-  const e = error as InboxcnxError;
+  expect(error).toBeInstanceOf(ApiError);
+  const e = error as ApiError;
   expect({
     status: e.status,
     code: e.code,
@@ -136,7 +136,7 @@ describe('requests', () => {
         delays.push(ms ?? 0);
         return realSetTimeout(fn, ms);
       }) as typeof setTimeout);
-      const client = new Inboxcnx({ apiKey: 'icnx_test', fetch, ...c.client }) as unknown as Record<
+      const client = new InboxCNX({ apiKey: 'icnx_test', fetch, ...c.client }) as unknown as Record<
         string,
         Record<string, (o: unknown) => Promise<unknown>>
       >;
@@ -201,7 +201,7 @@ describe('paginate', () => {
   for (const c of load<Case>('paginate.json')) {
     it(c.name, async () => {
       const { fetch, requests } = fakeFetch(c.pages);
-      const inboxcnx = new Inboxcnx({ apiKey: 'icnx_test', fetch, maxRetries: 0 });
+      const inboxcnx = new InboxCNX({ apiKey: 'icnx_test', fetch, maxRetries: 0 });
       const items: unknown[] = [];
       let error: unknown;
       try {
@@ -241,7 +241,7 @@ describe('verifyWebhook', () => {
     it(c.name, () => {
       vi.useFakeTimers({ toFake: ['Date'], now: c.now * 1000 });
       const run = () => verifyWebhook(c.body, c.header, c.secret);
-      if (c.expect.error) expect(run).toThrow(InboxcnxWebhookError);
+      if (c.expect.error) expect(run).toThrow(WebhookError);
       else {
         expect(run()).toEqual(c.expect.event);
         expect(verifyWebhook(new TextEncoder().encode(c.body), c.header, c.secret)).toEqual(
@@ -311,7 +311,7 @@ describe('mail helpers', () => {
     it(c.name, async () => {
       if (c.batchMax !== undefined) expect(c.batchMax).toBe(BATCH_MAX);
       const { fetch, requests } = fakeFetch(c.responses ?? []);
-      const inboxcnx = new Inboxcnx({ apiKey: 'icnx_test', fetch, maxRetries: 0 });
+      const inboxcnx = new InboxCNX({ apiKey: 'icnx_test', fetch, maxRetries: 0 });
       const args = [...c.args];
       if (c.files) {
         args.push(

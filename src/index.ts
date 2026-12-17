@@ -1,13 +1,13 @@
 export type {
   Download,
-  InboxcnxOperations,
-  InboxcnxOptions,
+  InboxCNXOperations,
+  InboxCNXOptions,
   OperationPath,
   RequestOptions,
 } from './client.js';
-export { InboxcnxError } from './errors.js';
+export { ApiError } from './errors.js';
 export type * from './generated/types.gen.js';
-export { Inboxcnx, type InboxcnxApi } from './inboxcnx.js';
+export { InboxCNX, type InboxCNXApi } from './inboxcnx.js';
 export {
   can,
   folderOf,
@@ -27,4 +27,4 @@ export {
   structureView,
 } from './structure.js';
 export { VERSION } from './version.js';
-export { InboxcnxWebhookError, verifyWebhook, type WebhookEvent } from './webhooks.js';
+export { verifyWebhook, WebhookError, type WebhookEvent } from './webhooks.js';
