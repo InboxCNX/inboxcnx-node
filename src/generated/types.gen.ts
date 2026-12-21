@@ -2222,6 +2222,100 @@ export type SimilarThread = {
     };
 };
 
+export type AddressV1 = {
+    /**
+     * The address, lowercased.
+     */
+    email: string;
+    /**
+     * The display name the newest mail with a name gave the address. `null` when no mail gave one.
+     */
+    name: string | null;
+    /**
+     * When the earliest mail with the address arrived.
+     */
+    firstSeenAt: string;
+    /**
+     * When the newest mail with the address arrived.
+     */
+    lastSeenAt: string;
+    /**
+     * When the newest sent mail with the address went out. `null` when no sent mail has it.
+     */
+    lastSentToAt: string | null;
+    /**
+     * When the newest mail other than a sent one with the address arrived. `null` when there is none.
+     */
+    lastReceivedAt: string | null;
+    /**
+     * How many mails have the address.
+     */
+    messageCount: number;
+    /**
+     * How many of them were sent from the mailbox.
+     */
+    sentCount: number;
+};
+
+/**
+ * The filter to evaluate. Omit to match every address the caller can see.
+ */
+export type AddressFilterNode = {
+    /**
+     * How to combine `conditions`. `AND` matches only if every condition matches; `OR` matches if any condition matches; `NOT` matches only if none of the conditions match.
+     */
+    operator: 'AND' | 'OR' | 'NOT';
+    /**
+     * One or more further filter values to combine. Each entry is either a plain condition object or another operator node, so filters can be nested to build complex combinations (up to a maximum depth, see the endpoint description).
+     */
+    conditions: Array<AddressFilterNode>;
+} | {
+    /**
+     * Only addresses with a word of the name or the address that starts with this text, ignoring case: `doris` finds "Paschke, Doris", `pasch` finds `d.paschke@example.com`. Characters other than letters and digits separate words, also in the text given, and each word given has to start a word of the address, in any order: `pasch doris` finds "Doris Paschke". A text without a word of at least 3 letters or digits is refused with `invalid_request`.
+     */
+    q?: string;
+    /**
+     * Only addresses whose display name starts with this text, ignoring case.
+     */
+    name?: string;
+    /**
+     * Only addresses whose address starts with this text, ignoring case.
+     */
+    email?: string;
+    /**
+     * Only addresses of this domain or one of its subdomains: `example.com` matches `alice@example.com` and `alice@mail.example.com`. A leading `@` is ignored.
+     */
+    domain?: string;
+    /**
+     * Only addresses that a sent mail of the mailbox has (`true`), or that none has (`false`).
+     */
+    sentTo?: boolean | 'true' | 'false';
+    /**
+     * Only addresses of the mail of this mailbox.
+     */
+    mailboxId?: string;
+    /**
+     * Only addresses of the mail of the mailboxes in this mailbox group. A deleted group, or one the credential cannot see, matches nothing.
+     */
+    mailboxGroupId?: string;
+    /**
+     * Only addresses whose newest mail arrived at or after this instant (inclusive).
+     */
+    seenAfter?: string;
+    /**
+     * Only addresses whose newest mail arrived strictly before this instant.
+     */
+    seenBefore?: string;
+    /**
+     * Only addresses whose newest sent mail went out at or after this instant (inclusive).
+     */
+    sentToAfter?: string;
+    /**
+     * Only addresses whose newest sent mail went out strictly before this instant.
+     */
+    sentToBefore?: string;
+};
+
 /**
  * A JSON Merge Patch on your enrichment object.
  */
@@ -10509,6 +10603,117 @@ export type GetThreadResponses = {
 };
 
 export type GetThreadResponse = GetThreadResponses[keyof GetThreadResponses];
+
+export type QueryAddressesData = {
+    body?: {
+        filter?: AddressFilterNode;
+        /**
+         * How to sort the results, as an array with exactly one entry: `[{ property, isAscending }]`. `lastSeenAt` is the newest mail, `lastSentToAt` the newest sent mail, `messageCount` the number of mails, `name` the display name ignoring case. Addresses without a value sort last in descending order. The address breaks ties. `relevance` puts first the addresses whose start or first name word the first word of `q` begins, then those with much and recent mail: mail sent to an address counts three times, and 30 days since its newest mail weigh as much as 2.7 times fewer mails. It ignores `isAscending` and answers one page without `nextCursor`. Default: `relevance` when the filter has `q`, else `lastSeenAt` descending.
+         */
+        sort?: Array<{
+            property: 'lastSeenAt' | 'lastSentToAt' | 'messageCount' | 'name' | 'email' | 'relevance';
+            isAscending: boolean;
+        }>;
+        /**
+         * Opaque pagination cursor: a previous response's `nextCursor` or `prevCursor`, passed back verbatim. A cursor issued under one sort order is rejected if reused with another.
+         */
+        cursor?: string;
+        /**
+         * Page size, between 1 and 200. Default 50.
+         */
+        limit?: number;
+        /**
+         * `total` adds the number of matching results, counted up to 10000.
+         */
+        include?: Array<'total'>;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/addresses/query';
+};
+
+export type QueryAddressesErrors = {
+    /**
+     * Invalid filter tree, malformed cursor, or a tree past the depth/count limit
+     */
+    400: {
+        error: {
+            code: 'filter_condition_count_exceeded' | 'filter_depth_exceeded' | 'invalid_cursor' | 'invalid_request';
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * The credential lacks the `read:messages` scope. `access_not_granted`: the access token’s profile does not request `read_mail`
+     */
+    403: {
+        error: {
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_token_required' | 'access_not_granted';
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `connection_scope_missing`: the end user has not granted `read_mail` to the access token’s mailbox; a reconnect asks for it
+     */
+    409: {
+        error: {
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'connection_scope_missing';
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * The query exceeded the read timeout
+     */
+    503: {
+        error: {
+            code: 'query_too_slow';
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+};
+
+export type QueryAddressesError = QueryAddressesErrors[keyof QueryAddressesErrors];
+
+export type QueryAddressesResponses = {
+    /**
+     * A page of addresses
+     */
+    200: {
+        data: Array<AddressV1>;
+        /**
+         * Pass back as `cursor` for the next page. Null on the last page.
+         */
+        nextCursor: string | null;
+        /**
+         * Pass back as `cursor` for the previous page. Null on the first page.
+         */
+        prevCursor: string | null;
+        /**
+         * Present only when requested with `include`. `exact` is false once the count reaches 10000 (or the depth cap of a relevance search); `count` is then that cap.
+         */
+        total?: {
+            count: number;
+            exact: boolean;
+        };
+    };
+};
+
+export type QueryAddressesResponse = QueryAddressesResponses[keyof QueryAddressesResponses];
 
 export type PatchMessageEnrichmentData = {
     body: EnrichmentPatch;
