@@ -113,6 +113,10 @@ function sleep(ms: number, signal: AbortSignal): Promise<void> {
   });
 }
 
+// What can end a call, kept for as long as its response body is read. A combined
+// signal and a Request hold their sources weakly: a collected one never aborts.
+const sources = new WeakMap<ReadableStream, unknown>();
+
 /**
  * The transport under every call: timeout, retries and the error mapping.
  * Retries only what is safe to repeat: a GET, or a request with an
@@ -123,16 +127,22 @@ function transport(baseFetch: typeof fetch, timeoutMs: number | undefined, maxRe
     const request = new Request(input, init);
     const signals = [request.signal];
     if (timeoutMs !== undefined) signals.push(AbortSignal.timeout(timeoutMs));
-    return send(request, AbortSignal.any(signals));
+    return send(request, signals, input);
   };
 
-  async function send(request: Request, signal: AbortSignal): Promise<Response> {
+  async function send(
+    request: Request,
+    signals: AbortSignal[],
+    input: RequestInfo | URL,
+  ): Promise<Response> {
+    const signal = AbortSignal.any(signals);
     const retryable = request.method === 'GET' || request.headers.has('idempotency-key');
     for (let retry = 0; ; retry++) {
       const last = !retryable || retry >= maxRetries;
       let response: Response | null = null;
       try {
         response = await baseFetch(last ? request : request.clone(), { signal });
+        if (response.body) sources.set(response.body, { input, request, signals });
       } catch (error) {
         if (signal.aborted || last) throw signal.aborted ? signal.reason : error;
       }
