@@ -55,13 +55,7 @@ type BinaryOperation = (typeof BINARY_OPERATIONS)[number];
 // Set by the client itself, so not part of a call's options. The only header
 // parameter, Idempotency-Key, is filled by the client when missing.
 type ClientManaged =
-  | 'client'
-  | 'throwOnError'
-  | 'responseStyle'
-  | 'fetch'
-  | 'baseUrl'
-  | 'auth'
-  | 'meta';
+  'client' | 'throwOnError' | 'responseStyle' | 'fetch' | 'baseUrl' | 'auth' | 'meta';
 type CallOptions<K extends OperationName> = Omit<
   NonNullable<Parameters<Operations[K]>[0]>,
   ClientManaged | keyof RequestOptions
@@ -179,6 +173,16 @@ function toDownload(result: { data: ReadableStream<Uint8Array>; response: Respon
   };
 }
 
+/** The query with each object value JSON-encoded, the only form the API reads an object filter in. */
+function encodeObjects(query: Record<string, unknown>): Record<string, unknown> {
+  return Object.fromEntries(
+    Object.entries(query).map(([name, value]) => {
+      const plain = value && typeof value === 'object' && !Array.isArray(value);
+      return [name, plain && !(value instanceof Date) ? JSON.stringify(value) : value];
+    }),
+  );
+}
+
 /** Binds every generated operation to one configured client, grouped into the namespaces of their tags. */
 export function bindOperations(options: InboxCNXOptions): InboxCNXOperations {
   const client = createGeneratedClient(
@@ -196,7 +200,9 @@ export function bindOperations(options: InboxCNXOptions): InboxCNXOperations {
   const bound: Record<string, unknown> = {};
   for (const [name, operation] of Object.entries(operations)) {
     if (typeof operation !== 'function') continue;
-    bound[name] = (call: RequestOptions & { body?: unknown } = {}) => {
+    bound[name] = (
+      call: RequestOptions & { body?: unknown; query?: Record<string, unknown> } = {},
+    ) => {
       const { timeoutMs, maxRetries, ...rest } = call;
       const headers = { ...rest.headers };
       const given = new Set(Object.keys(headers).map((h) => h.toLowerCase()));
@@ -210,6 +216,7 @@ export function bindOperations(options: InboxCNXOptions): InboxCNXOperations {
       const download = binary.has(name);
       const result = (operation as (o: unknown) => Promise<unknown>)({
         ...rest,
+        ...(rest.query && { query: encodeObjects(rest.query) }),
         // A file is streamed to the caller, never read into memory first, and
         // its type and name come from the response headers.
         ...(download && { parseAs: 'stream', responseStyle: 'fields' }),

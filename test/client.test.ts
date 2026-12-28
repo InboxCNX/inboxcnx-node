@@ -79,6 +79,34 @@ describe('InboxCNX', () => {
     expect(requests[0]?.url).toBe('https://api.inboxcnx.com/v1/messages/msg_1?bodyFormat=markdown');
   });
 
+  it('sends an object filter as JSON', async () => {
+    const enrichment = { application: { crmId: '42', tags: ['a&b'] } };
+    const path = { path: 'application.total', op: 'gte', value: 1000 } as const;
+    const json = (value: unknown) => encodeURIComponent(JSON.stringify(value));
+    const { fetch, requests } = recorder();
+    const inboxcnx = new InboxCNX({ apiKey: 'k', fetch });
+    await inboxcnx.messages.list({
+      query: { enrichmentContains: enrichment, enrichmentPath: path, unread: true },
+    });
+    await inboxcnx.threads.list({
+      query: {
+        enrichmentContains: { assignee: { id: 7 } },
+        enrichmentPath: { path: 'assignee.id', op: 'exists' },
+        messageEnrichmentContains: enrichment,
+        // Encoded by the caller, so it goes out as it is.
+        messageEnrichmentPath: JSON.stringify(path),
+        ids: ['a', 'b'],
+      },
+    });
+    expect(requests.map((r) => new URL(r.url).search)).toEqual([
+      `?enrichmentContains=${json(enrichment)}&enrichmentPath=${json(path)}&unread=true`,
+      `?enrichmentContains=${json({ assignee: { id: 7 } })}` +
+        `&enrichmentPath=${json({ path: 'assignee.id', op: 'exists' })}` +
+        `&messageEnrichmentContains=${json(enrichment)}` +
+        `&messageEnrichmentPath=${json(path)}&ids=a&ids=b`,
+    ]);
+  });
+
   it('sends a JSON body', async () => {
     const { fetch, requests } = recorder(() => Response.json({ id: 'drf_1' }, { status: 201 }));
     await new InboxCNX({ apiKey: 'k', fetch }).drafts.create({
