@@ -2,8 +2,8 @@
 export type Page<T> = {
   /** The items of this page. */
   data: T[];
-  /** The cursor of the next page; null or absent on the last one. */
-  nextCursor?: string | null;
+  /** The cursor of the next page; null on the last one. */
+  nextCursor: string | null;
 };
 
 /**

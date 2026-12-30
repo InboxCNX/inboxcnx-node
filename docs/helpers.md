@@ -85,7 +85,7 @@ Built from the API's error body `{ "error": { "code", "message", … } }`:
 Every list answers `{ "data": [...], "nextCursor": "…" | null }`. The paginator
 takes a function from a cursor (absent for the first page) to a page and
 yields the items one by one. It fetches the next page only when the items of
-the current one are used up, and stops when `nextCursor` is null or absent. An
+the current one are used up, and stops when `nextCursor` is null. An
 error on a later page surfaces after the items already yielded.
 
 ## Webhook verification

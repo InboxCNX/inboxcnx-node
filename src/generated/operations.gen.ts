@@ -332,7 +332,7 @@ export type InboxCNXOperations = {
     /**
      * Check the seal of a lock event
      *
-     * Checks the proof of an entry step by step: `record`, whether the entry still says what was sealed, then the leaf, the tree, the chain link and both time stamps. To check it yourself, use the proof, `verify.py` and `openssl ts`.
+     * Checks the proof of an entry step by step: `record`, whether the entry still says what was sealed, then the leaf, the tree, the chain link and the time stamps. To check it yourself, use the proof, `verify.py` and `openssl ts`.
      */
     verifyLockEvent: Call<'verifyLockEvent'>;
   };
@@ -521,9 +521,9 @@ export type InboxCNXOperations = {
     /**
      * Get the seal of a message
      *
-     * Returns the proof that this mail and its timestamps are unchanged since InboxCNX fetched it, checkable without InboxCNX code. `leaf` is the sealed text, a JSON object with the ids of the mail, its Application and its mailbox, the four stage times and the lock the mail had when it was sealed. Its `contentHash` is the SHA-256 of the raw source (`GET /v1/raw/{id}`). `subtree` leads from `SHA-256(0x00 ‖ leaf)`, the leaf as UTF-8, to the mailbox’s subtree root, `tree` from there to the tree root, both RFC 6962 audit paths; `root.root = SHA-256(root.previousRoot ‖ tree.root)`. `tokens` are RFC 3161 time stamps of `root.root`. The verification guide and a standard-library Python verifier are in the public repository InboxCNX/seal-roots. A mail is sealed within an hour of being fetched; until then the route answers `404 seal_pending`.
+     * Returns the proof that this mail and its timestamps are unchanged since InboxCNX fetched it, checkable without InboxCNX code. `leaf` is the sealed text, a JSON object with the ids of the mail, its Application and its mailbox, the four stage times and the lock the mail had when it was sealed. Its `contentHash` is the SHA-256 of the raw source (`GET /v1/raw/{id}`). `subtree` leads from `SHA-256(0x00 ‖ leaf)`, the leaf as UTF-8, to the mailbox’s subtree root, `tree` from there to the tree root, both RFC 6962 audit paths; `root.root = SHA-256(root.previousRoot ‖ tree.root)`. `timestamps` are RFC 3161 time stamps of `root.root`, one entry per time stamp authority. The verification guide and a standard-library Python verifier are in the public repository InboxCNX/seal-roots. A mail is sealed within an hour of being fetched; until then the route answers `404 seal_pending`.
      *
-     * The proof goes when the mail goes. To prove the mail later without InboxCNX, keep the raw source, this answer with both time stamps in it (read it again while one is `null`), the roots of `GET /seal/roots`, `verify.py`, and the CA certificates of the two time stamp services.
+     * The proof goes when InboxCNX no longer stores the mail, also when the message keeps its id. To prove the mail later without InboxCNX, keep the raw source, this answer with all its time stamps in it (read it again while a `token` is `null`), the roots of `GET /seal/roots`, `verify.py`, and the CA certificates of the time stamp authorities.
      */
     getMessageSeal: Call<'getMessageSeal'>;
     /**
@@ -656,7 +656,7 @@ export type InboxCNXOperations = {
     /**
      * Check the seal of a message
      *
-     * Checks the seal of a stored message step by step. `rawHash`: the raw source still has the sealed hash. `record`: ids, hash and times are what was sealed, and the lock is the sealed one or the one its last lock event set. `leaf`: the sealed text leads to the subtree root. `tree`: the subtree root leads to the tree root. `chain`: the tree root and the predecessor give the published root. `sectigo`, `freetsa`: the time stamp is over that root and its signature holds. Each is `ok`, `failed` or `missing`. Reads and decrypts the whole raw source, so call it on demand, not for a list: the number of checks is limited per credential and per application. To check it yourself, use `GET /v1/messages/{id}/seal`, the raw source, `verify.py` and `openssl ts`, which also checks the certificate chain of the time stamps.
+     * Checks the seal of a stored message step by step. `rawHash`: the raw source still has the sealed hash. `record`: ids, hash and times are what was sealed, and the lock is the sealed one or the one its last lock event set. `leaf`: the sealed text leads to the subtree root. `tree`: the subtree root leads to the tree root. `chain`: the tree root and the predecessor give the published root. `timestamps`: one entry per time stamp authority, `ok` when the stamp is over that root and its signature holds. Each step is `ok`, `failed` or `missing`. Reads and decrypts the whole raw source, so call it on demand, not for a list: the number of checks is limited per credential and per application. To check it yourself, use `GET /v1/messages/{id}/seal`, the raw source, `verify.py` and `openssl ts`, which also checks the certificate chain of the time stamps.
      */
     verify: Call<'verifyMessage'>;
   };
@@ -717,13 +717,13 @@ export type InboxCNXOperations = {
     /**
      * Get a seal root
      *
-     * Returns one root of the public chain, without authentication. A root is chained to its predecessor: `root = SHA-256(previousRoot ‖ treeRoot)`, with 32 zero bytes before index 0, so any root fixes every root before it. `tokens` are RFC 3161 time stamps of `root` (base64 DER), from Sectigo’s EU-qualified TSA and FreeTSA; check one with `openssl ts -verify -digest <root> -token_in -in token.der -CAfile <the TSA root>`. A token is `null` until the TSA answered.
+     * Returns one root of the public chain, without authentication. A root is chained to its predecessor: `root = SHA-256(previousRoot ‖ treeRoot)`, with 32 zero bytes before index 0, so any root fixes every root before it. `timestamps` are RFC 3161 time stamps of `root`, one entry per time stamp authority, in no particular order. `token` is the stamp as base64 DER, `null` until the authority answered, and `stampedAt` its time. Check one with `openssl ts -verify -digest <root> -token_in -in token.der -CAfile <the TSA root>`.
      */
     getSealRoot: Call<'getSealRoot'>;
     /**
      * List seal roots
      *
-     * Returns the public chain of seal roots, oldest first, without authentication. A root is chained to its predecessor: `root = SHA-256(previousRoot ‖ treeRoot)`, with 32 zero bytes before index 0, so any root fixes every root before it. `tokens` are RFC 3161 time stamps of `root` (base64 DER), from Sectigo’s EU-qualified TSA and FreeTSA; check one with `openssl ts -verify -digest <root> -token_in -in token.der -CAfile <the TSA root>`. A token is `null` until the TSA answered.
+     * Returns the public chain of seal roots, oldest first, without authentication. A root is chained to its predecessor: `root = SHA-256(previousRoot ‖ treeRoot)`, with 32 zero bytes before index 0, so any root fixes every root before it. `timestamps` are RFC 3161 time stamps of `root`, one entry per time stamp authority, in no particular order. `token` is the stamp as base64 DER, `null` until the authority answered, and `stampedAt` its time. Check one with `openssl ts -verify -digest <root> -token_in -in token.der -CAfile <the TSA root>`.
      */
     listSealRoots: Call<'listSealRoots'>;
   };

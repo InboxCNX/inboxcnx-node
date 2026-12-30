@@ -1429,6 +1429,9 @@ export type SealRootCreatedEvent = {
         previousRoot: string;
         treeRoot: string;
         root: string;
+        /**
+         * The 30-minute slot of the run, not the instant the root was computed. Mail fetched shortly after it can be under this root.
+         */
         createdAt: string;
     };
 };
@@ -2532,15 +2535,32 @@ export type ListSealRootsData = {
     path?: never;
     query?: {
         /**
-         * Return roots with an index above this one. Default: from index 0.
+         * Opaque pagination cursor: a previous response's `nextCursor` or `prevCursor`, passed back verbatim. A cursor issued under one sort order is rejected if reused with another.
          */
-        after?: number;
+        cursor?: string;
         limit?: number;
+        /**
+         * Return roots with an index above this one. `afterIndex` is a filter, `cursor` the position within it. Pass both to go on in a filtered list.
+         */
+        afterIndex?: number;
     };
     url: '/seal/roots';
 };
 
 export type ListSealRootsErrors = {
+    /**
+     * `invalid_request`: an invalid query. `invalid_cursor`: a malformed cursor
+     */
+    400: {
+        error: {
+            code: 'invalid_cursor' | 'invalid_request' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
     /**
      * `rate_limited`: too many requests from this address; retry after `Retry-After` seconds
      */
@@ -2560,7 +2580,7 @@ export type ListSealRootsError = ListSealRootsErrors[keyof ListSealRootsErrors];
 
 export type ListSealRootsResponses = {
     /**
-     * A page of roots; `next` is the `after` value of the next page.
+     * A page of roots. Pass `nextCursor` as `cursor` for the next page.
      */
     200: {
         data: Array<{
@@ -2568,13 +2588,30 @@ export type ListSealRootsResponses = {
             previousRoot: string;
             treeRoot: string;
             root: string;
+            /**
+             * The 30-minute slot of the run, not the instant the root was computed. Mail fetched shortly after it can be under this root.
+             */
             createdAt: string;
-            tokens: {
-                sectigo: string | null;
-                freetsa: string | null;
-            };
+            timestamps: Array<{
+                authority: 'sectigo' | 'freetsa' | (string & {});
+                /**
+                 * The `TimeStampToken` as base64 DER. `null` until the authority answered.
+                 */
+                token: string | null;
+                /**
+                 * The time in the stamp.
+                 */
+                stampedAt: string | null;
+            }>;
         }>;
-        next: number | null;
+        /**
+         * Pass back as `cursor` for the next page. Null on the last page.
+         */
+        nextCursor: string | null;
+        /**
+         * Pass back as `cursor` for the previous page. Null on the first page.
+         */
+        prevCursor: string | null;
     };
 };
 
@@ -2629,11 +2666,21 @@ export type GetSealRootResponses = {
         previousRoot: string;
         treeRoot: string;
         root: string;
+        /**
+         * The 30-minute slot of the run, not the instant the root was computed. Mail fetched shortly after it can be under this root.
+         */
         createdAt: string;
-        tokens: {
-            sectigo: string | null;
-            freetsa: string | null;
-        };
+        timestamps: Array<{
+            authority: 'sectigo' | 'freetsa' | (string & {});
+            /**
+             * The `TimeStampToken` as base64 DER. `null` until the authority answered.
+             */
+            token: string | null;
+            /**
+             * The time in the stamp.
+             */
+            stampedAt: string | null;
+        }>;
     };
 };
 
@@ -5155,7 +5202,7 @@ export type GetMessageSealErrors = {
         };
     };
     /**
-     * `message_not_found`: no such message. `seal_pending`: the mail has no seal yet.
+     * `message_not_found`: no such message. `seal_pending`: the mail has no seal yet. A draft is sealed once it is sent.
      */
     404: {
         error: {
@@ -5168,11 +5215,11 @@ export type GetMessageSealErrors = {
         };
     };
     /**
-     * `access_not_granted`: the end user has not granted `read_mail` to the access token’s mailbox; a reconnect asks for it
+     * `access_not_granted`: the end user has not granted `read_mail` to the access token’s mailbox; a reconnect asks for it. `message_not_stored`: InboxCNX does not store the message, so it has no seal
      */
     409: {
         error: {
-            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'access_not_granted' | (string & {});
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'access_not_granted' | 'message_not_stored' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -5206,12 +5253,25 @@ export type GetMessageSealResponses = {
             index: number;
             previousRoot: string;
             root: string;
+            /**
+             * The 30-minute slot of the run, not the instant the root was computed. Mail fetched shortly after it can be under this root.
+             */
             createdAt: string;
         };
-        tokens: {
-            sectigo: string | null;
-            freetsa: string | null;
-        };
+        timestamps: Array<{
+            authority: 'sectigo' | 'freetsa' | (string & {});
+            /**
+             * The `TimeStampToken` as base64 DER. `null` until the authority answered.
+             */
+            token: string | null;
+            /**
+             * The time in the stamp.
+             */
+            stampedAt: string | null;
+        }>;
+        /**
+         * The earliest `stampedAt` in `timestamps`. `null` until the first time stamp.
+         */
         sealedAt: string | null;
     };
 };
@@ -5702,7 +5762,7 @@ export type VerifyMessageData = {
         id: string;
     };
     query?: never;
-    url: '/v1/raw/{id}/verify';
+    url: '/v1/messages/{id}/verify';
 };
 
 export type VerifyMessageErrors = {
@@ -5720,11 +5780,11 @@ export type VerifyMessageErrors = {
         };
     };
     /**
-     * `message_not_found`: no such stored message. `seal_pending`: it has no seal yet. `blob_not_found`: the id is not a UUID
+     * `message_not_found`: no such message, or an id that is not a UUID. `seal_pending`: the mail has no seal yet. A draft is sealed once it is sent.
      */
     404: {
         error: {
-            code: 'blob_not_found' | 'message_not_found' | 'seal_pending' | (string & {});
+            code: 'message_not_found' | 'seal_pending' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -5733,11 +5793,11 @@ export type VerifyMessageErrors = {
         };
     };
     /**
-     * `access_not_granted`: the end user has not granted `read_mail` to the access token’s mailbox; a reconnect asks for it
+     * `access_not_granted`: the end user has not granted `read_mail` to the access token’s mailbox; a reconnect asks for it. `message_not_stored`: InboxCNX does not store the message, so it has no seal
      */
     409: {
         error: {
-            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'access_not_granted' | (string & {});
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'access_not_granted' | 'message_not_stored' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -5767,19 +5827,22 @@ export type VerifyMessageResponses = {
      * The result of each step
      */
     200: {
+        /**
+         * `true` when every step is `ok`, at least one time stamp is `ok` and none `failed`. `false` without a `failed` step means that something is still missing.
+         */
         valid: boolean;
         record: 'ok' | 'failed' | 'missing' | (string & {});
         leaf: 'ok' | 'failed' | 'missing' | (string & {});
         tree: 'ok' | 'failed' | 'missing' | (string & {});
         chain: 'ok' | 'failed' | 'missing' | (string & {});
-        sectigo: {
+        timestamps: Array<{
+            authority: 'sectigo' | 'freetsa' | (string & {});
             status: 'ok' | 'failed' | 'missing' | (string & {});
-            genTime: string | null;
-        };
-        freetsa: {
-            status: 'ok' | 'failed' | 'missing' | (string & {});
-            genTime: string | null;
-        };
+            /**
+             * The time in the stamp. `null` unless `status` is `ok`.
+             */
+            stampedAt: string | null;
+        }>;
         rawHash: 'ok' | 'failed' | 'missing' | (string & {});
     };
 };
@@ -8464,12 +8527,25 @@ export type GetLockEventSealResponses = {
             index: number;
             previousRoot: string;
             root: string;
+            /**
+             * The 30-minute slot of the run, not the instant the root was computed. Mail fetched shortly after it can be under this root.
+             */
             createdAt: string;
         };
-        tokens: {
-            sectigo: string | null;
-            freetsa: string | null;
-        };
+        timestamps: Array<{
+            authority: 'sectigo' | 'freetsa' | (string & {});
+            /**
+             * The `TimeStampToken` as base64 DER. `null` until the authority answered.
+             */
+            token: string | null;
+            /**
+             * The time in the stamp.
+             */
+            stampedAt: string | null;
+        }>;
+        /**
+         * The earliest `stampedAt` in `timestamps`. `null` until the first time stamp.
+         */
         sealedAt: string | null;
     };
 };
@@ -8521,19 +8597,22 @@ export type VerifyLockEventResponses = {
      * The result of each step
      */
     200: {
+        /**
+         * `true` when every step is `ok`, at least one time stamp is `ok` and none `failed`. `false` without a `failed` step means that something is still missing.
+         */
         valid: boolean;
         record: 'ok' | 'failed' | 'missing' | (string & {});
         leaf: 'ok' | 'failed' | 'missing' | (string & {});
         tree: 'ok' | 'failed' | 'missing' | (string & {});
         chain: 'ok' | 'failed' | 'missing' | (string & {});
-        sectigo: {
+        timestamps: Array<{
+            authority: 'sectigo' | 'freetsa' | (string & {});
             status: 'ok' | 'failed' | 'missing' | (string & {});
-            genTime: string | null;
-        };
-        freetsa: {
-            status: 'ok' | 'failed' | 'missing' | (string & {});
-            genTime: string | null;
-        };
+            /**
+             * The time in the stamp. `null` unless `status` is `ok`.
+             */
+            stampedAt: string | null;
+        }>;
     };
 };
 

@@ -46,28 +46,6 @@
     }
   },
   {
-    "name": "last page without nextCursor",
-    "pages": [
-      {
-        "status": 200,
-        "body": {
-          "data": [1],
-          "nextCursor": "c1"
-        }
-      },
-      {
-        "status": 200,
-        "body": {
-          "data": [2]
-        }
-      }
-    ],
-    "expect": {
-      "items": [1, 2],
-      "cursors": [null, "c1"]
-    }
-  },
-  {
     "name": "error mid-iteration",
     "pages": [
       {

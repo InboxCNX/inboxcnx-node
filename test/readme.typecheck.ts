@@ -91,6 +91,11 @@ export async function readmeExamples() {
   return { me, body, contentType, filename, failed };
 }
 export async function outputTypes() {
+  for await (const root of paginate((cursor) =>
+    inboxcnx.seal.listSealRoots({ query: { cursor } }),
+  )) {
+    root.index satisfies number;
+  }
   const { body: stream, filename } = await inboxcnx.messages.downloadRawMessage({
     path: { id: 'x' },
   });
