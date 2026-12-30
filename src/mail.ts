@@ -87,7 +87,7 @@ export const messageHelpers = (api: InboxCNXOperations) => ({
     for (const { file, name, cid } of files) {
       const { uploadId } = await api.messages.uploadAttachment({
         ...uploadOptions,
-        query: { mailboxId, filename: name },
+        query: { mailboxId, name },
         body: file,
       });
       attachments.push(cid ? { uploadId, cid } : { uploadId });

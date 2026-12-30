@@ -113,7 +113,7 @@ import { openAsBlob } from 'node:fs';
 
 const file = await openAsBlob('report.pdf', { type: 'application/pdf' });
 const { uploadId } = await inboxcnx.messages.uploadAttachment({
-  query: { mailboxId, filename: 'report.pdf' },
+  query: { mailboxId, name: 'report.pdf' },
   body: file,
 });
 

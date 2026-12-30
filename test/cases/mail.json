@@ -121,13 +121,13 @@
       "requests": [
         {
           "method": "POST",
-          "url": "/v1/uploads?mailboxId=mbx_1&filename=report.pdf",
+          "url": "/v1/uploads?mailboxId=mbx_1&name=report.pdf",
           "text": "%PDF",
           "contentType": "application/pdf"
         },
         {
           "method": "POST",
-          "url": "/v1/uploads?mailboxId=mbx_1&filename=logo.png",
+          "url": "/v1/uploads?mailboxId=mbx_1&name=logo.png",
           "text": "PNG",
           "contentType": "image/png"
         },
@@ -173,7 +173,7 @@
       "requests": [
         {
           "method": "POST",
-          "url": "/v1/uploads?mailboxId=mbx_1&filename=report.pdf",
+          "url": "/v1/uploads?mailboxId=mbx_1&name=report.pdf",
           "text": "%PDF"
         }
       ]

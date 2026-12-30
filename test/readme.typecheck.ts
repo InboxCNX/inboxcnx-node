@@ -43,7 +43,7 @@ export async function readmeExamples() {
   await inboxcnx.messages.list({ query: { mailboxId }, timeoutMs: 5_000, signal });
   const file = await openAsBlob('report.pdf', { type: 'application/pdf' });
   const { uploadId } = await inboxcnx.messages.uploadAttachment({
-    query: { mailboxId, filename: 'report.pdf' },
+    query: { mailboxId, name: 'report.pdf' },
     body: file,
   });
   await inboxcnx.messages.send({

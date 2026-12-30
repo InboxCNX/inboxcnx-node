@@ -129,7 +129,7 @@ Built on the operations, in the namespace of the operations they use:
   `body: true` it adds `include=body` and the given `bodyFormat`, and fails
   on a message that comes without `body`.
 - `messages.sendWithFiles(mailboxId, message, files)`: uploads each file in
-  turn through `uploadAttachment` (`mailboxId`, `filename` from its name),
+  turn through `uploadAttachment` (`mailboxId`, `name`),
   then sends the message with its own attachments plus `{ uploadId }`, and
   `cid` when the file has one. An upload error ends the call before the send.
   A caller's headers go with the send only, so an `Idempotency-Key` does not

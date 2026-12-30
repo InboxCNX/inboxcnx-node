@@ -631,7 +631,10 @@ export type MessagePurgedEvent = {
             providerMessageId: string;
         };
         reason: 'retention' | 'provider_deleted' | 'lock_ended' | (string & {});
-        stub?: true;
+        /**
+         * `true`: the id, the thread and your enrichment stay. `GET /v1/messages/{id}` reads the mail at the provider as long as it lies there, with `stored: false`. `false`: `GET /v1/messages/{id}` answers `404`.
+         */
+        enrichmentKept: boolean;
     };
 };
 
@@ -1263,10 +1266,16 @@ export type UsagePeriodClosedEvent = {
         applicationId: string;
         totals: {
             activeMailboxesPeak: number;
+            /**
+             * Every processed mail plus every recipient of a sent one.
+             */
             mails: number;
             backfillMails: number;
             gbMonths: number;
-            mailsSent: number;
+            /**
+             * The recipients of sent mail, the part of `mails` that sending added.
+             */
+            sentRecipients: number;
             lockedBytes: number;
         };
     };
@@ -1928,15 +1937,6 @@ export type SendDefaults = {
          */
         fromName: string | null;
     };
-    tenants: Array<{
-        templateId: string | null;
-        signatureId: string | null;
-        /**
-         * The default sender name as stored
-         */
-        fromName: string | null;
-        externalTenantId: string;
-    }>;
     /**
      * With `mailboxId` only: what a send from that mailbox applies
      */
@@ -1948,7 +1948,7 @@ export type SendDefaults = {
             /**
              * The default it comes from
              */
-            source: 'mailbox' | 'tenant' | 'application' | (string & {});
+            level: 'mailbox' | 'tenant' | 'application' | (string & {});
             /**
              * The `custom.*` placeholders the content uses, e.g. `custom.firstName`. A send that applies it needs a `context` value for each.
              */
@@ -1960,7 +1960,7 @@ export type SendDefaults = {
             /**
              * The default it comes from
              */
-            source: 'mailbox' | 'tenant' | 'application' | (string & {});
+            level: 'mailbox' | 'tenant' | 'application' | (string & {});
             /**
              * The `custom.*` placeholders the content uses, e.g. `custom.firstName`. A send that applies it needs a `context` value for each.
              */
@@ -1969,7 +1969,7 @@ export type SendDefaults = {
         /**
          * The default sender name a send without `fromName` takes. Set also on a mailbox whose provider skips it (`capabilities.mail.fromName` false)
          */
-        fromName: {
+        defaultFromName: {
             /**
              * The stored text, placeholders unfilled
              */
@@ -1977,7 +1977,7 @@ export type SendDefaults = {
             /**
              * The default it comes from
              */
-            source: 'mailbox' | 'tenant' | 'application' | (string & {});
+            level: 'mailbox' | 'tenant' | 'application' | (string & {});
             /**
              * The `custom.*` placeholders the content uses, e.g. `custom.firstName`. A send that applies it needs a `context` value for each.
              */
@@ -2021,7 +2021,7 @@ export type MailboxLockResult = {
         alreadyLonger: number;
         compliance: number;
     };
-    cursor: string | null;
+    nextCursor: string | null;
     done: boolean;
 };
 
@@ -2467,9 +2467,9 @@ export type Mailbox = {
 export type ConnectionCapabilities = {
     mail: {
         /**
-         * How many folders or labels one mail can be in at once: M365 `1`, Gmail and IMAP `null` (no limit). As in JMAP.
+         * How many folders one mail can lie in at once: M365 `1`. `null`: no limit, or a provider without folders (Gmail).
          */
-        maxLabelsPerMessage: number | null;
+        maxFoldersPerMessage: number | null;
         /**
          * `move` in `PATCH /v1/messages/{id}` and `POST /v1/messages/batch` is accepted. IMAP: when the server offers `MOVE` or `UIDPLUS`, and InboxCNX changes mail on IMAP.
          */
@@ -2675,7 +2675,7 @@ export type GetMeResponse = GetMeResponses[keyof GetMeResponses];
 
 export type DetectProviderData = {
     body: {
-        email: string;
+        address: string;
     };
     path?: never;
     query?: never;
@@ -2802,7 +2802,7 @@ export type ListWebhookEndpointsError = ListWebhookEndpointsErrors[keyof ListWeb
 
 export type ListWebhookEndpointsResponses = {
     /**
-     * The live endpoints, oldest first, and the per-application limit
+     * The live endpoints, oldest first
      */
     200: {
         data: Array<{
@@ -2817,7 +2817,18 @@ export type ListWebhookEndpointsResponses = {
             mailboxGroupAsOf: string | null;
             secret?: string;
         }>;
-        limit: number;
+        /**
+         * Pass back as `cursor` for the next page. Null on the last page.
+         */
+        nextCursor: string | null;
+        /**
+         * Pass back as `cursor` for the previous page. Null on the first page.
+         */
+        prevCursor: string | null;
+        /**
+         * How many live endpoints the application can have.
+         */
+        maxEndpoints: number;
     };
 };
 
@@ -2966,6 +2977,14 @@ export type ListWebhookEventTypesResponses = {
             type: string;
             description: string;
         }>;
+        /**
+         * Pass back as `cursor` for the next page. Null on the last page.
+         */
+        nextCursor: string | null;
+        /**
+         * Pass back as `cursor` for the previous page. Null on the first page.
+         */
+        prevCursor: string | null;
     };
 };
 
@@ -3291,7 +3310,7 @@ export type ListDeliveriesData = {
     body?: never;
     path?: never;
     query?: {
-        status?: 'pending' | 'failed' | 'success' | 'dlq' | 'cancelled';
+        status?: 'pending' | 'retrying' | 'success' | 'failed' | 'cancelled';
         endpointId?: string;
         eventId?: string;
         after?: string;
@@ -3353,7 +3372,7 @@ export type ListDeliveriesResponses = {
             endpointId: string;
             eventId: string;
             eventType: string;
-            status: 'pending' | 'failed' | 'success' | 'dlq' | 'cancelled' | (string & {});
+            status: 'pending' | 'retrying' | 'success' | 'failed' | 'cancelled' | (string & {});
             /**
              * The URL of the endpoint at the last attempt. Before the first attempt, the URL of the endpoint when the delivery was created.
              */
@@ -3392,7 +3411,7 @@ export type GetDeliveryStatsData = {
     query?: {
         after?: string;
         before?: string;
-        status?: 'pending' | 'failed' | 'success' | 'dlq' | 'cancelled';
+        status?: 'pending' | 'retrying' | 'success' | 'failed' | 'cancelled';
         endpointId?: string;
     };
     url: '/v1/deliveries/stats';
@@ -3440,9 +3459,9 @@ export type GetDeliveryStatsResponses = {
         totals: {
             total: number;
             pending: number;
-            failed: number;
+            retrying: number;
             success: number;
-            dlq: number;
+            failed: number;
             cancelled: number;
         };
         latency: {
@@ -3452,18 +3471,18 @@ export type GetDeliveryStatsResponses = {
         series: Array<{
             total: number;
             pending: number;
-            failed: number;
+            retrying: number;
             success: number;
-            dlq: number;
+            failed: number;
             cancelled: number;
             start: string;
         }>;
         byEndpoint: Array<{
             total: number;
             pending: number;
-            failed: number;
+            retrying: number;
             success: number;
-            dlq: number;
+            failed: number;
             cancelled: number;
             endpointId: string;
             url: string;
@@ -3476,9 +3495,9 @@ export type GetDeliveryStatsResponses = {
         byEventType: Array<{
             total: number;
             pending: number;
-            failed: number;
+            retrying: number;
             success: number;
-            dlq: number;
+            failed: number;
             cancelled: number;
             eventType: string;
         }>;
@@ -3529,7 +3548,7 @@ export type ReplayDeliveryErrors = {
         };
     };
     /**
-     * Only a `dlq` or `cancelled` delivery can be replayed, never a `message.enrich` call, and only to a live endpoint still subscribed to its event type
+     * Only a `failed` or `cancelled` delivery can be replayed, never a `message.enrich` call, and only to a live endpoint still subscribed to its event type
      */
     409: {
         error: {
@@ -3564,7 +3583,7 @@ export type ReplayDeliveryResponses = {
      */
     200: {
         id: string;
-        status: 'pending' | 'failed' | 'success' | 'dlq' | 'cancelled' | (string & {});
+        status: 'pending' | 'retrying' | 'success' | 'failed' | 'cancelled' | (string & {});
     };
 };
 
@@ -3685,11 +3704,37 @@ export type UpdateApplicationResponse = UpdateApplicationResponses[keyof UpdateA
 export type ListProfilesData = {
     body?: never;
     path?: never;
-    query?: never;
+    query?: {
+        /**
+         * Opaque pagination cursor: a previous response's `nextCursor` or `prevCursor`, passed back verbatim. A cursor issued under one sort order is rejected if reused with another.
+         */
+        cursor?: string;
+        /**
+         * Page size, between 1 and 200. Default 50.
+         */
+        limit?: number;
+        /**
+         * `total` adds the number of matching results, counted up to 10000.
+         */
+        include?: 'total';
+    };
     url: '/v1/profiles';
 };
 
 export type ListProfilesErrors = {
+    /**
+     * Invalid query or malformed cursor
+     */
+    400: {
+        error: {
+            code: 'invalid_cursor' | 'invalid_request' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
     /**
      * The credential lacks the `write:application` scope
      */
@@ -3709,7 +3754,7 @@ export type ListProfilesError = ListProfilesErrors[keyof ListProfilesErrors];
 
 export type ListProfilesResponses = {
     /**
-     * The profiles
+     * A page of profiles
      */
     200: {
         data: Array<{
@@ -3761,6 +3806,21 @@ export type ListProfilesResponses = {
             createdAt: string;
             updatedAt: string;
         }>;
+        /**
+         * Pass back as `cursor` for the next page. Null on the last page.
+         */
+        nextCursor: string | null;
+        /**
+         * Pass back as `cursor` for the previous page. Null on the first page.
+         */
+        prevCursor: string | null;
+        /**
+         * Present only when requested with `include`. `exact` is false once the count reaches 10000 (or the depth cap of a relevance search); `count` is then that cap.
+         */
+        total?: {
+            count: number;
+            exact: boolean;
+        };
     };
 };
 
@@ -4297,6 +4357,18 @@ export type ListMailboxGroupsData = {
     path?: never;
     query?: {
         /**
+         * Opaque pagination cursor: a previous response's `nextCursor` or `prevCursor`, passed back verbatim. A cursor issued under one sort order is rejected if reused with another.
+         */
+        cursor?: string;
+        /**
+         * Page size, between 1 and 200. Default 50.
+         */
+        limit?: number;
+        /**
+         * `total` adds the number of matching results, counted up to 10000.
+         */
+        include?: 'total';
+        /**
          * Only the groups of this tenant.
          */
         externalTenantId?: string;
@@ -4309,6 +4381,19 @@ export type ListMailboxGroupsData = {
 };
 
 export type ListMailboxGroupsErrors = {
+    /**
+     * Invalid query or malformed cursor
+     */
+    400: {
+        error: {
+            code: 'invalid_cursor' | 'invalid_request' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
     /**
      * The credential lacks the `read:messages` scope, or 403 for a credential bound to one mailbox
      */
@@ -4328,10 +4413,25 @@ export type ListMailboxGroupsError = ListMailboxGroupsErrors[keyof ListMailboxGr
 
 export type ListMailboxGroupsResponses = {
     /**
-     * The groups
+     * A page of groups
      */
     200: {
         data: Array<MailboxGroup>;
+        /**
+         * Pass back as `cursor` for the next page. Null on the last page.
+         */
+        nextCursor: string | null;
+        /**
+         * Pass back as `cursor` for the previous page. Null on the first page.
+         */
+        prevCursor: string | null;
+        /**
+         * Present only when requested with `include`. `exact` is false once the count reaches 10000 (or the depth cap of a relevance search); `count` is then that cap.
+         */
+        total?: {
+            count: number;
+            exact: boolean;
+        };
     };
 };
 
@@ -4789,11 +4889,11 @@ export type ListMessagesErrors = {
         };
     };
     /**
-     * The credential lacks the `read:messages` scope. `access_not_granted`: the access token’s profile does not request `read_mail`
+     * The credential lacks the `read:messages` scope. `access_not_requested`: the access token’s profile does not request `read_mail`
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_token_required' | 'access_not_granted' | (string & {});
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_token_required' | 'access_not_requested' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -4802,7 +4902,7 @@ export type ListMessagesErrors = {
         };
     };
     /**
-     * `connection_scope_missing`: the end user has not granted `read_mail` to the access token’s mailbox; a reconnect asks for it. With `source=provider`: `mailbox_revoked`: the mailbox is revoked, so its provider is not asked. `connection_unreadable`: the mailbox cannot be reached and may need a reconnect
+     * `access_not_granted`: the end user has not granted `read_mail` to the access token’s mailbox; a reconnect asks for it. With `source=provider`: `mailbox_revoked`: the mailbox is revoked, so its provider is not asked. `connection_unreadable`: the mailbox cannot be reached and may need a reconnect
      */
     409: {
         error: {
@@ -4929,11 +5029,11 @@ export type QueryMessagesErrors = {
         };
     };
     /**
-     * The credential lacks the `read:messages` scope. `access_not_granted`: the access token’s profile does not request `read_mail`
+     * The credential lacks the `read:messages` scope. `access_not_requested`: the access token’s profile does not request `read_mail`
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_token_required' | 'access_not_granted' | (string & {});
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_token_required' | 'access_not_requested' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -4942,7 +5042,7 @@ export type QueryMessagesErrors = {
         };
     };
     /**
-     * `connection_scope_missing`: the end user has not granted `read_mail` to the access token’s mailbox; a reconnect asks for it. With `source=provider`: `mailbox_revoked`: the mailbox is revoked, so its provider is not asked. `connection_unreadable`: the mailbox cannot be reached and may need a reconnect
+     * `access_not_granted`: the end user has not granted `read_mail` to the access token’s mailbox; a reconnect asks for it. With `source=provider`: `mailbox_revoked`: the mailbox is revoked, so its provider is not asked. `connection_unreadable`: the mailbox cannot be reached and may need a reconnect
      */
     409: {
         error: {
@@ -5042,11 +5142,11 @@ export type GetMessageSealData = {
 
 export type GetMessageSealErrors = {
     /**
-     * The credential lacks the `read:messages` scope. `access_not_granted`: the access token’s profile does not request `read_mail`
+     * The credential lacks the `read:messages` scope. `access_not_requested`: the access token’s profile does not request `read_mail`
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_token_required' | 'access_not_granted' | (string & {});
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_token_required' | 'access_not_requested' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -5068,11 +5168,11 @@ export type GetMessageSealErrors = {
         };
     };
     /**
-     * `connection_scope_missing`: the end user has not granted `read_mail` to the access token’s mailbox; a reconnect asks for it
+     * `access_not_granted`: the end user has not granted `read_mail` to the access token’s mailbox; a reconnect asks for it
      */
     409: {
         error: {
-            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'connection_scope_missing' | (string & {});
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'access_not_granted' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -5134,11 +5234,11 @@ export type GetMessageData = {
 
 export type GetMessageErrors = {
     /**
-     * The credential lacks the `read:messages` scope. `access_not_granted`: the access token’s profile does not request `read_mail`
+     * The credential lacks the `read:messages` scope. `access_not_requested`: the access token’s profile does not request `read_mail`
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_token_required' | 'access_not_granted' | (string & {});
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_token_required' | 'access_not_requested' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -5160,7 +5260,7 @@ export type GetMessageErrors = {
         };
     };
     /**
-     * `connection_scope_missing`: the end user has not granted `read_mail` to the access token’s mailbox; a reconnect asks for it. `mailbox_revoked`: the mailbox is revoked, so its provider is not asked. `connection_unreadable`: the mailbox cannot be reached and may need a reconnect
+     * `access_not_granted`: the end user has not granted `read_mail` to the access token’s mailbox; a reconnect asks for it. `mailbox_revoked`: the mailbox is revoked, so its provider is not asked. `connection_unreadable`: the mailbox cannot be reached and may need a reconnect
      */
     409: {
         error: {
@@ -5244,11 +5344,11 @@ export type UpdateMessageErrors = {
         };
     };
     /**
-     * `insufficient_scope`: the credential lacks `modify:messages`, or the scope a `move` into or out of trash (`delete:messages`) or junk (`report:spam`) needs. `access_not_granted`: the mailbox’s profile does not request `change_mail`
+     * `insufficient_scope`: the credential lacks `modify:messages`, or the scope a `move` into or out of trash (`delete:messages`) or junk (`report:spam`) needs. `access_not_requested`: the mailbox’s profile does not request `change_mail`
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_not_granted' | (string & {});
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_not_requested' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -5270,11 +5370,11 @@ export type UpdateMessageErrors = {
         };
     };
     /**
-     * `message_deleted`: the mail is deleted at the provider. `connection_unreadable`: the mailbox cannot be reached and may need a reconnect. `connection_scope_missing`: the end user has not granted `change_mail`, named in `access`. A reconnect asks for it
+     * `message_deleted`: the mail is deleted at the provider. `connection_unreadable`: the mailbox cannot be reached and may need a reconnect. `access_not_granted`: the end user has not granted `change_mail`, named in `access`. A reconnect asks for it
      */
     409: {
         error: {
-            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'connection_scope_missing' | 'connection_unreadable' | 'message_deleted' | (string & {});
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'access_not_granted' | 'connection_unreadable' | 'message_deleted' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -5358,11 +5458,11 @@ export type ImportMessageData = {
 
 export type ImportMessageErrors = {
     /**
-     * The credential lacks the `write:mailboxes` scope. `access_not_granted`: the access token’s profile does not request `read_mail`
+     * The credential lacks the `write:mailboxes` scope. `access_not_requested`: the access token’s profile does not request `read_mail`
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_not_granted' | (string & {});
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_not_requested' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -5457,11 +5557,11 @@ export type DownloadAttachmentData = {
 
 export type DownloadAttachmentErrors = {
     /**
-     * The credential lacks the `read:messages` scope, the Application requires a mailbox token (`access_token_required`), or the credential is blocked. `access_not_granted`: the access token’s profile does not request `read_mail`
+     * The credential lacks the `read:messages` scope, the Application requires a mailbox token (`access_token_required`), or the credential is blocked. `access_not_requested`: the access token’s profile does not request `read_mail`
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_not_granted' | 'access_token_required' | (string & {});
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_not_requested' | 'access_token_required' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -5483,7 +5583,7 @@ export type DownloadAttachmentErrors = {
         };
     };
     /**
-     * `connection_scope_missing`: the end user has not granted `read_mail` to the access token’s mailbox; a reconnect asks for it. For a message InboxCNX does not store: `mailbox_revoked`: the mailbox is revoked, so its provider is not asked. `connection_unreadable`: the mailbox cannot be reached and may need a reconnect
+     * `access_not_granted`: the end user has not granted `read_mail` to the access token’s mailbox; a reconnect asks for it. For a message InboxCNX does not store: `mailbox_revoked`: the mailbox is revoked, so its provider is not asked. `connection_unreadable`: the mailbox cannot be reached and may need a reconnect
      */
     409: {
         error: {
@@ -5545,11 +5645,11 @@ export type DownloadRawMessageData = {
 
 export type DownloadRawMessageErrors = {
     /**
-     * The credential lacks the `read:messages` scope, the Application requires a mailbox token (`access_token_required`), or the credential is blocked. `access_not_granted`: the access token’s profile does not request `read_mail`
+     * The credential lacks the `read:messages` scope, the Application requires a mailbox token (`access_token_required`), or the credential is blocked. `access_not_requested`: the access token’s profile does not request `read_mail`
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_not_granted' | 'access_token_required' | (string & {});
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_not_requested' | 'access_token_required' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -5571,11 +5671,11 @@ export type DownloadRawMessageErrors = {
         };
     };
     /**
-     * `connection_scope_missing`: the end user has not granted `read_mail` to the access token’s mailbox; a reconnect asks for it. `message_not_stored`: InboxCNX does not store this message, and the seven days after its webhook are over
+     * `access_not_granted`: the end user has not granted `read_mail` to the access token’s mailbox; a reconnect asks for it. `message_not_stored`: InboxCNX does not store this message, and the seven days after its webhook are over
      */
     409: {
         error: {
-            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'connection_scope_missing' | 'message_not_stored' | (string & {});
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'access_not_granted' | 'message_not_stored' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -5607,11 +5707,11 @@ export type VerifyMessageData = {
 
 export type VerifyMessageErrors = {
     /**
-     * The credential lacks the `read:messages` scope, the Application requires a mailbox token (`access_token_required`), or the credential is blocked. `access_not_granted`: the access token’s profile does not request `read_mail`
+     * The credential lacks the `read:messages` scope, the Application requires a mailbox token (`access_token_required`), or the credential is blocked. `access_not_requested`: the access token’s profile does not request `read_mail`
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_not_granted' | 'access_token_required' | (string & {});
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_not_requested' | 'access_token_required' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -5633,11 +5733,11 @@ export type VerifyMessageErrors = {
         };
     };
     /**
-     * `connection_scope_missing`: the end user has not granted `read_mail` to the access token’s mailbox; a reconnect asks for it
+     * `access_not_granted`: the end user has not granted `read_mail` to the access token’s mailbox; a reconnect asks for it
      */
     409: {
         error: {
-            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'connection_scope_missing' | (string & {});
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'access_not_granted' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -5700,14 +5800,14 @@ export type UploadAttachmentData = {
         /**
          * The file name the recipient sees
          */
-        filename: string;
+        name: string;
     };
     url: '/v1/uploads';
 };
 
 export type UploadAttachmentErrors = {
     /**
-     * Missing or invalid `mailboxId`, `filename` or `Content-Type`. `blocked_file_type`: an executable, by the extension of `filename` or by `Content-Type`; the list follows Gmail’s blocked file types
+     * Missing or invalid `mailboxId`, `name` or `Content-Type`. `blocked_file_type`: an executable, by the extension of `name` or by `Content-Type`; the list follows Gmail’s blocked file types
      */
     400: {
         error: {
@@ -6357,9 +6457,9 @@ export type CreateTemplateData = {
          */
         source: string;
         /**
-         * The text part as given. `null`, or left out on create, derives it from the rendered HTML. Left out on an update, a given text stays and a derived one follows a changed `source` or `format`
+         * The text part as written. `null`, or left out on create, derives `text` from the rendered HTML. Left out on an update, a given text stays and a derived one follows a changed `source` or `format`
          */
-        text?: string | null;
+        textSource?: string | null;
         subject?: string | null;
         externalTenantId?: string;
     };
@@ -6561,9 +6661,9 @@ export type UpdateTemplateData = {
          */
         source?: string;
         /**
-         * The text part as given. `null`, or left out on create, derives it from the rendered HTML. Left out on an update, a given text stays and a derived one follows a changed `source` or `format`
+         * The text part as written. `null`, or left out on create, derives `text` from the rendered HTML. Left out on an update, a given text stays and a derived one follows a changed `source` or `format`
          */
-        text?: string | null;
+        textSource?: string | null;
         subject?: string | null;
     };
     path: {
@@ -6765,9 +6865,9 @@ export type CreateSignatureData = {
          */
         source: string;
         /**
-         * The text part as given. `null`, or left out on create, derives it from the rendered HTML. Left out on an update, a given text stays and a derived one follows a changed `source` or `format`
+         * The text part as written. `null`, or left out on create, derives `text` from the rendered HTML. Left out on an update, a given text stays and a derived one follows a changed `source` or `format`
          */
-        text?: string | null;
+        textSource?: string | null;
         externalTenantId?: string;
         mailboxId?: string;
     };
@@ -6969,9 +7069,9 @@ export type UpdateSignatureData = {
          */
         source?: string;
         /**
-         * The text part as given. `null`, or left out on create, derives it from the rendered HTML. Left out on an update, a given text stays and a derived one follows a changed `source` or `format`
+         * The text part as written. `null`, or left out on create, derives `text` from the rendered HTML. Left out on an update, a given text stays and a derived one follows a changed `source` or `format`
          */
-        text?: string | null;
+        textSource?: string | null;
     };
     path: {
         id: string;
@@ -7123,6 +7223,91 @@ export type GetSendDefaultsResponses = {
 };
 
 export type GetSendDefaultsResponse = GetSendDefaultsResponses[keyof GetSendDefaultsResponses];
+
+export type ListTenantSendDefaultsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Opaque pagination cursor: a previous response's `nextCursor` or `prevCursor`, passed back verbatim. A cursor issued under one sort order is rejected if reused with another.
+         */
+        cursor?: string;
+        /**
+         * Page size, between 1 and 200. Default 50.
+         */
+        limit?: number;
+        /**
+         * `total` adds the number of matching results, counted up to 10000.
+         */
+        include?: 'total';
+    };
+    url: '/v1/send-defaults/tenants';
+};
+
+export type ListTenantSendDefaultsErrors = {
+    /**
+     * Invalid query or malformed cursor
+     */
+    400: {
+        error: {
+            code: 'invalid_cursor' | 'invalid_request' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * The credential has neither `send:messages` nor `write:drafts`
+     */
+    403: {
+        error: {
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+};
+
+export type ListTenantSendDefaultsError = ListTenantSendDefaultsErrors[keyof ListTenantSendDefaultsErrors];
+
+export type ListTenantSendDefaultsResponses = {
+    /**
+     * A page of tenant defaults
+     */
+    200: {
+        data: Array<{
+            templateId: string | null;
+            signatureId: string | null;
+            /**
+             * The default sender name as stored
+             */
+            fromName: string | null;
+            externalTenantId: string;
+        }>;
+        /**
+         * Pass back as `cursor` for the next page. Null on the last page.
+         */
+        nextCursor: string | null;
+        /**
+         * Pass back as `cursor` for the previous page. Null on the first page.
+         */
+        prevCursor: string | null;
+        /**
+         * Present only when requested with `include`. `exact` is false once the count reaches 10000 (or the depth cap of a relevance search); `count` is then that cap.
+         */
+        total?: {
+            count: number;
+            exact: boolean;
+        };
+    };
+};
+
+export type ListTenantSendDefaultsResponse = ListTenantSendDefaultsResponses[keyof ListTenantSendDefaultsResponses];
 
 export type SetApplicationSendDefaultsData = {
     body: {
@@ -7422,9 +7607,9 @@ export type PreviewSendData = {
              */
             source: string;
             /**
-             * The text part as given. `null`, or left out on create, derives it from the rendered HTML. Left out on an update, a given text stays and a derived one follows a changed `source` or `format`
+             * The text part as written. `null`, or left out on create, derives `text` from the rendered HTML. Left out on an update, a given text stays and a derived one follows a changed `source` or `format`
              */
-            text?: string | null;
+            textSource?: string | null;
             subject?: string | null;
         };
         /**
@@ -7440,9 +7625,9 @@ export type PreviewSendData = {
              */
             source: string;
             /**
-             * The text part as given. `null`, or left out on create, derives it from the rendered HTML. Left out on an update, a given text stays and a derived one follows a changed `source` or `format`
+             * The text part as written. `null`, or left out on create, derives `text` from the rendered HTML. Left out on an update, a given text stays and a derived one follows a changed `source` or `format`
              */
-            text?: string | null;
+            textSource?: string | null;
         };
         /**
          * Values for the `custom.*` placeholders of the template and signature, keyed without the prefix: `{ "firstName": "Anna" }` fills `{{custom.firstName}}`. Values are strings of at most 2000 characters, an empty string is a value. At most 100 keys. Keys no placeholder uses are ignored.
@@ -7514,7 +7699,7 @@ export type PreviewSendErrors = {
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_not_granted' | 'access_token_required' | (string & {});
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_not_requested' | 'access_token_required' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -7540,7 +7725,7 @@ export type PreviewSendErrors = {
      */
     409: {
         error: {
-            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'connection_scope_missing' | 'connection_unreadable' | 'message_not_stored' | (string & {});
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'access_not_granted' | 'connection_unreadable' | 'message_not_stored' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -8023,7 +8208,7 @@ export type LockMailboxData = {
          */
         externalActorId?: string;
         /**
-         * The `cursor` of the previous answer, to go on where it stopped.
+         * The `nextCursor` of the previous answer, to go on where it stopped.
          */
         cursor?: string;
     };
@@ -8119,7 +8304,7 @@ export type LockMailboxError = LockMailboxErrors[keyof LockMailboxErrors];
 
 export type LockMailboxResponses = {
     /**
-     * What this call did. `cursor` is `null` once `done`.
+     * What this call did. `nextCursor` is `null` once `done`.
      */
     200: MailboxLockResult;
 };
@@ -8386,11 +8571,11 @@ export type BatchUpdateMessagesErrors = {
         };
     };
     /**
-     * `insufficient_scope`: the credential lacks `modify:messages`, or the scope a `move` into or out of trash (`delete:messages`) or junk (`report:spam`) needs. `access_not_granted`: the mailbox’s profile does not request `change_mail`
+     * `insufficient_scope`: the credential lacks `modify:messages`, or the scope a `move` into or out of trash (`delete:messages`) or junk (`report:spam`) needs. `access_not_requested`: the mailbox’s profile does not request `change_mail`
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_not_granted' | (string & {});
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_not_requested' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -8412,11 +8597,11 @@ export type BatchUpdateMessagesErrors = {
         };
     };
     /**
-     * `message_deleted`: the mail is deleted at the provider. `connection_unreadable`: the mailbox cannot be reached and may need a reconnect. `connection_scope_missing`: the end user has not granted `change_mail`, named in `access`. A reconnect asks for it
+     * `message_deleted`: the mail is deleted at the provider. `connection_unreadable`: the mailbox cannot be reached and may need a reconnect. `access_not_granted`: the end user has not granted `change_mail`, named in `access`. A reconnect asks for it
      */
     409: {
         error: {
-            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'connection_scope_missing' | 'connection_unreadable' | 'message_deleted' | (string & {});
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'access_not_granted' | 'connection_unreadable' | 'message_deleted' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -8519,11 +8704,11 @@ export type BatchTrashMessagesErrors = {
         };
     };
     /**
-     * The credential lacks the `delete:messages` scope. `access_not_granted`: the mailbox’s profile does not request `change_mail`
+     * The credential lacks the `delete:messages` scope. `access_not_requested`: the mailbox’s profile does not request `change_mail`
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_not_granted' | (string & {});
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_not_requested' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -8545,11 +8730,11 @@ export type BatchTrashMessagesErrors = {
         };
     };
     /**
-     * `message_deleted`: the mail is deleted at the provider. `connection_unreadable`: the mailbox cannot be reached and may need a reconnect. `connection_scope_missing`: the end user has not granted `change_mail`, named in `access`. A reconnect asks for it
+     * `message_deleted`: the mail is deleted at the provider. `connection_unreadable`: the mailbox cannot be reached and may need a reconnect. `access_not_granted`: the end user has not granted `change_mail`, named in `access`. A reconnect asks for it
      */
     409: {
         error: {
-            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'connection_scope_missing' | 'connection_unreadable' | 'message_deleted' | (string & {});
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'access_not_granted' | 'connection_unreadable' | 'message_deleted' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -8652,11 +8837,11 @@ export type BatchUntrashMessagesErrors = {
         };
     };
     /**
-     * The credential lacks the `delete:messages` scope. `access_not_granted`: the mailbox’s profile does not request `change_mail`
+     * The credential lacks the `delete:messages` scope. `access_not_requested`: the mailbox’s profile does not request `change_mail`
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_not_granted' | (string & {});
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_not_requested' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -8678,11 +8863,11 @@ export type BatchUntrashMessagesErrors = {
         };
     };
     /**
-     * `message_deleted`: the mail is deleted at the provider. `connection_unreadable`: the mailbox cannot be reached and may need a reconnect. `connection_scope_missing`: the end user has not granted `change_mail`, named in `access`. A reconnect asks for it
+     * `message_deleted`: the mail is deleted at the provider. `connection_unreadable`: the mailbox cannot be reached and may need a reconnect. `access_not_granted`: the end user has not granted `change_mail`, named in `access`. A reconnect asks for it
      */
     409: {
         error: {
-            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'connection_scope_missing' | 'connection_unreadable' | 'message_deleted' | (string & {});
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'access_not_granted' | 'connection_unreadable' | 'message_deleted' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -8785,11 +8970,11 @@ export type BatchReportSpamMessagesErrors = {
         };
     };
     /**
-     * The credential lacks the `report:spam` scope. `access_not_granted`: the mailbox’s profile does not request `change_mail`
+     * The credential lacks the `report:spam` scope. `access_not_requested`: the mailbox’s profile does not request `change_mail`
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_not_granted' | (string & {});
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_not_requested' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -8811,11 +8996,11 @@ export type BatchReportSpamMessagesErrors = {
         };
     };
     /**
-     * `message_deleted`: the mail is deleted at the provider. `connection_unreadable`: the mailbox cannot be reached and may need a reconnect. `connection_scope_missing`: the end user has not granted `change_mail`, named in `access`. A reconnect asks for it
+     * `message_deleted`: the mail is deleted at the provider. `connection_unreadable`: the mailbox cannot be reached and may need a reconnect. `access_not_granted`: the end user has not granted `change_mail`, named in `access`. A reconnect asks for it
      */
     409: {
         error: {
-            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'connection_scope_missing' | 'connection_unreadable' | 'message_deleted' | (string & {});
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'access_not_granted' | 'connection_unreadable' | 'message_deleted' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -8918,11 +9103,11 @@ export type BatchMarkNotSpamMessagesErrors = {
         };
     };
     /**
-     * The credential lacks the `report:spam` scope. `access_not_granted`: the mailbox’s profile does not request `change_mail`
+     * The credential lacks the `report:spam` scope. `access_not_requested`: the mailbox’s profile does not request `change_mail`
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_not_granted' | (string & {});
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_not_requested' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -8944,11 +9129,11 @@ export type BatchMarkNotSpamMessagesErrors = {
         };
     };
     /**
-     * `message_deleted`: the mail is deleted at the provider. `connection_unreadable`: the mailbox cannot be reached and may need a reconnect. `connection_scope_missing`: the end user has not granted `change_mail`, named in `access`. A reconnect asks for it
+     * `message_deleted`: the mail is deleted at the provider. `connection_unreadable`: the mailbox cannot be reached and may need a reconnect. `access_not_granted`: the end user has not granted `change_mail`, named in `access`. A reconnect asks for it
      */
     409: {
         error: {
-            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'connection_scope_missing' | 'connection_unreadable' | 'message_deleted' | (string & {});
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'access_not_granted' | 'connection_unreadable' | 'message_deleted' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -9051,11 +9236,11 @@ export type TrashMessageErrors = {
         };
     };
     /**
-     * The credential lacks the `delete:messages` scope. `access_not_granted`: the mailbox’s profile does not request `change_mail`
+     * The credential lacks the `delete:messages` scope. `access_not_requested`: the mailbox’s profile does not request `change_mail`
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_not_granted' | (string & {});
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_not_requested' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -9077,11 +9262,11 @@ export type TrashMessageErrors = {
         };
     };
     /**
-     * `message_deleted`: the mail is deleted at the provider. `connection_unreadable`: the mailbox cannot be reached and may need a reconnect. `connection_scope_missing`: the end user has not granted `change_mail`, named in `access`. A reconnect asks for it
+     * `message_deleted`: the mail is deleted at the provider. `connection_unreadable`: the mailbox cannot be reached and may need a reconnect. `access_not_granted`: the end user has not granted `change_mail`, named in `access`. A reconnect asks for it
      */
     409: {
         error: {
-            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'connection_scope_missing' | 'connection_unreadable' | 'message_deleted' | (string & {});
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'access_not_granted' | 'connection_unreadable' | 'message_deleted' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -9165,11 +9350,11 @@ export type UntrashMessageErrors = {
         };
     };
     /**
-     * The credential lacks the `delete:messages` scope. `access_not_granted`: the mailbox’s profile does not request `change_mail`
+     * The credential lacks the `delete:messages` scope. `access_not_requested`: the mailbox’s profile does not request `change_mail`
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_not_granted' | (string & {});
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_not_requested' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -9191,11 +9376,11 @@ export type UntrashMessageErrors = {
         };
     };
     /**
-     * `message_deleted`: the mail is deleted at the provider. `connection_unreadable`: the mailbox cannot be reached and may need a reconnect. `connection_scope_missing`: the end user has not granted `change_mail`, named in `access`. A reconnect asks for it
+     * `message_deleted`: the mail is deleted at the provider. `connection_unreadable`: the mailbox cannot be reached and may need a reconnect. `access_not_granted`: the end user has not granted `change_mail`, named in `access`. A reconnect asks for it
      */
     409: {
         error: {
-            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'connection_scope_missing' | 'connection_unreadable' | 'message_deleted' | (string & {});
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'access_not_granted' | 'connection_unreadable' | 'message_deleted' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -9279,11 +9464,11 @@ export type ReportSpamMessageErrors = {
         };
     };
     /**
-     * The credential lacks the `report:spam` scope. `access_not_granted`: the mailbox’s profile does not request `change_mail`
+     * The credential lacks the `report:spam` scope. `access_not_requested`: the mailbox’s profile does not request `change_mail`
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_not_granted' | (string & {});
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_not_requested' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -9305,11 +9490,11 @@ export type ReportSpamMessageErrors = {
         };
     };
     /**
-     * `message_deleted`: the mail is deleted at the provider. `connection_unreadable`: the mailbox cannot be reached and may need a reconnect. `connection_scope_missing`: the end user has not granted `change_mail`, named in `access`. A reconnect asks for it
+     * `message_deleted`: the mail is deleted at the provider. `connection_unreadable`: the mailbox cannot be reached and may need a reconnect. `access_not_granted`: the end user has not granted `change_mail`, named in `access`. A reconnect asks for it
      */
     409: {
         error: {
-            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'connection_scope_missing' | 'connection_unreadable' | 'message_deleted' | (string & {});
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'access_not_granted' | 'connection_unreadable' | 'message_deleted' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -9393,11 +9578,11 @@ export type MarkNotSpamMessageErrors = {
         };
     };
     /**
-     * The credential lacks the `report:spam` scope. `access_not_granted`: the mailbox’s profile does not request `change_mail`
+     * The credential lacks the `report:spam` scope. `access_not_requested`: the mailbox’s profile does not request `change_mail`
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_not_granted' | (string & {});
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_not_requested' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -9419,11 +9604,11 @@ export type MarkNotSpamMessageErrors = {
         };
     };
     /**
-     * `message_deleted`: the mail is deleted at the provider. `connection_unreadable`: the mailbox cannot be reached and may need a reconnect. `connection_scope_missing`: the end user has not granted `change_mail`, named in `access`. A reconnect asks for it
+     * `message_deleted`: the mail is deleted at the provider. `connection_unreadable`: the mailbox cannot be reached and may need a reconnect. `access_not_granted`: the end user has not granted `change_mail`, named in `access`. A reconnect asks for it
      */
     409: {
         error: {
-            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'connection_scope_missing' | 'connection_unreadable' | 'message_deleted' | (string & {});
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'access_not_granted' | 'connection_unreadable' | 'message_deleted' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -9600,11 +9785,11 @@ export type SendMessageErrors = {
         };
     };
     /**
-     * `sending_not_approved`: sending is not approved for your organization. `access_token_required`: a Whitelabel application sends with an access token. `access_not_granted`: the mailbox’s profile does not request `send_mail`, or `read_mail` for a reply or forward, named in `access`. The credential lacks `send:messages`, or the organization, application or mailbox is blocked, suspended or terminated
+     * `sending_not_approved`: sending is not approved for your organization. `access_token_required`: a Whitelabel application sends with an access token. `access_not_requested`: the mailbox’s profile does not request `send_mail`, or `read_mail` for a reply or forward, named in `access`. The credential lacks `send:messages`, or the organization, application or mailbox is blocked, suspended or terminated
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_not_granted' | 'access_token_required' | 'sending_not_approved' | (string & {});
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_not_requested' | 'access_token_required' | 'sending_not_approved' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -9626,11 +9811,11 @@ export type SendMessageErrors = {
         };
     };
     /**
-     * `sending_paused`: the application or mailbox is paused, named in `level`. `connection_scope_missing`: the end user has not granted `send_mail`, or `read_mail` for a reply or forward, named in `access`; a reconnect asks for it. `connection_unreadable`: the mailbox may need a reconnect. `mailbox_revoked`. `message_not_stored`: InboxCNX has just deleted the content of the mail of `reply` or `forward`; a retry reads it from the provider. `send_in_progress`: a send with this key is still running. `send_outcome_unknown`: a send with this key never got an answer from the provider; check the mailbox before sending again with a new key. `sent_folder_missing`: the IMAP mailbox has no Sent folder; the end user sets one in the connection’s folder roles
+     * `sending_paused`: the application or mailbox is paused, named in `level`. `access_not_granted`: the end user has not granted `send_mail`, or `read_mail` for a reply or forward, named in `access`; a reconnect asks for it. `connection_unreadable`: the mailbox may need a reconnect. `mailbox_revoked`. `message_not_stored`: InboxCNX has just deleted the content of the mail of `reply` or `forward`; a retry reads it from the provider. `send_in_progress`: a send with this key is still running. `send_outcome_unknown`: a send with this key never got an answer from the provider; check the mailbox before sending again with a new key. `sent_folder_missing`: the IMAP mailbox has no Sent folder; the end user sets one in the connection’s folder roles
      */
     409: {
         error: {
-            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'connection_scope_missing' | 'connection_unreadable' | 'message_not_stored' | 'send_in_progress' | 'send_outcome_unknown' | 'sending_paused' | 'sent_folder_missing' | (string & {});
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'access_not_granted' | 'connection_unreadable' | 'message_not_stored' | 'send_in_progress' | 'send_outcome_unknown' | 'sending_paused' | 'sent_folder_missing' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -9678,7 +9863,7 @@ export type SendMessageErrors = {
         };
     };
     /**
-     * `send_rate_limited`: the InboxCNX send limit for the mailbox, named in `scope`. `mailbox_cap_reached`: the profile’s monthly sent limit (`cap: "sent"`). `provider_send_limit`: the provider’s own sending limit for the mailbox. Retry after `Retry-After` seconds where given. `provider_budget_exhausted`: InboxCNX keeps live access to one provider account at a quarter of the provider’s limit, so the sync of the mailbox never waits. Retry after `Retry-After` seconds
+     * `send_rate_limited`: the InboxCNX send limit for the mailbox, named in `level`. `mailbox_cap_reached`: the profile’s monthly sent limit (`cap: "sent"`). `provider_send_limit`: the provider’s own sending limit for the mailbox. Retry after `Retry-After` seconds where given. `provider_budget_exhausted`: InboxCNX keeps live access to one provider account at a quarter of the provider’s limit, so the sync of the mailbox never waits. Retry after `Retry-After` seconds
      */
     429: {
         error: {
@@ -9846,11 +10031,11 @@ export type CreateDraftErrors = {
         };
     };
     /**
-     * `access_not_granted`: the mailbox’s profile does not request `change_mail` (mirrored drafts) or `read_mail` (reply or forward). `access_token_required`: a Whitelabel application writes with an access token. The credential lacks `write:drafts`, or the organization, application or mailbox is blocked, suspended or terminated
+     * `access_not_requested`: the mailbox’s profile does not request `change_mail` (mirrored drafts) or `read_mail` (reply or forward). `access_token_required`: a Whitelabel application writes with an access token. The credential lacks `write:drafts`, or the organization, application or mailbox is blocked, suspended or terminated
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_not_granted' | 'access_token_required' | (string & {});
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_not_requested' | 'access_token_required' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -9872,11 +10057,11 @@ export type CreateDraftErrors = {
         };
     };
     /**
-     * `mailbox_revoked`. `drafts_not_subscribed`: the mailbox’s subscribed roles leave out `drafts`. `storage_disabled`: the mailbox stores no mail. `mailbox_legal_hold`: a legal hold on the mailbox freezes its mail. `connection_scope_missing`: the end user has not granted `change_mail`. `connection_unreadable`: the mailbox may need a reconnect. `drafts_folder_missing`: the IMAP mailbox has no Drafts folder. `draft_changed_at_provider`: the end user changed the draft in the mail client; the change arrives as `draft.updated`. `draft_etag_mismatch`: the draft changed since `etag`, the current one is in `etag`. `message_not_stored`: the draft would keep the attachments of a mail InboxCNX does not store. Import the mail first, set `forward.includeAttachments: false`, or send it directly, which takes the attachments from the provider
+     * `mailbox_revoked`. `drafts_not_subscribed`: the mailbox’s subscribed roles leave out `drafts`. `storage_disabled`: the mailbox stores no mail. `mailbox_legal_hold`: a legal hold on the mailbox freezes its mail. `access_not_granted`: the end user has not granted `change_mail`. `connection_unreadable`: the mailbox may need a reconnect. `drafts_folder_missing`: the IMAP mailbox has no Drafts folder. `draft_changed_at_provider`: the end user changed the draft in the mail client; the change arrives as `draft.updated`. `draft_etag_mismatch`: the draft changed since `etag`, the current one is in `etag`. `message_not_stored`: the draft would keep the attachments of a mail InboxCNX does not store. Import the mail first, set `forward.includeAttachments: false`, or send it directly, which takes the attachments from the provider
      */
     409: {
         error: {
-            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'connection_scope_missing' | 'connection_unreadable' | 'draft_changed_at_provider' | 'draft_etag_mismatch' | 'drafts_folder_missing' | 'drafts_not_subscribed' | 'mailbox_legal_hold' | 'message_not_stored' | 'storage_disabled' | (string & {});
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'access_not_granted' | 'connection_unreadable' | 'draft_changed_at_provider' | 'draft_etag_mismatch' | 'drafts_folder_missing' | 'drafts_not_subscribed' | 'mailbox_legal_hold' | 'message_not_stored' | 'storage_disabled' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -9978,11 +10163,11 @@ export type DeleteDraftData = {
 
 export type DeleteDraftErrors = {
     /**
-     * `access_not_granted`: the mailbox’s profile does not request `change_mail` (mirrored drafts) or `read_mail` (reply or forward). `access_token_required`: a Whitelabel application writes with an access token. The credential lacks `write:drafts`, or the organization, application or mailbox is blocked, suspended or terminated
+     * `access_not_requested`: the mailbox’s profile does not request `change_mail` (mirrored drafts) or `read_mail` (reply or forward). `access_token_required`: a Whitelabel application writes with an access token. The credential lacks `write:drafts`, or the organization, application or mailbox is blocked, suspended or terminated
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_not_granted' | 'access_token_required' | (string & {});
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_not_requested' | 'access_token_required' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -10004,11 +10189,11 @@ export type DeleteDraftErrors = {
         };
     };
     /**
-     * `mailbox_revoked`. `drafts_not_subscribed`: the mailbox’s subscribed roles leave out `drafts`. `storage_disabled`: the mailbox stores no mail. `mailbox_legal_hold`: a legal hold on the mailbox freezes its mail. `connection_scope_missing`: the end user has not granted `change_mail`. `connection_unreadable`: the mailbox may need a reconnect. `drafts_folder_missing`: the IMAP mailbox has no Drafts folder. `draft_changed_at_provider`: the end user changed the draft in the mail client; the change arrives as `draft.updated`. `draft_etag_mismatch`: the draft changed since `etag`, the current one is in `etag`. `message_not_stored`: the draft would keep the attachments of a mail InboxCNX does not store. Import the mail first, set `forward.includeAttachments: false`, or send it directly, which takes the attachments from the provider
+     * `mailbox_revoked`. `drafts_not_subscribed`: the mailbox’s subscribed roles leave out `drafts`. `storage_disabled`: the mailbox stores no mail. `mailbox_legal_hold`: a legal hold on the mailbox freezes its mail. `access_not_granted`: the end user has not granted `change_mail`. `connection_unreadable`: the mailbox may need a reconnect. `drafts_folder_missing`: the IMAP mailbox has no Drafts folder. `draft_changed_at_provider`: the end user changed the draft in the mail client; the change arrives as `draft.updated`. `draft_etag_mismatch`: the draft changed since `etag`, the current one is in `etag`. `message_not_stored`: the draft would keep the attachments of a mail InboxCNX does not store. Import the mail first, set `forward.includeAttachments: false`, or send it directly, which takes the attachments from the provider
      */
     409: {
         error: {
-            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'connection_scope_missing' | 'connection_unreadable' | 'draft_changed_at_provider' | 'draft_etag_mismatch' | 'drafts_folder_missing' | 'drafts_not_subscribed' | 'mailbox_legal_hold' | 'message_not_stored' | 'storage_disabled' | (string & {});
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'access_not_granted' | 'connection_unreadable' | 'draft_changed_at_provider' | 'draft_etag_mismatch' | 'drafts_folder_missing' | 'drafts_not_subscribed' | 'mailbox_legal_hold' | 'message_not_stored' | 'storage_disabled' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -10146,11 +10331,11 @@ export type UpdateDraftErrors = {
         };
     };
     /**
-     * `access_not_granted`: the mailbox’s profile does not request `change_mail` (mirrored drafts) or `read_mail` (reply or forward). `access_token_required`: a Whitelabel application writes with an access token. The credential lacks `write:drafts`, or the organization, application or mailbox is blocked, suspended or terminated
+     * `access_not_requested`: the mailbox’s profile does not request `change_mail` (mirrored drafts) or `read_mail` (reply or forward). `access_token_required`: a Whitelabel application writes with an access token. The credential lacks `write:drafts`, or the organization, application or mailbox is blocked, suspended or terminated
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_not_granted' | 'access_token_required' | (string & {});
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_not_requested' | 'access_token_required' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -10172,11 +10357,11 @@ export type UpdateDraftErrors = {
         };
     };
     /**
-     * `mailbox_revoked`. `drafts_not_subscribed`: the mailbox’s subscribed roles leave out `drafts`. `storage_disabled`: the mailbox stores no mail. `mailbox_legal_hold`: a legal hold on the mailbox freezes its mail. `connection_scope_missing`: the end user has not granted `change_mail`. `connection_unreadable`: the mailbox may need a reconnect. `drafts_folder_missing`: the IMAP mailbox has no Drafts folder. `draft_changed_at_provider`: the end user changed the draft in the mail client; the change arrives as `draft.updated`. `draft_etag_mismatch`: the draft changed since `etag`, the current one is in `etag`. `message_not_stored`: the draft would keep the attachments of a mail InboxCNX does not store. Import the mail first, set `forward.includeAttachments: false`, or send it directly, which takes the attachments from the provider
+     * `mailbox_revoked`. `drafts_not_subscribed`: the mailbox’s subscribed roles leave out `drafts`. `storage_disabled`: the mailbox stores no mail. `mailbox_legal_hold`: a legal hold on the mailbox freezes its mail. `access_not_granted`: the end user has not granted `change_mail`. `connection_unreadable`: the mailbox may need a reconnect. `drafts_folder_missing`: the IMAP mailbox has no Drafts folder. `draft_changed_at_provider`: the end user changed the draft in the mail client; the change arrives as `draft.updated`. `draft_etag_mismatch`: the draft changed since `etag`, the current one is in `etag`. `message_not_stored`: the draft would keep the attachments of a mail InboxCNX does not store. Import the mail first, set `forward.includeAttachments: false`, or send it directly, which takes the attachments from the provider
      */
     409: {
         error: {
-            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'connection_scope_missing' | 'connection_unreadable' | 'draft_changed_at_provider' | 'draft_etag_mismatch' | 'drafts_folder_missing' | 'drafts_not_subscribed' | 'mailbox_legal_hold' | 'message_not_stored' | 'storage_disabled' | (string & {});
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'access_not_granted' | 'connection_unreadable' | 'draft_changed_at_provider' | 'draft_etag_mismatch' | 'drafts_folder_missing' | 'drafts_not_subscribed' | 'mailbox_legal_hold' | 'message_not_stored' | 'storage_disabled' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -10297,11 +10482,11 @@ export type SendDraftErrors = {
         };
     };
     /**
-     * `sending_not_approved`. `access_not_granted`: the profile does not request `send_mail`. The credential lacks `write:drafts` or `send:messages`
+     * `sending_not_approved`. `access_not_requested`: the profile does not request `send_mail`. The credential lacks `write:drafts` or `send:messages`
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_not_granted' | 'sending_not_approved' | (string & {});
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_not_requested' | 'sending_not_approved' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -10323,11 +10508,11 @@ export type SendDraftErrors = {
         };
     };
     /**
-     * `sending_paused`. `mailbox_revoked`. `mailbox_legal_hold`. `connection_scope_missing`. `connection_unreadable`. `send_in_progress`. `send_outcome_unknown`. `sent_folder_missing`. `draft_changed_at_provider`. `draft_etag_mismatch`
+     * `sending_paused`. `mailbox_revoked`. `mailbox_legal_hold`. `access_not_granted`. `connection_unreadable`. `send_in_progress`. `send_outcome_unknown`. `sent_folder_missing`. `draft_changed_at_provider`. `draft_etag_mismatch`
      */
     409: {
         error: {
-            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'connection_scope_missing' | 'connection_unreadable' | 'draft_changed_at_provider' | 'draft_etag_mismatch' | 'mailbox_legal_hold' | 'send_in_progress' | 'send_outcome_unknown' | 'sending_paused' | 'sent_folder_missing' | (string & {});
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'access_not_granted' | 'connection_unreadable' | 'draft_changed_at_provider' | 'draft_etag_mismatch' | 'mailbox_legal_hold' | 'send_in_progress' | 'send_outcome_unknown' | 'sending_paused' | 'sent_folder_missing' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -10563,11 +10748,11 @@ export type ListThreadsErrors = {
         };
     };
     /**
-     * The credential lacks the `read:messages` scope. `access_not_granted`: the access token’s profile does not request `read_mail`
+     * The credential lacks the `read:messages` scope. `access_not_requested`: the access token’s profile does not request `read_mail`
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_token_required' | 'access_not_granted' | (string & {});
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_token_required' | 'access_not_requested' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -10576,11 +10761,11 @@ export type ListThreadsErrors = {
         };
     };
     /**
-     * `connection_scope_missing`: the end user has not granted `read_mail` to the access token’s mailbox; a reconnect asks for it
+     * `access_not_granted`: the end user has not granted `read_mail` to the access token’s mailbox; a reconnect asks for it
      */
     409: {
         error: {
-            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'connection_scope_missing' | (string & {});
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'access_not_granted' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -10725,11 +10910,11 @@ export type QueryThreadsErrors = {
         };
     };
     /**
-     * The credential lacks the `read:messages` scope. `access_not_granted`: the access token’s profile does not request `read_mail`
+     * The credential lacks the `read:messages` scope. `access_not_requested`: the access token’s profile does not request `read_mail`
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_token_required' | 'access_not_granted' | (string & {});
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_token_required' | 'access_not_requested' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -10738,11 +10923,11 @@ export type QueryThreadsErrors = {
         };
     };
     /**
-     * `connection_scope_missing`: the end user has not granted `read_mail` to the access token’s mailbox; a reconnect asks for it
+     * `access_not_granted`: the end user has not granted `read_mail` to the access token’s mailbox; a reconnect asks for it
      */
     409: {
         error: {
-            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'connection_scope_missing' | (string & {});
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'access_not_granted' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -10890,11 +11075,11 @@ export type ListSimilarThreadsErrors = {
         };
     };
     /**
-     * The credential lacks the `read:messages` scope. `access_not_granted`: the access token’s profile does not request `read_mail`
+     * The credential lacks the `read:messages` scope. `access_not_requested`: the access token’s profile does not request `read_mail`
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_token_required' | 'access_not_granted' | (string & {});
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_token_required' | 'access_not_requested' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -10916,11 +11101,11 @@ export type ListSimilarThreadsErrors = {
         };
     };
     /**
-     * `connection_scope_missing`: the end user has not granted `read_mail` to the access token’s mailbox; a reconnect asks for it
+     * `access_not_granted`: the end user has not granted `read_mail` to the access token’s mailbox; a reconnect asks for it
      */
     409: {
         error: {
-            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'connection_scope_missing' | (string & {});
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'access_not_granted' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -10970,11 +11155,11 @@ export type GetThreadData = {
 
 export type GetThreadErrors = {
     /**
-     * The credential lacks the `read:messages` scope. `access_not_granted`: the access token’s profile does not request `read_mail`
+     * The credential lacks the `read:messages` scope. `access_not_requested`: the access token’s profile does not request `read_mail`
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_token_required' | 'access_not_granted' | (string & {});
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_token_required' | 'access_not_requested' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -10996,11 +11181,11 @@ export type GetThreadErrors = {
         };
     };
     /**
-     * `connection_scope_missing`: the end user has not granted `read_mail` to the access token’s mailbox; a reconnect asks for it
+     * `access_not_granted`: the end user has not granted `read_mail` to the access token’s mailbox; a reconnect asks for it
      */
     409: {
         error: {
-            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'connection_scope_missing' | (string & {});
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'access_not_granted' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -11132,11 +11317,11 @@ export type QueryAddressesErrors = {
         };
     };
     /**
-     * The credential lacks the `read:messages` scope. `access_not_granted`: the access token’s profile does not request `read_mail`
+     * The credential lacks the `read:messages` scope. `access_not_requested`: the access token’s profile does not request `read_mail`
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_token_required' | 'access_not_granted' | (string & {});
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_token_required' | 'access_not_requested' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -11145,11 +11330,11 @@ export type QueryAddressesErrors = {
         };
     };
     /**
-     * `connection_scope_missing`: the end user has not granted `read_mail` to the access token’s mailbox; a reconnect asks for it
+     * `access_not_granted`: the end user has not granted `read_mail` to the access token’s mailbox; a reconnect asks for it
      */
     409: {
         error: {
-            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'connection_scope_missing' | (string & {});
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'access_not_granted' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -11237,11 +11422,11 @@ export type PatchMessageEnrichmentErrors = {
         };
     };
     /**
-     * The credential lacks the `write:enrichments` scope. `access_not_granted`: the access token’s profile does not request `read_mail`
+     * The credential lacks the `write:enrichments` scope. `access_not_requested`: the access token’s profile does not request `read_mail`
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_not_granted' | (string & {});
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_not_requested' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -11263,11 +11448,11 @@ export type PatchMessageEnrichmentErrors = {
         };
     };
     /**
-     * `mailbox_revoked`: the mailbox is revoked, its retained mail is read-only. `connection_scope_missing`: the end user has not granted `read_mail` to the access token’s mailbox
+     * `mailbox_revoked`: the mailbox is revoked, its retained mail is read-only. `access_not_granted`: the end user has not granted `read_mail` to the access token’s mailbox
      */
     409: {
         error: {
-            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'connection_scope_missing' | (string & {});
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'access_not_granted' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -11354,11 +11539,11 @@ export type PatchThreadEnrichmentErrors = {
         };
     };
     /**
-     * The credential lacks the `write:enrichments` scope. `access_not_granted`: the access token’s profile does not request `read_mail`
+     * The credential lacks the `write:enrichments` scope. `access_not_requested`: the access token’s profile does not request `read_mail`
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_not_granted' | (string & {});
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_not_requested' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -11380,11 +11565,11 @@ export type PatchThreadEnrichmentErrors = {
         };
     };
     /**
-     * `mailbox_revoked`: the mailbox is revoked, its retained mail is read-only. `connection_scope_missing`: the end user has not granted `read_mail` to the access token’s mailbox
+     * `mailbox_revoked`: the mailbox is revoked, its retained mail is read-only. `access_not_granted`: the end user has not granted `read_mail` to the access token’s mailbox
      */
     409: {
         error: {
-            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'connection_scope_missing' | (string & {});
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'access_not_granted' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -11549,7 +11734,7 @@ export type ConnectMailboxData = {
          * The mail provider. Without it, the provider of a mailbox your organization already reads at this address, otherwise the native provider other mailboxes of the domain use, otherwise the one DNS names for the address (`POST /v1/providers/detect`); a domain that receives mail and names neither Google nor Microsoft is `imap`. Pass it when the detection answers `422 provider_not_detected`.
          */
         provider?: 'gmail' | 'm365' | 'imap';
-        email: string;
+        address: string;
         /**
          * Your end customer the mailbox belongs to. Required in a Whitelabel application, refused in a Direct one, and fixed for the life of the mailbox. A reconnect finds only a mailbox of this tenant, and two tenants connecting the same provider account get two mailboxes. Use your own id of the customer account the mailbox belongs to, never a value your customer can choose: a tenant token reads every mailbox with the same `externalTenantId`. 1 to 255 characters, no control characters.
          */
@@ -11561,7 +11746,7 @@ export type ConnectMailboxData = {
         /**
          * The profile the new mailbox lands on. Defaults to the Application's default profile. A reconnect keeps the mailbox's profile. To change it, use `PATCH /v1/mailboxes/{id}`.
          */
-        profile?: string;
+        profileKey?: string;
         /**
          * The new mailbox's own folders, replacing the application's `subscribedRoles`. A mailbox that already exists, as on a reconnect, keeps its folders and labels. Labels are set once the mailbox exists, through `PATCH /v1/mailboxes/{id}`.
          */
@@ -11844,9 +12029,9 @@ export type GetMailboxResponse = GetMailboxResponses[keyof GetMailboxResponses];
 
 export type UpdateMailboxData = {
     body: {
-        profile?: string;
+        profileKey?: string;
         /**
-         * A consent you collected yourself. It covers the retention of the profile the mailbox ends up on, the current one without `profile`. Ignored when the consent on record covers it already. Refused with `409 consent_declined` when `grantedAt` lies before the end user’s decline. Never adds access: that takes the end user’s login through `POST /v1/mailboxes`.
+         * A consent you collected yourself. It covers the retention of the profile the mailbox ends up on, the current one without `profileKey`. Ignored when the consent on record covers it already. Refused with `409 consent_declined` when `grantedAt` lies before the end user’s decline. Never adds access: that takes the end user’s login through `POST /v1/mailboxes`.
          */
         consent?: {
             grantedAt: string;
@@ -12370,11 +12555,11 @@ export type StartBackfillErrors = {
         };
     };
     /**
-     * The credential lacks the `write:mailboxes` scope. `access_not_granted`: the mailbox’s profile does not request `read_mail`
+     * The credential lacks the `write:mailboxes` scope. `access_not_requested`: the mailbox’s profile does not request `read_mail`
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_not_granted' | (string & {});
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_not_requested' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -12396,11 +12581,11 @@ export type StartBackfillErrors = {
         };
     };
     /**
-     * `backfill_running`: a history backfill is already running. `mailbox_not_processed`: the mailbox is revoked, paused or blocked, or its connection needs a reconnect. `connection_scope_missing`: the end user has not granted `read_mail`; a reconnect asks for it
+     * `backfill_running`: a history backfill is already running. `mailbox_not_processed`: the mailbox is revoked, paused or blocked, or its connection needs a reconnect. `access_not_granted`: the end user has not granted `read_mail`; a reconnect asks for it
      */
     409: {
         error: {
-            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'backfill_running' | 'connection_scope_missing' | 'mailbox_not_processed' | (string & {});
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'backfill_running' | 'access_not_granted' | 'mailbox_not_processed' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -12482,7 +12667,7 @@ export type EstimateBackfillData = {
         all?: 'true';
         until?: string;
         pages?: number;
-        pageToken?: string;
+        cursor?: string;
         /**
          * Repeat the parameter for several values.
          */
@@ -12497,11 +12682,11 @@ export type EstimateBackfillData = {
 
 export type EstimateBackfillErrors = {
     /**
-     * Invalid range. `invalid_subset`: `roles` or `labels` name something outside the mailbox’s filter, or nothing. `invalid_page_token`: not a `nextPageToken` of this estimate
+     * Invalid range. `invalid_subset`: `roles` or `labels` name something outside the mailbox’s filter, or nothing. `invalid_cursor`: not a `nextCursor` of this estimate
      */
     400: {
         error: {
-            code: 'invalid_page_token' | 'invalid_range' | 'invalid_request' | 'invalid_subset' | (string & {});
+            code: 'invalid_cursor' | 'invalid_range' | 'invalid_request' | 'invalid_subset' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -12510,11 +12695,11 @@ export type EstimateBackfillErrors = {
         };
     };
     /**
-     * The credential lacks the `write:mailboxes` scope. `access_not_granted`: the mailbox’s profile does not request `read_mail`
+     * The credential lacks the `write:mailboxes` scope. `access_not_requested`: the mailbox’s profile does not request `read_mail`
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_not_granted' | (string & {});
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_not_requested' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -12536,11 +12721,11 @@ export type EstimateBackfillErrors = {
         };
     };
     /**
-     * `mailbox_not_processed`: the mailbox is revoked, paused or blocked, or its connection needs a reconnect. `connection_scope_missing`: the end user has not granted `read_mail`; a reconnect asks for it
+     * `mailbox_not_processed`: the mailbox is revoked, paused or blocked, or its connection needs a reconnect. `access_not_granted`: the end user has not granted `read_mail`; a reconnect asks for it
      */
     409: {
         error: {
-            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'connection_scope_missing' | 'mailbox_not_processed' | (string & {});
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'access_not_granted' | 'mailbox_not_processed' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -12600,7 +12785,7 @@ export type EstimateBackfillResponses = {
         exact: boolean;
         estimatedMinutes: number;
         messagesPerMinute: number;
-        nextPageToken?: string;
+        nextCursor: string | null;
         retention: {
             amount: number;
             unit: 'days' | 'months' | 'years' | (string & {});
@@ -12749,6 +12934,9 @@ export type GetStatusResponses = {
         data: Array<{
             id: string;
             mode: 'direct' | 'whitelabel' | (string & {});
+            /**
+             * Whether an endpoint receives `message.received`.
+             */
             webhookConfigured: boolean;
             mailboxes: {
                 total: number;
@@ -12767,9 +12955,18 @@ export type GetStatusResponses = {
             lastSyncedAt: string | null;
             deliveries24h: {
                 total: number;
+                retrying: number;
                 failed: number;
             };
         }>;
+        /**
+         * Pass back as `cursor` for the next page. Null on the last page.
+         */
+        nextCursor: string | null;
+        /**
+         * Pass back as `cursor` for the previous page. Null on the first page.
+         */
+        prevCursor: string | null;
     };
 };
 
@@ -12856,10 +13053,16 @@ export type GetUsageResponses = {
         closed: boolean;
         totals: {
             activeMailboxesPeak: number;
+            /**
+             * Every processed mail plus every recipient of a sent one.
+             */
             mails: number;
             backfillMails: number;
             gbMonths: number;
-            mailsSent: number;
+            /**
+             * The recipients of sent mail, the part of `mails` that sending added.
+             */
+            sentRecipients: number;
             lockedBytes: number;
         };
         projection: {
@@ -12878,9 +13081,15 @@ export type GetUsageResponses = {
             externalUserId: string | null;
             profileKey: string | null;
             activeDays: number;
+            /**
+             * Every processed mail plus every recipient of a sent one.
+             */
             mails: number;
             backfillMails: number;
-            mailsSent: number;
+            /**
+             * The recipients of sent mail, the part of `mails` that sending added.
+             */
+            sentRecipients: number;
             gbMonths: number;
         }>;
         nextCursor: string | null;
