@@ -64,16 +64,23 @@ type CallOptions<K extends OperationName> = Omit<
   // A download always streams, so it takes no `parseAs`.
   (K extends BinaryOperation ? { parseAs?: never } : unknown);
 type Result<K extends OperationName> = OperationResponses[K][keyof OperationResponses[K]];
+type Output<K extends OperationName> = K extends BinaryOperation ? Download : Result<K>;
 // A call with `parseAs: 'stream'` hands back the body unread.
-type Output<K extends OperationName, O> = K extends BinaryOperation
-  ? Download
-  : O extends { parseAs: 'stream' }
-    ? ReadableStream<Uint8Array>
-    : Result<K>;
-/** The method of one operation: its options in, its response body out. */
+type StreamOptions<K extends OperationName> = CallOptions<K> & { parseAs: 'stream' };
+/**
+ * The method of one operation: its options in, its response body out. Two
+ * signatures without a type parameter, so an unknown name in the options does
+ * not compile.
+ */
 export type Call<K extends OperationName> = undefined extends Parameters<Operations[K]>[0]
-  ? <O extends CallOptions<K> = CallOptions<K>>(options?: O) => Promise<Output<K, O>>
-  : <O extends CallOptions<K>>(options: O) => Promise<Output<K, O>>;
+  ? {
+      (options: StreamOptions<K>): Promise<ReadableStream<Uint8Array>>;
+      (options?: CallOptions<K>): Promise<Output<K>>;
+    }
+  : {
+      (options: StreamOptions<K>): Promise<ReadableStream<Uint8Array>>;
+      (options: CallOptions<K>): Promise<Output<K>>;
+    };
 
 type Namespaces = typeof NAMESPACES;
 

@@ -39,13 +39,18 @@ try {
   rmSync(dir, { recursive: true, force: true });
 }
 
-// The generator turns the escaped `\u0000` in descriptions into a NUL byte,
-// which makes git treat the file as binary.
+// Two repairs of the generator's output. It turns the escaped `\u0000` in
+// descriptions into a NUL byte, which makes git treat the file as binary. And
+// it writes an open enum as `'a' | string`, which TypeScript reduces to
+// `string`, so an editor would offer none of the known values.
 for (const entry of readdirSync(OUT, { recursive: true, withFileTypes: true })) {
   if (!entry.isFile()) continue;
   const path = join(entry.parentPath, entry.name);
   const content = readFileSync(path, 'utf8');
-  if (content.includes('\0')) writeFileSync(path, content.replaceAll('\0', '\\u0000'));
+  const repaired = content
+    .replaceAll('\0', '\\u0000')
+    .replace(/('(?:[^'\\\n]|\\.)*') \| string\b/g, '$1 | (string & {})');
+  if (repaired !== content) writeFileSync(path, repaired);
 }
 
 // The operations that take a required Idempotency-Key, for the client to fill.

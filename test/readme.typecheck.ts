@@ -80,6 +80,8 @@ export async function readmeExamples() {
   const event = verifyWebhook(raw, 'h', secret);
   if (event.type === 'message.received') event.data.message;
   structureView(message.enrichment?.builtin?.structure, [message]);
+  // @ts-expect-error an unknown query parameter, which the API refuses
+  await inboxcnx.messages.list({ query: { mailboxid: mailboxId } });
   // @ts-expect-error a required path parameter is missing
   await inboxcnx.messages.get({});
   await inboxcnx.messages.send({

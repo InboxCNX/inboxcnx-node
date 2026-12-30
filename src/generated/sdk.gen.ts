@@ -30,7 +30,7 @@ export const listSealRoots = <ThrowOnError extends boolean = false>(options?: Op
  *
  * Returns one root of the public chain, without authentication. A root is chained to its predecessor: `root = SHA-256(previousRoot ‖ treeRoot)`, with 32 zero bytes before index 0, so any root fixes every root before it. `tokens` are RFC 3161 time stamps of `root` (base64 DER), from Sectigo’s EU-qualified TSA and FreeTSA; check one with `openssl ts -verify -digest <root> -token_in -in token.der -CAfile <the TSA root>`. A token is `null` until the TSA answered.
  */
-export const getSealRoot = <ThrowOnError extends boolean = false>(options?: Options<GetSealRootData, ThrowOnError>): RequestResult<GetSealRootResponses, GetSealRootErrors, ThrowOnError> => (options?.client ?? client).get<GetSealRootResponses, GetSealRootErrors, ThrowOnError>({ url: '/seal/roots/{index}', ...options });
+export const getSealRoot = <ThrowOnError extends boolean = false>(options: Options<GetSealRootData, ThrowOnError>): RequestResult<GetSealRootResponses, GetSealRootErrors, ThrowOnError> => (options.client ?? client).get<GetSealRootResponses, GetSealRootErrors, ThrowOnError>({ url: '/seal/roots/{index}', ...options });
 
 /**
  * Get the current credential
@@ -58,7 +58,7 @@ export const getMe = <ThrowOnError extends boolean = false>(options?: Options<Ge
  *
  * Names the provider that serves an address, from its domain: a known consumer domain, the native provider other connected mailboxes of the domain use, else its public DNS records. A domain that receives mail and names neither Google nor Microsoft is `imap`, with the server settings and hints the InboxCNX sign-in page would show. `null` when the DNS lookup failed or names both. `POST /v1/mailboxes` without `provider` runs the same detection.
  */
-export const detectProvider = <ThrowOnError extends boolean = false>(options?: Options<DetectProviderData, ThrowOnError>): RequestResult<DetectProviderResponses, DetectProviderErrors, ThrowOnError> => (options?.client ?? client).post<DetectProviderResponses, DetectProviderErrors, ThrowOnError>({
+export const detectProvider = <ThrowOnError extends boolean = false>(options: Options<DetectProviderData, ThrowOnError>): RequestResult<DetectProviderResponses, DetectProviderErrors, ThrowOnError> => (options.client ?? client).post<DetectProviderResponses, DetectProviderErrors, ThrowOnError>({
     security: [{
             key: 'apiKey',
             scheme: 'bearer',
@@ -68,7 +68,7 @@ export const detectProvider = <ThrowOnError extends boolean = false>(options?: O
     ...options,
     headers: {
         'Content-Type': 'application/json',
-        ...options?.headers
+        ...options.headers
     }
 });
 
@@ -92,7 +92,7 @@ export const listWebhookEndpoints = <ThrowOnError extends boolean = false>(optio
  *
  * Adds a URL that receives the subscribed webhook events of the caller application, signed with a secret returned only in this response. An application has at most 10 endpoints, and at most one of them subscribes to `message.enrich`. Events of a newly subscribed type that no endpoint has received yet, from the last 7 days, are delivered at once. An endpoint bound to a mailbox (`mailboxId`) receives only that mailbox’s events, one bound to a mailbox group (`mailboxGroupId`) those of the mailboxes the group holds at creation and still holds. A bound endpoint takes neither `message.enrich` nor `usage.period.closed`.
  */
-export const createWebhookEndpoint = <ThrowOnError extends boolean = false>(options?: Options<CreateWebhookEndpointData, ThrowOnError>): RequestResult<CreateWebhookEndpointResponses, CreateWebhookEndpointErrors, ThrowOnError> => (options?.client ?? client).post<CreateWebhookEndpointResponses, CreateWebhookEndpointErrors, ThrowOnError>({
+export const createWebhookEndpoint = <ThrowOnError extends boolean = false>(options: Options<CreateWebhookEndpointData, ThrowOnError>): RequestResult<CreateWebhookEndpointResponses, CreateWebhookEndpointErrors, ThrowOnError> => (options.client ?? client).post<CreateWebhookEndpointResponses, CreateWebhookEndpointErrors, ThrowOnError>({
     security: [{
             key: 'apiKey',
             scheme: 'bearer',
@@ -102,7 +102,7 @@ export const createWebhookEndpoint = <ThrowOnError extends boolean = false>(opti
     ...options,
     headers: {
         'Content-Type': 'application/json',
-        ...options?.headers
+        ...options.headers
     }
 });
 
@@ -182,7 +182,11 @@ export const rotateWebhookSecret = <ThrowOnError extends boolean = false>(option
             type: 'http'
         }],
     url: '/v1/webhook-endpoints/{id}/rotate-secret',
-    ...options
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
 });
 
 /**
@@ -243,7 +247,7 @@ export const replayDelivery = <ThrowOnError extends boolean = false>(options: Op
  *
  * Changes the caller application’s folder filter, the return URLs of the connect flow, or pauses processing for all its mailboxes. A changed folder filter applies to new mail only and backfills nothing. While paused, mail that arrives is skipped, not queued.
  */
-export const updateApplication = <ThrowOnError extends boolean = false>(options?: Options<UpdateApplicationData, ThrowOnError>): RequestResult<UpdateApplicationResponses, UpdateApplicationErrors, ThrowOnError> => (options?.client ?? client).patch<UpdateApplicationResponses, UpdateApplicationErrors, ThrowOnError>({
+export const updateApplication = <ThrowOnError extends boolean = false>(options: Options<UpdateApplicationData, ThrowOnError>): RequestResult<UpdateApplicationResponses, UpdateApplicationErrors, ThrowOnError> => (options.client ?? client).patch<UpdateApplicationResponses, UpdateApplicationErrors, ThrowOnError>({
     security: [{
             key: 'apiKey',
             scheme: 'bearer',
@@ -253,7 +257,7 @@ export const updateApplication = <ThrowOnError extends boolean = false>(options?
     ...options,
     headers: {
         'Content-Type': 'application/json',
-        ...options?.headers
+        ...options.headers
     }
 });
 
@@ -284,7 +288,7 @@ export const listProfiles = <ThrowOnError extends boolean = false>(options?: Opt
  * - `enrichSteps`: switches built-in enrich steps on for the profile’s mailboxes, each key a step id with its options (`{}` today). Their results arrive under `enrichment.builtin`.
  * - `access`: what a connect asks the end user for: `read_mail` (read and receive mail), `change_mail` (flags, labels, moves, includes `read_mail`) and `send_mail`. All three by default. The provider’s consent screen asks for no more than that.
  */
-export const createProfile = <ThrowOnError extends boolean = false>(options?: Options<CreateProfileData, ThrowOnError>): RequestResult<CreateProfileResponses, CreateProfileErrors, ThrowOnError> => (options?.client ?? client).post<CreateProfileResponses, CreateProfileErrors, ThrowOnError>({
+export const createProfile = <ThrowOnError extends boolean = false>(options: Options<CreateProfileData, ThrowOnError>): RequestResult<CreateProfileResponses, CreateProfileErrors, ThrowOnError> => (options.client ?? client).post<CreateProfileResponses, CreateProfileErrors, ThrowOnError>({
     security: [{
             key: 'apiKey',
             scheme: 'bearer',
@@ -294,7 +298,7 @@ export const createProfile = <ThrowOnError extends boolean = false>(options?: Op
     ...options,
     headers: {
         'Content-Type': 'application/json',
-        ...options?.headers
+        ...options.headers
     }
 });
 
@@ -379,7 +383,7 @@ export const listMailboxGroups = <ThrowOnError extends boolean = false>(options?
  *
  * Creates a group of active mailboxes. In a Whitelabel application the group belongs to one tenant and takes only its mailboxes. Mint a group token for it, bind a webhook endpoint to it or, in a Direct application, an API key, to reach these mailboxes and no others.
  */
-export const createMailboxGroup = <ThrowOnError extends boolean = false>(options?: Options<CreateMailboxGroupData, ThrowOnError>): RequestResult<CreateMailboxGroupResponses, CreateMailboxGroupErrors, ThrowOnError> => (options?.client ?? client).post<CreateMailboxGroupResponses, CreateMailboxGroupErrors, ThrowOnError>({
+export const createMailboxGroup = <ThrowOnError extends boolean = false>(options: Options<CreateMailboxGroupData, ThrowOnError>): RequestResult<CreateMailboxGroupResponses, CreateMailboxGroupErrors, ThrowOnError> => (options.client ?? client).post<CreateMailboxGroupResponses, CreateMailboxGroupErrors, ThrowOnError>({
     security: [{
             key: 'apiKey',
             scheme: 'bearer',
@@ -389,7 +393,7 @@ export const createMailboxGroup = <ThrowOnError extends boolean = false>(options
     ...options,
     headers: {
         'Content-Type': 'application/json',
-        ...options?.headers
+        ...options.headers
     }
 });
 
@@ -464,7 +468,7 @@ export const updateMailboxGroup = <ThrowOnError extends boolean = false>(options
  * Message bodies (`body.html`) are returned exactly as the sender wrote them; see `GET /v1/messages/{id}` for how to render them.
  */
 export const listMessages = <ThrowOnError extends boolean = false>(options?: Options<ListMessagesData, ThrowOnError>): RequestResult<ListMessagesResponses, ListMessagesErrors, ThrowOnError> => (options?.client ?? client).get<ListMessagesResponses, ListMessagesErrors, ThrowOnError>({
-    querySerializer: { parameters: { payloadContains: { object: { style: 'form' } } } },
+    querySerializer: { parameters: { enrichmentContains: { object: { style: 'form' } }, enrichmentPath: { object: { style: 'form' } } } },
     security: [{
             key: 'apiKey',
             scheme: 'bearer',
@@ -856,7 +860,7 @@ export const listTemplates = <ThrowOnError extends boolean = false>(options?: Op
  * - `<img src="asset:<name>">`, in Markdown `![alt](asset:<name>)`, references an asset. The asset is looked up on create and on an update that changes `source` or `format`, and kept: a later asset under the same name changes nothing until then. Any other update keeps the assets and the rendered HTML.
  * - `externalTenantId`: the tenant the template belongs to in a Whitelabel application. Leave it out for one of the whole application. A tenant token creates for its own tenant only. A mailbox or group credential creates no templates.
  */
-export const createTemplate = <ThrowOnError extends boolean = false>(options?: Options<CreateTemplateData, ThrowOnError>): RequestResult<CreateTemplateResponses, CreateTemplateErrors, ThrowOnError> => (options?.client ?? client).post<CreateTemplateResponses, CreateTemplateErrors, ThrowOnError>({
+export const createTemplate = <ThrowOnError extends boolean = false>(options: Options<CreateTemplateData, ThrowOnError>): RequestResult<CreateTemplateResponses, CreateTemplateErrors, ThrowOnError> => (options.client ?? client).post<CreateTemplateResponses, CreateTemplateErrors, ThrowOnError>({
     security: [{
             key: 'apiKey',
             scheme: 'bearer',
@@ -870,7 +874,7 @@ export const createTemplate = <ThrowOnError extends boolean = false>(options?: O
     ...options,
     headers: {
         'Content-Type': 'application/json',
-        ...options?.headers
+        ...options.headers
     }
 });
 
@@ -974,7 +978,7 @@ export const listSignatures = <ThrowOnError extends boolean = false>(options?: O
  * - `mailboxId`: the one mailbox that may use it, a personal signature. It takes the mailbox’s tenant. A mailbox credential creates only signatures of its own mailbox, with or without `mailboxId`. A group credential names one of its mailboxes.
  * - `externalTenantId`: without `mailboxId`, the tenant it belongs to in a Whitelabel application. Leave both out for one of the whole application. A tenant token creates for its own tenant only.
  */
-export const createSignature = <ThrowOnError extends boolean = false>(options?: Options<CreateSignatureData, ThrowOnError>): RequestResult<CreateSignatureResponses, CreateSignatureErrors, ThrowOnError> => (options?.client ?? client).post<CreateSignatureResponses, CreateSignatureErrors, ThrowOnError>({
+export const createSignature = <ThrowOnError extends boolean = false>(options: Options<CreateSignatureData, ThrowOnError>): RequestResult<CreateSignatureResponses, CreateSignatureErrors, ThrowOnError> => (options.client ?? client).post<CreateSignatureResponses, CreateSignatureErrors, ThrowOnError>({
     security: [{
             key: 'apiKey',
             scheme: 'bearer',
@@ -988,7 +992,7 @@ export const createSignature = <ThrowOnError extends boolean = false>(options?: 
     ...options,
     headers: {
         'Content-Type': 'application/json',
-        ...options?.headers
+        ...options.headers
     }
 });
 
@@ -1084,7 +1088,7 @@ export const getSendDefaults = <ThrowOnError extends boolean = false>(options?: 
  *
  * Sets the template, signature and sender name a send applies when neither the mailbox nor its tenant has one. A provider that sends under the mailbox’s own name (M365, `capabilities.mail.fromName` false) skips the sender name. Only with an API key of the whole application: a tenant, mailbox or group credential gets 404. The target must be one of the whole application. `templateId` or `signatureId` names the default, `fromName` sets the sender name, `null` clears either, a field left out stays as it is. The target must be one the carrier’s mailboxes may use: of the application or of the carrier’s tenant, and a mailbox signature only as its own mailbox’s default. A send without `fromName` goes out under the default sender name, its placeholders filled from the send’s `context`.
  */
-export const setApplicationSendDefaults = <ThrowOnError extends boolean = false>(options?: Options<SetApplicationSendDefaultsData, ThrowOnError>): RequestResult<SetApplicationSendDefaultsResponses, SetApplicationSendDefaultsErrors, ThrowOnError> => (options?.client ?? client).patch<SetApplicationSendDefaultsResponses, SetApplicationSendDefaultsErrors, ThrowOnError>({
+export const setApplicationSendDefaults = <ThrowOnError extends boolean = false>(options: Options<SetApplicationSendDefaultsData, ThrowOnError>): RequestResult<SetApplicationSendDefaultsResponses, SetApplicationSendDefaultsErrors, ThrowOnError> => (options.client ?? client).patch<SetApplicationSendDefaultsResponses, SetApplicationSendDefaultsErrors, ThrowOnError>({
     security: [{
             key: 'apiKey',
             scheme: 'bearer',
@@ -1098,7 +1102,7 @@ export const setApplicationSendDefaults = <ThrowOnError extends boolean = false>
     ...options,
     headers: {
         'Content-Type': 'application/json',
-        ...options?.headers
+        ...options.headers
     }
 });
 
@@ -1162,7 +1166,7 @@ export const setMailboxSendDefaults = <ThrowOnError extends boolean = false>(opt
  *
  * Images come as `data:` URIs where a send attaches them inline. Show the HTML only in an isolated context, such as a sandboxed iframe.
  */
-export const previewSend = <ThrowOnError extends boolean = false>(options?: Options<PreviewSendData, ThrowOnError>): RequestResult<PreviewSendResponses, PreviewSendErrors, ThrowOnError> => (options?.client ?? client).post<PreviewSendResponses, PreviewSendErrors, ThrowOnError>({
+export const previewSend = <ThrowOnError extends boolean = false>(options: Options<PreviewSendData, ThrowOnError>): RequestResult<PreviewSendResponses, PreviewSendErrors, ThrowOnError> => (options.client ?? client).post<PreviewSendResponses, PreviewSendErrors, ThrowOnError>({
     security: [{
             key: 'apiKey',
             scheme: 'bearer',
@@ -1176,7 +1180,7 @@ export const previewSend = <ThrowOnError extends boolean = false>(options?: Opti
     ...options,
     headers: {
         'Content-Type': 'application/json',
-        ...options?.headers
+        ...options.headers
     }
 });
 
@@ -1333,7 +1337,7 @@ export const verifyLockEvent = <ThrowOnError extends boolean = false>(options: O
  *
  * Moves up to 100 messages of one mailbox and changes their read state, flags and labels in one call, for bulk actions such as archive or mark all as read. Same rules as `PATCH /v1/messages/{id}`. An unknown id refuses the whole request before any change. `failed` lists the messages the provider refused while it took the others: `code` is `provider_rate_limited` for one the provider throttled, which can be sent again, and `provider_refused` otherwise.
  */
-export const batchUpdateMessages = <ThrowOnError extends boolean = false>(options?: Options<BatchUpdateMessagesData, ThrowOnError>): RequestResult<BatchUpdateMessagesResponses, BatchUpdateMessagesErrors, ThrowOnError> => (options?.client ?? client).post<BatchUpdateMessagesResponses, BatchUpdateMessagesErrors, ThrowOnError>({
+export const batchUpdateMessages = <ThrowOnError extends boolean = false>(options: Options<BatchUpdateMessagesData, ThrowOnError>): RequestResult<BatchUpdateMessagesResponses, BatchUpdateMessagesErrors, ThrowOnError> => (options.client ?? client).post<BatchUpdateMessagesResponses, BatchUpdateMessagesErrors, ThrowOnError>({
     security: [{
             key: 'apiKey',
             scheme: 'bearer',
@@ -1347,7 +1351,7 @@ export const batchUpdateMessages = <ThrowOnError extends boolean = false>(option
     ...options,
     headers: {
         'Content-Type': 'application/json',
-        ...options?.headers
+        ...options.headers
     }
 });
 
@@ -1356,7 +1360,7 @@ export const batchUpdateMessages = <ThrowOnError extends boolean = false>(option
  *
  * Trash messages in bulk at the provider: up to 100 messages of one mailbox per call, each as `POST /v1/messages/{id}/trash` handles one. Moves a message to the trash at the provider, to delete it the way the end user’s mail client would. The provider empties its trash on its own schedule (Gmail after 30 days). The stored copy stays, and `untrash` brings it back.
  */
-export const batchTrashMessages = <ThrowOnError extends boolean = false>(options?: Options<BatchTrashMessagesData, ThrowOnError>): RequestResult<BatchTrashMessagesResponses, BatchTrashMessagesErrors, ThrowOnError> => (options?.client ?? client).post<BatchTrashMessagesResponses, BatchTrashMessagesErrors, ThrowOnError>({
+export const batchTrashMessages = <ThrowOnError extends boolean = false>(options: Options<BatchTrashMessagesData, ThrowOnError>): RequestResult<BatchTrashMessagesResponses, BatchTrashMessagesErrors, ThrowOnError> => (options.client ?? client).post<BatchTrashMessagesResponses, BatchTrashMessagesErrors, ThrowOnError>({
     security: [{
             key: 'apiKey',
             scheme: 'bearer',
@@ -1370,7 +1374,7 @@ export const batchTrashMessages = <ThrowOnError extends boolean = false>(options
     ...options,
     headers: {
         'Content-Type': 'application/json',
-        ...options?.headers
+        ...options.headers
     }
 });
 
@@ -1379,7 +1383,7 @@ export const batchTrashMessages = <ThrowOnError extends boolean = false>(options
  *
  * Restore trashed messages in bulk at the provider: up to 100 messages of one mailbox per call, each as `POST /v1/messages/{id}/untrash` handles one. Moves a message out of the trash at the provider, to undo a delete. The message lands in `inbox`, whatever folder it came from.
  */
-export const batchUntrashMessages = <ThrowOnError extends boolean = false>(options?: Options<BatchUntrashMessagesData, ThrowOnError>): RequestResult<BatchUntrashMessagesResponses, BatchUntrashMessagesErrors, ThrowOnError> => (options?.client ?? client).post<BatchUntrashMessagesResponses, BatchUntrashMessagesErrors, ThrowOnError>({
+export const batchUntrashMessages = <ThrowOnError extends boolean = false>(options: Options<BatchUntrashMessagesData, ThrowOnError>): RequestResult<BatchUntrashMessagesResponses, BatchUntrashMessagesErrors, ThrowOnError> => (options.client ?? client).post<BatchUntrashMessagesResponses, BatchUntrashMessagesErrors, ThrowOnError>({
     security: [{
             key: 'apiKey',
             scheme: 'bearer',
@@ -1393,7 +1397,7 @@ export const batchUntrashMessages = <ThrowOnError extends boolean = false>(optio
     ...options,
     headers: {
         'Content-Type': 'application/json',
-        ...options?.headers
+        ...options.headers
     }
 });
 
@@ -1402,7 +1406,7 @@ export const batchUntrashMessages = <ThrowOnError extends boolean = false>(optio
  *
  * Report messages as spam at the provider: up to 100 messages of one mailbox per call, each as `POST /v1/messages/{id}/report-spam` handles one. Reports a message as spam to the provider and moves it to the spam folder, which also trains the provider’s filter. IMAP has no spam report: the mail moves to the junk folder and gets `$Junk` where the folder stores it. The provider empties its spam folder on its own schedule (Gmail after 30 days). The stored copy stays.
  */
-export const batchReportSpamMessages = <ThrowOnError extends boolean = false>(options?: Options<BatchReportSpamMessagesData, ThrowOnError>): RequestResult<BatchReportSpamMessagesResponses, BatchReportSpamMessagesErrors, ThrowOnError> => (options?.client ?? client).post<BatchReportSpamMessagesResponses, BatchReportSpamMessagesErrors, ThrowOnError>({
+export const batchReportSpamMessages = <ThrowOnError extends boolean = false>(options: Options<BatchReportSpamMessagesData, ThrowOnError>): RequestResult<BatchReportSpamMessagesResponses, BatchReportSpamMessagesErrors, ThrowOnError> => (options.client ?? client).post<BatchReportSpamMessagesResponses, BatchReportSpamMessagesErrors, ThrowOnError>({
     security: [{
             key: 'apiKey',
             scheme: 'bearer',
@@ -1416,7 +1420,7 @@ export const batchReportSpamMessages = <ThrowOnError extends boolean = false>(op
     ...options,
     headers: {
         'Content-Type': 'application/json',
-        ...options?.headers
+        ...options.headers
     }
 });
 
@@ -1425,7 +1429,7 @@ export const batchReportSpamMessages = <ThrowOnError extends boolean = false>(op
  *
  * Mark messages as not spam at the provider: up to 100 messages of one mailbox per call, each as `POST /v1/messages/{id}/not-spam` handles one. Moves a message out of the spam folder at the provider, to rescue mail the filter caught by mistake. The message lands in `inbox`.
  */
-export const batchMarkNotSpamMessages = <ThrowOnError extends boolean = false>(options?: Options<BatchMarkNotSpamMessagesData, ThrowOnError>): RequestResult<BatchMarkNotSpamMessagesResponses, BatchMarkNotSpamMessagesErrors, ThrowOnError> => (options?.client ?? client).post<BatchMarkNotSpamMessagesResponses, BatchMarkNotSpamMessagesErrors, ThrowOnError>({
+export const batchMarkNotSpamMessages = <ThrowOnError extends boolean = false>(options: Options<BatchMarkNotSpamMessagesData, ThrowOnError>): RequestResult<BatchMarkNotSpamMessagesResponses, BatchMarkNotSpamMessagesErrors, ThrowOnError> => (options.client ?? client).post<BatchMarkNotSpamMessagesResponses, BatchMarkNotSpamMessagesErrors, ThrowOnError>({
     security: [{
             key: 'apiKey',
             scheme: 'bearer',
@@ -1439,7 +1443,7 @@ export const batchMarkNotSpamMessages = <ThrowOnError extends boolean = false>(o
     ...options,
     headers: {
         'Content-Type': 'application/json',
-        ...options?.headers
+        ...options.headers
     }
 });
 
@@ -1668,6 +1672,12 @@ export const sendDraft = <ThrowOnError extends boolean = false>(options: Options
  * To combine filters with OR or NOT, or to nest conditions, use `POST /v1/threads/query` instead: it accepts the same fields inside a filter tree.
  */
 export const listThreads = <ThrowOnError extends boolean = false>(options?: Options<ListThreadsData, ThrowOnError>): RequestResult<ListThreadsResponses, ListThreadsErrors, ThrowOnError> => (options?.client ?? client).get<ListThreadsResponses, ListThreadsErrors, ThrowOnError>({
+    querySerializer: { parameters: {
+            enrichmentContains: { object: { style: 'form' } },
+            enrichmentPath: { object: { style: 'form' } },
+            messageEnrichmentContains: { object: { style: 'form' } },
+            messageEnrichmentPath: { object: { style: 'form' } }
+        } },
     security: [{
             key: 'apiKey',
             scheme: 'bearer',
@@ -1868,7 +1878,7 @@ export const listMailboxes = <ThrowOnError extends boolean = false>(options?: Op
  *
  * IMAP never answers `connected`: every IMAP connect signs in again and creates its own connection. With `consent`, its redirect leads to the InboxCNX page that takes the username and password and tests them.
  */
-export const connectMailbox = <ThrowOnError extends boolean = false>(options?: Options<ConnectMailboxData, ThrowOnError>): RequestResult<ConnectMailboxResponses, ConnectMailboxErrors, ThrowOnError> => (options?.client ?? client).post<ConnectMailboxResponses, ConnectMailboxErrors, ThrowOnError>({
+export const connectMailbox = <ThrowOnError extends boolean = false>(options: Options<ConnectMailboxData, ThrowOnError>): RequestResult<ConnectMailboxResponses, ConnectMailboxErrors, ThrowOnError> => (options.client ?? client).post<ConnectMailboxResponses, ConnectMailboxErrors, ThrowOnError>({
     security: [{
             key: 'apiKey',
             scheme: 'bearer',
@@ -1878,7 +1888,7 @@ export const connectMailbox = <ThrowOnError extends boolean = false>(options?: O
     ...options,
     headers: {
         'Content-Type': 'application/json',
-        ...options?.headers
+        ...options.headers
     }
 });
 
@@ -2072,7 +2082,7 @@ export const startBackfill = <ThrowOnError extends boolean = false>(options: Opt
  *
  * Counts the mail and the minutes a history backfill of a range would take, so the end user can pick a range before starting one.
  *
- * **Range.** Pass exactly one of `since`, `days` or `all=true`, and optionally `until` (default now) to count a window, e.g. to add up nested ranges without counting twice. `roles` and `labels` (comma-separated) count only that part of the mailbox’s folders and labels.
+ * **Range.** Pass exactly one of `since`, `days` or `all=true`, and optionally `until` (default now) to count a window, e.g. to add up nested ranges without counting twice. `roles` and `labels`, repeated for several values, count only that part of the mailbox’s folders and labels.
  *
  * **Result.**
  *

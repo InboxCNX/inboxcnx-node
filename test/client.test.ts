@@ -93,8 +93,7 @@ describe('InboxCNX', () => {
         enrichmentContains: { assignee: { id: 7 } },
         enrichmentPath: { path: 'assignee.id', op: 'exists' },
         messageEnrichmentContains: enrichment,
-        // Encoded by the caller, so it goes out as it is.
-        messageEnrichmentPath: JSON.stringify(path),
+        messageEnrichmentPath: path,
         ids: ['a', 'b'],
       },
     });

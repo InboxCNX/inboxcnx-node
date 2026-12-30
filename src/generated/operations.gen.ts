@@ -187,7 +187,7 @@ export type InboxCNXOperations = {
      *
      * Counts the mail and the minutes a history backfill of a range would take, so the end user can pick a range before starting one.
      *
-     * **Range.** Pass exactly one of `since`, `days` or `all=true`, and optionally `until` (default now) to count a window, e.g. to add up nested ranges without counting twice. `roles` and `labels` (comma-separated) count only that part of the mailbox’s folders and labels.
+     * **Range.** Pass exactly one of `since`, `days` or `all=true`, and optionally `until` (default now) to count a window, e.g. to add up nested ranges without counting twice. `roles` and `labels`, repeated for several values, count only that part of the mailbox’s folders and labels.
      *
      * **Result.**
      *

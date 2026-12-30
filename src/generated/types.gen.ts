@@ -11,7 +11,7 @@ export type MessageReceivedEvent = {
     createdAt: string;
     applicationId: string;
     mailboxId: string | null;
-    externalTenantId?: string | null;
+    externalTenantId: string | null;
     externalUserId: string | null;
     type: 'message.received';
     data: {
@@ -27,7 +27,7 @@ export type MessageReceivedEvent = {
             stored: boolean;
             providerMessageId: string;
             providerThreadId: string | null;
-            source: 'gmail' | 'm365' | 'imap';
+            source: 'gmail' | 'm365' | 'imap' | (string & {});
             receivedAt: string | null;
             sentAt: string | null;
             subject: string | null;
@@ -63,7 +63,7 @@ export type MessageReceivedEvent = {
                 [key: string]: boolean;
             };
             labels: {
-                system: Array<'inbox' | 'archive' | 'drafts' | 'sent' | 'trash' | 'junk' | 'all' | 'flagged' | 'important'>;
+                system: Array<'inbox' | 'archive' | 'drafts' | 'sent' | 'trash' | 'junk' | 'all' | 'flagged' | 'important' | (string & {})>;
                 custom: Array<string>;
             };
             language: string | null;
@@ -121,11 +121,11 @@ export type MessageReceivedEvent = {
              * The lock against deletion, or `null`. `retainUntil` is `null` for a lock without end; a past one locks nothing any more.
              */
             lock: {
-                mode: 'compliance' | 'governance';
+                mode: 'compliance' | 'governance' | (string & {});
                 retainUntil: string | null;
             } | null;
         };
-        origin: 'live' | 'backfill' | 'catch_up';
+        origin: 'live' | 'backfill' | 'catch_up' | (string & {});
     };
 };
 
@@ -165,9 +165,9 @@ export type BuiltinEnrichment = {
             /**
              * `zugferd`: a PDF with embedded XML. `xrechnung`: a standalone XML.
              */
-            format: 'zugferd' | 'xrechnung';
+            format: 'zugferd' | 'xrechnung' | (string & {});
             profile: string | null;
-            syntax: 'cii' | 'ubl';
+            syntax: 'cii' | 'ubl' | (string & {});
             invoice: {
                 /**
                  * BT-1
@@ -232,16 +232,16 @@ export type BuiltinEnrichment = {
                  */
                 iban: string | null;
             } | null;
-            error: 'unparseable' | null;
+            error: 'unparseable' | (string & {}) | null;
         }>;
         /**
          * The results are over the size limit. The rest are left out.
          */
-        truncated?: boolean;
+        truncated: boolean;
     } | {
         version: number;
         detected: false;
-        error: 'failed';
+        error: 'failed' | (string & {});
     };
     /**
      * Invitations, updates and cancellations from the mail’s calendar parts.
@@ -309,7 +309,7 @@ export type BuiltinEnrichment = {
     } | {
         version: number;
         detected: false;
-        error: 'failed';
+        error: 'failed' | (string & {});
     };
     /**
      * A delivery failure report for mail this mailbox sent.
@@ -326,11 +326,11 @@ export type BuiltinEnrichment = {
         /**
          * `dsn` is an RFC 3464 report, `heuristic` free text from a system sender.
          */
-        method: 'dsn' | 'heuristic' | null;
+        method: 'dsn' | 'heuristic' | (string & {}) | null;
         /**
          * The worst recipient wins.
          */
-        kind: 'hard' | 'soft' | 'delayed' | 'unknown' | null;
+        kind: 'hard' | 'soft' | 'delayed' | 'unknown' | (string & {}) | null;
         recipients: Array<{
             email: string | null;
             action: string | null;
@@ -347,7 +347,7 @@ export type BuiltinEnrichment = {
     } | {
         version: number;
         detected: false;
-        error: 'failed';
+        error: 'failed' | (string & {});
     };
     /**
      * The mail’s own text, the earlier messages quoted or forwarded in it, and the signature. A `text` block is one paragraph or one list.
@@ -363,7 +363,7 @@ export type BuiltinEnrichment = {
         detected: boolean;
         parts: Array<{
             id: number;
-            kind: 'self' | 'reply' | 'forward';
+            kind: 'self' | 'reply' | 'forward' | (string & {});
             embeddedIn: number | null;
             /**
              * Set on a part that holds only pieces of another part’s text, such as the lines an inline answer quotes: the id of the part holding all of it.
@@ -460,7 +460,7 @@ export type BuiltinEnrichment = {
     } | {
         version: number;
         detected: false;
-        error: 'failed';
+        error: 'failed' | (string & {});
     };
     /**
      * Bulk mail: a `List-Unsubscribe` header, `Precedence: bulk` or `list`, or an unsubscribe link in the footer of the HTML body.
@@ -477,7 +477,7 @@ export type BuiltinEnrichment = {
         /**
          * `header` for the list headers. `body` for an unsubscribe link in the footer, which some transactional mail carries too.
          */
-        source: 'header' | 'body' | null;
+        source: 'header' | 'body' | (string & {}) | null;
         /**
          * The `List-Id` of the mailing list.
          */
@@ -496,7 +496,7 @@ export type BuiltinEnrichment = {
     } | {
         version: number;
         detected: false;
-        error: 'failed';
+        error: 'failed' | (string & {});
     };
     /**
      * A reply a machine sent on a person’s behalf, such as an out-of-office note.
@@ -517,7 +517,7 @@ export type BuiltinEnrichment = {
     } | {
         version: number;
         detected: false;
-        error: 'failed';
+        error: 'failed' | (string & {});
     };
 };
 
@@ -529,7 +529,7 @@ export type EnrichmentProvenance = {
         /**
          * `enrichment`: your enrichment endpoint. `api`: a PATCH.
          */
-        setBy: 'enrichment' | 'api';
+        setBy: 'enrichment' | 'api' | (string & {});
         /**
          * The credential of the PATCH: the API key’s id, the parent key’s id for an access token, `usr_…` for a dashboard user.
          */
@@ -546,7 +546,7 @@ export type MessageUpdatedEvent = {
     createdAt: string;
     applicationId: string;
     mailboxId: string | null;
-    externalTenantId?: string | null;
+    externalTenantId: string | null;
     externalUserId: string | null;
     type: 'message.updated';
     data: {
@@ -566,7 +566,7 @@ export type MessageUpdatedEvent = {
                 [key: string]: boolean;
             };
             labels: {
-                system: Array<'inbox' | 'archive' | 'drafts' | 'sent' | 'trash' | 'junk' | 'all' | 'flagged' | 'important'>;
+                system: Array<'inbox' | 'archive' | 'drafts' | 'sent' | 'trash' | 'junk' | 'all' | 'flagged' | 'important' | (string & {})>;
                 custom: Array<string>;
             };
             /**
@@ -579,7 +579,7 @@ export type MessageUpdatedEvent = {
                 [key: string]: boolean;
             };
             labels?: {
-                system: Array<'inbox' | 'archive' | 'drafts' | 'sent' | 'trash' | 'junk' | 'all' | 'flagged' | 'important'>;
+                system: Array<'inbox' | 'archive' | 'drafts' | 'sent' | 'trash' | 'junk' | 'all' | 'flagged' | 'important' | (string & {})>;
                 custom: Array<string>;
             };
         };
@@ -591,7 +591,7 @@ export type MessageDeletedEvent = {
     createdAt: string;
     applicationId: string;
     mailboxId: string | null;
-    externalTenantId?: string | null;
+    externalTenantId: string | null;
     externalUserId: string | null;
     type: 'message.deleted';
     data: {
@@ -611,7 +611,7 @@ export type MessagePurgedEvent = {
     createdAt: string;
     applicationId: string;
     mailboxId: string | null;
-    externalTenantId?: string | null;
+    externalTenantId: string | null;
     externalUserId: string | null;
     type: 'message.purged';
     data: {
@@ -619,7 +619,7 @@ export type MessagePurgedEvent = {
             id: string;
             providerMessageId: string;
         };
-        reason: 'retention' | 'provider_deleted' | 'lock_ended';
+        reason: 'retention' | 'provider_deleted' | 'lock_ended' | (string & {});
         stub?: true;
     };
 };
@@ -644,7 +644,7 @@ export type MessageEnrichEvent = {
     createdAt: string;
     applicationId: string;
     mailboxId: string | null;
-    externalTenantId?: string | null;
+    externalTenantId: string | null;
     externalUserId: string | null;
     type: 'message.enrich';
     data: {
@@ -652,7 +652,7 @@ export type MessageEnrichEvent = {
             id: string;
             providerMessageId: string;
             providerThreadId: string | null;
-            source: 'gmail' | 'm365' | 'imap';
+            source: 'gmail' | 'm365' | 'imap' | (string & {});
             receivedAt: string | null;
             sentAt: string | null;
             subject: string | null;
@@ -688,7 +688,7 @@ export type MessageEnrichEvent = {
                 [key: string]: boolean;
             };
             labels: {
-                system: Array<'inbox' | 'archive' | 'drafts' | 'sent' | 'trash' | 'junk' | 'all' | 'flagged' | 'important'>;
+                system: Array<'inbox' | 'archive' | 'drafts' | 'sent' | 'trash' | 'junk' | 'all' | 'flagged' | 'important' | (string & {})>;
                 custom: Array<string>;
             };
             language: string | null;
@@ -746,7 +746,7 @@ export type MessageEnrichEvent = {
              * The lock against deletion, or `null`. `retainUntil` is `null` for a lock without end; a past one locks nothing any more.
              */
             lock: {
-                mode: 'compliance' | 'governance';
+                mode: 'compliance' | 'governance' | (string & {});
                 retainUntil: string | null;
             } | null;
             draft: Draft;
@@ -774,7 +774,7 @@ export type DraftAuthor = {
     /**
      * `api`: a write through the Drafts API. `mailbox`: a change in the mail client.
      */
-    source: 'api' | 'mailbox';
+    source: 'api' | 'mailbox' | (string & {});
     /**
      * The credential of the write: the API key’s id, the parent key’s id for an access token, `usr_…` for a dashboard user.
      */
@@ -816,7 +816,7 @@ export type DraftInput = {
         includeAttachments?: boolean;
     } | null;
     quote?: boolean;
-    quoteLocale?: 'en' | 'de';
+    quoteLocale?: 'en' | 'de' | (string & {});
     quoteTimeZone?: string;
 } | null;
 
@@ -825,7 +825,7 @@ export type DraftCreatedEvent = {
     createdAt: string;
     applicationId: string;
     mailboxId: string | null;
-    externalTenantId?: string | null;
+    externalTenantId: string | null;
     externalUserId: string | null;
     type: 'draft.created';
     data: {
@@ -841,7 +841,7 @@ export type DraftCreatedEvent = {
             stored: boolean;
             providerMessageId: string;
             providerThreadId: string | null;
-            source: 'gmail' | 'm365' | 'imap';
+            source: 'gmail' | 'm365' | 'imap' | (string & {});
             receivedAt: string | null;
             sentAt: string | null;
             subject: string | null;
@@ -877,7 +877,7 @@ export type DraftCreatedEvent = {
                 [key: string]: boolean;
             };
             labels: {
-                system: Array<'inbox' | 'archive' | 'drafts' | 'sent' | 'trash' | 'junk' | 'all' | 'flagged' | 'important'>;
+                system: Array<'inbox' | 'archive' | 'drafts' | 'sent' | 'trash' | 'junk' | 'all' | 'flagged' | 'important' | (string & {})>;
                 custom: Array<string>;
             };
             language: string | null;
@@ -935,7 +935,7 @@ export type DraftCreatedEvent = {
              * The lock against deletion, or `null`. `retainUntil` is `null` for a lock without end; a past one locks nothing any more.
              */
             lock: {
-                mode: 'compliance' | 'governance';
+                mode: 'compliance' | 'governance' | (string & {});
                 retainUntil: string | null;
             } | null;
             draft: Draft;
@@ -948,7 +948,7 @@ export type DraftUpdatedEvent = {
     createdAt: string;
     applicationId: string;
     mailboxId: string | null;
-    externalTenantId?: string | null;
+    externalTenantId: string | null;
     externalUserId: string | null;
     type: 'draft.updated';
     data: {
@@ -964,7 +964,7 @@ export type DraftUpdatedEvent = {
             stored: boolean;
             providerMessageId: string;
             providerThreadId: string | null;
-            source: 'gmail' | 'm365' | 'imap';
+            source: 'gmail' | 'm365' | 'imap' | (string & {});
             receivedAt: string | null;
             sentAt: string | null;
             subject: string | null;
@@ -1000,7 +1000,7 @@ export type DraftUpdatedEvent = {
                 [key: string]: boolean;
             };
             labels: {
-                system: Array<'inbox' | 'archive' | 'drafts' | 'sent' | 'trash' | 'junk' | 'all' | 'flagged' | 'important'>;
+                system: Array<'inbox' | 'archive' | 'drafts' | 'sent' | 'trash' | 'junk' | 'all' | 'flagged' | 'important' | (string & {})>;
                 custom: Array<string>;
             };
             language: string | null;
@@ -1058,7 +1058,7 @@ export type DraftUpdatedEvent = {
              * The lock against deletion, or `null`. `retainUntil` is `null` for a lock without end; a past one locks nothing any more.
              */
             lock: {
-                mode: 'compliance' | 'governance';
+                mode: 'compliance' | 'governance' | (string & {});
                 retainUntil: string | null;
             } | null;
             draft: Draft;
@@ -1071,7 +1071,7 @@ export type DraftSentEvent = {
     createdAt: string;
     applicationId: string;
     mailboxId: string | null;
-    externalTenantId?: string | null;
+    externalTenantId: string | null;
     externalUserId: string | null;
     type: 'draft.sent';
     data: {
@@ -1087,7 +1087,7 @@ export type DraftSentEvent = {
             stored: boolean;
             providerMessageId: string;
             providerThreadId: string | null;
-            source: 'gmail' | 'm365' | 'imap';
+            source: 'gmail' | 'm365' | 'imap' | (string & {});
             receivedAt: string | null;
             sentAt: string | null;
             subject: string | null;
@@ -1123,7 +1123,7 @@ export type DraftSentEvent = {
                 [key: string]: boolean;
             };
             labels: {
-                system: Array<'inbox' | 'archive' | 'drafts' | 'sent' | 'trash' | 'junk' | 'all' | 'flagged' | 'important'>;
+                system: Array<'inbox' | 'archive' | 'drafts' | 'sent' | 'trash' | 'junk' | 'all' | 'flagged' | 'important' | (string & {})>;
                 custom: Array<string>;
             };
             language: string | null;
@@ -1181,7 +1181,7 @@ export type DraftSentEvent = {
              * The lock against deletion, or `null`. `retainUntil` is `null` for a lock without end; a past one locks nothing any more.
              */
             lock: {
-                mode: 'compliance' | 'governance';
+                mode: 'compliance' | 'governance' | (string & {});
                 retainUntil: string | null;
             } | null;
             draft: Draft;
@@ -1194,7 +1194,7 @@ export type DraftDeletedEvent = {
     createdAt: string;
     applicationId: string;
     mailboxId: string | null;
-    externalTenantId?: string | null;
+    externalTenantId: string | null;
     externalUserId: string | null;
     type: 'draft.deleted';
     data: {
@@ -1214,7 +1214,7 @@ export type UsagePeriodClosedEvent = {
     createdAt: string;
     applicationId: string;
     mailboxId: string | null;
-    externalTenantId?: string | null;
+    externalTenantId: string | null;
     externalUserId: string | null;
     type: 'usage.period.closed';
     data: {
@@ -1236,16 +1236,16 @@ export type MailboxRevokedEvent = {
     createdAt: string;
     applicationId: string;
     mailboxId: string | null;
-    externalTenantId?: string | null;
+    externalTenantId: string | null;
     externalUserId: string | null;
     type: 'mailbox.revoked';
     data: {
         revokedAt: string;
-        reason: 'requested' | 'connection_error_timeout';
+        reason: 'requested' | 'connection_error_timeout' | (string & {});
         /**
          * `retained`: locked mail of the mailbox stays until its lock ends.
          */
-        status: 'revoked' | 'retained';
+        status: 'revoked' | 'retained' | (string & {});
     };
 };
 
@@ -1254,15 +1254,15 @@ export type MailboxErrorEvent = {
     createdAt: string;
     applicationId: string;
     mailboxId: string | null;
-    externalTenantId?: string | null;
+    externalTenantId: string | null;
     externalUserId: string | null;
     type: 'mailbox.error';
     data: {
         connection: {
-            provider: 'gmail' | 'm365' | 'imap';
+            provider: 'gmail' | 'm365' | 'imap' | (string & {});
             address: string;
         };
-        reason: 'reauth_required' | 'admin_consent_required' | 'mailbox_unavailable';
+        reason: 'reauth_required' | 'admin_consent_required' | 'mailbox_unavailable' | (string & {});
         since: string;
     };
 };
@@ -1272,12 +1272,12 @@ export type MailboxRestoredEvent = {
     createdAt: string;
     applicationId: string;
     mailboxId: string | null;
-    externalTenantId?: string | null;
+    externalTenantId: string | null;
     externalUserId: string | null;
     type: 'mailbox.restored';
     data: {
         connection: {
-            provider: 'gmail' | 'm365' | 'imap';
+            provider: 'gmail' | 'm365' | 'imap' | (string & {});
             address: string;
         };
         since: string;
@@ -1290,15 +1290,15 @@ export type MailboxRevocationScheduledEvent = {
     createdAt: string;
     applicationId: string;
     mailboxId: string | null;
-    externalTenantId?: string | null;
+    externalTenantId: string | null;
     externalUserId: string | null;
     type: 'mailbox.revocation_scheduled';
     data: {
         connection: {
-            provider: 'gmail' | 'm365' | 'imap';
+            provider: 'gmail' | 'm365' | 'imap' | (string & {});
             address: string;
         };
-        reason: 'reauth_required' | 'admin_consent_required' | 'mailbox_unavailable';
+        reason: 'reauth_required' | 'admin_consent_required' | 'mailbox_unavailable' | (string & {});
         since: string;
         revokesAt: string;
     };
@@ -1309,11 +1309,11 @@ export type MailboxCapReachedEvent = {
     createdAt: string;
     applicationId: string;
     mailboxId: string | null;
-    externalTenantId?: string | null;
+    externalTenantId: string | null;
     externalUserId: string | null;
     type: 'mailbox.cap_reached';
     data: {
-        cap: 'messages' | 'storage' | 'sent';
+        cap: 'messages' | 'storage' | 'sent' | (string & {});
         limit: number;
         period: string;
         profileKey: string;
@@ -1325,12 +1325,12 @@ export type MailboxCreatedEvent = {
     createdAt: string;
     applicationId: string;
     mailboxId: string | null;
-    externalTenantId?: string | null;
+    externalTenantId: string | null;
     externalUserId: string | null;
     type: 'mailbox.created';
     data: {
         connection: {
-            provider: 'gmail' | 'm365' | 'imap';
+            provider: 'gmail' | 'm365' | 'imap' | (string & {});
             address: string;
         };
         profileKey: string;
@@ -1342,7 +1342,7 @@ export type MailboxBackfillCompletedEvent = {
     createdAt: string;
     applicationId: string;
     mailboxId: string | null;
-    externalTenantId?: string | null;
+    externalTenantId: string | null;
     externalUserId: string | null;
     type: 'mailbox.backfill_completed';
     data: {
@@ -1357,7 +1357,7 @@ export type MailboxBackfillCompletedEvent = {
         /**
          * In `mailbox.backfill_completed` always `done` or `cancelled`.
          */
-        status: 'running' | 'done' | 'cancelled';
+        status: 'running' | 'done' | 'cancelled' | (string & {});
         listed: number;
         published: number;
         estimatedMessages: number | null;
@@ -1371,7 +1371,7 @@ export type SealRootCreatedEvent = {
     createdAt: string;
     applicationId: string;
     mailboxId: string | null;
-    externalTenantId?: string | null;
+    externalTenantId: string | null;
     externalUserId: string | null;
     type: 'seal.root.created';
     data: {
@@ -1399,20 +1399,20 @@ export type ImapProviderHints = {
     /**
      * `required`: the provider always wants an app password for mail programs. `required_with_2fa`: when the account has two-step sign-in on. `available`: offered, not required. `unknown`: not known.
      */
-    appPassword: 'required' | 'required_with_2fa' | 'available' | 'unknown';
+    appPassword: 'required' | 'required_with_2fa' | 'available' | 'unknown' | (string & {});
     /**
      * `imap_smtp`: an app password can be restricted to IMAP and SMTP. `none`: it covers the whole account.
      */
-    appPasswordScope: 'imap_smtp' | 'none' | 'unknown';
+    appPasswordScope: 'imap_smtp' | 'none' | 'unknown' | (string & {});
     /**
      * IMAP access is off until the end user switches it on at the provider.
      */
     imapMustBeEnabled: boolean;
     /**
-     * The provider’s own guide.
+     * The provider’s own guide, `null` without one.
      */
-    guideUrl?: string;
-};
+    guideUrl: string | null;
+} | null;
 
 export type MailboxGroup = {
     id: string;
@@ -1442,7 +1442,7 @@ export type Message = {
     stored: boolean;
     providerMessageId: string;
     providerThreadId: string | null;
-    source: 'gmail' | 'm365' | 'imap';
+    source: 'gmail' | 'm365' | 'imap' | (string & {});
     receivedAt: string | null;
     sentAt: string | null;
     subject: string | null;
@@ -1478,7 +1478,7 @@ export type Message = {
         [key: string]: boolean;
     };
     labels: {
-        system: Array<'inbox' | 'archive' | 'drafts' | 'sent' | 'trash' | 'junk' | 'all' | 'flagged' | 'important'>;
+        system: Array<'inbox' | 'archive' | 'drafts' | 'sent' | 'trash' | 'junk' | 'all' | 'flagged' | 'important' | (string & {})>;
         custom: Array<string>;
     };
     language: string | null;
@@ -1540,7 +1540,7 @@ export type Message = {
      * The lock against deletion, or `null`. `retainUntil` is `null` for a lock without end; a past one locks nothing any more.
      */
     lock: {
-        mode: 'compliance' | 'governance';
+        mode: 'compliance' | 'governance' | (string & {});
         retainUntil: string | null;
     } | null;
     /**
@@ -1570,7 +1570,7 @@ export type MessageSummary = {
     stored: boolean;
     providerMessageId: string;
     providerThreadId: string | null;
-    source: 'gmail' | 'm365' | 'imap';
+    source: 'gmail' | 'm365' | 'imap' | (string & {});
     receivedAt: string | null;
     sentAt: string | null;
     subject: string | null;
@@ -1606,7 +1606,7 @@ export type MessageSummary = {
         [key: string]: boolean;
     };
     labels: {
-        system: Array<'inbox' | 'archive' | 'drafts' | 'sent' | 'trash' | 'junk' | 'all' | 'flagged' | 'important'>;
+        system: Array<'inbox' | 'archive' | 'drafts' | 'sent' | 'trash' | 'junk' | 'all' | 'flagged' | 'important' | (string & {})>;
         custom: Array<string>;
     };
     language: string | null;
@@ -1629,7 +1629,7 @@ export type MessageSummary = {
      * The lock against deletion, or `null`. `retainUntil` is `null` for a lock without end; a past one locks nothing any more.
      */
     lock: {
-        mode: 'compliance' | 'governance';
+        mode: 'compliance' | 'governance' | (string & {});
         retainUntil: string | null;
     } | null;
     /**
@@ -1690,11 +1690,11 @@ export type MessageFilterNode = {
     /**
      * Only messages whose total size in bytes is at least this value.
      */
-    minSize?: number | null;
+    minSize?: number;
     /**
      * Only messages whose total size in bytes is at most this value.
      */
-    maxSize?: number | null;
+    maxSize?: number;
     /**
      * Only messages that do (`true`) or do not (`false`) carry at least one attachment.
      */
@@ -1752,13 +1752,7 @@ export type MessageFilterNode = {
      */
     archived?: boolean | 'true' | 'false';
     /**
-     * Only messages whose source-specific `payload` object contains this shape. Every field given here must be present in `payload`, matching at any nesting depth; extra fields elsewhere in `payload` do not disqualify a match. This checks containment only: ranges (greater/less than, between) and substring matches against nested values are not supported.
-     */
-    payloadContains?: {
-        [key: string]: unknown;
-    };
-    /**
-     * Only messages whose `enrichment` object contains this shape, e.g. `{"application": {"crmId": "42"}}` for what your enrichment endpoint returned. Same containment semantics as `payloadContains`. In a query string, pass it JSON-encoded.
+     * Only messages whose `enrichment` object contains this shape, e.g. `{"application": {"crmId": "42"}}` for what your enrichment endpoint returned. Every field given here must be present, at the same place; further fields do not matter. This checks containment only: no ranges and no search inside a value. In a query string, pass it JSON-encoded.
      */
     enrichmentContains?: {
         [key: string]: unknown;
@@ -1786,7 +1780,7 @@ export type TemplateAsset = {
     /**
      * Taken from the bytes, not from the upload’s `Content-Type`
      */
-    contentType: 'image/png' | 'image/jpeg' | 'image/gif';
+    contentType: 'image/png' | 'image/jpeg' | 'image/gif' | (string & {});
     size: number;
     createdAt: string;
     /**
@@ -1807,7 +1801,7 @@ export type Template = {
      */
     description: string | null;
     subject: string | null;
-    format: 'html' | 'markdown';
+    format: 'html' | 'markdown' | (string & {});
     /**
      * The content as written, in `format`
      */
@@ -1847,7 +1841,7 @@ export type Signature = {
      * A note for the people managing signatures, never part of a mail
      */
     description: string | null;
-    format: 'html' | 'markdown';
+    format: 'html' | 'markdown' | (string & {});
     /**
      * The content as written, in `format`
      */
@@ -1901,7 +1895,7 @@ export type SendDefaults = {
             /**
              * The default it comes from
              */
-            source: 'mailbox' | 'tenant' | 'application';
+            source: 'mailbox' | 'tenant' | 'application' | (string & {});
             /**
              * The `custom.*` placeholders the content uses, e.g. `custom.firstName`. A send that applies it needs a `context` value for each.
              */
@@ -1913,7 +1907,7 @@ export type SendDefaults = {
             /**
              * The default it comes from
              */
-            source: 'mailbox' | 'tenant' | 'application';
+            source: 'mailbox' | 'tenant' | 'application' | (string & {});
             /**
              * The `custom.*` placeholders the content uses, e.g. `custom.firstName`. A send that applies it needs a `context` value for each.
              */
@@ -1930,7 +1924,7 @@ export type SendDefaults = {
             /**
              * The default it comes from
              */
-            source: 'mailbox' | 'tenant' | 'application';
+            source: 'mailbox' | 'tenant' | 'application' | (string & {});
             /**
              * The `custom.*` placeholders the content uses, e.g. `custom.firstName`. A send that applies it needs a `context` value for each.
              */
@@ -1952,7 +1946,7 @@ export type SendPreview = {
 export type MessageLockResult = {
     id: string;
     lock: {
-        mode: 'compliance' | 'governance';
+        mode: 'compliance' | 'governance' | (string & {});
         retainUntil: string | null;
     } | null;
     legalHold: {
@@ -1980,30 +1974,30 @@ export type MailboxLockResult = {
 
 export type LockEvent = {
     id: string;
-    kind: 'lock' | 'legal_hold' | 'mailbox_legal_hold' | 'deletion' | 'locks_end';
+    kind: 'lock' | 'legal_hold' | 'mailbox_legal_hold' | 'deletion' | 'locks_end' | (string & {});
     mailboxId: string | null;
     messageId: string | null;
     old: {
         lock: {
-            mode: 'compliance' | 'governance';
+            mode: 'compliance' | 'governance' | (string & {});
             retainUntil: string | null;
         } | null;
         legalHold: boolean;
     };
     new: {
         lock: {
-            mode: 'compliance' | 'governance';
+            mode: 'compliance' | 'governance' | (string & {});
             retainUntil: string | null;
         } | null;
         legalHold: boolean;
     };
     actor: {
-        type: 'api_key' | 'user' | 'system';
+        type: 'api_key' | 'user' | 'system' | (string & {});
         id: string | null;
         externalId: string | null;
     };
-    reason?: 'mailbox_revoked' | 'application_terminated' | null;
-    locksEndAt?: string | null;
+    reason: 'mailbox_revoked' | 'application_terminated' | (string & {}) | null;
+    locksEndAt: string | null;
     createdAt: string;
 };
 
@@ -2013,7 +2007,7 @@ export type MessageState = {
         [key: string]: boolean;
     };
     labels: {
-        system: Array<'inbox' | 'archive' | 'drafts' | 'sent' | 'trash' | 'junk' | 'all' | 'flagged' | 'important'>;
+        system: Array<'inbox' | 'archive' | 'drafts' | 'sent' | 'trash' | 'junk' | 'all' | 'flagged' | 'important' | (string & {})>;
         custom: Array<string>;
     };
     /**
@@ -2163,7 +2157,7 @@ export type SimilarThread = {
      */
     mailboxId: string;
     providerThreadId: string | null;
-    source: 'gmail' | 'm365' | 'imap';
+    source: 'gmail' | 'm365' | 'imap' | (string & {});
     subject: string | null;
     participants: Array<{
         name: string | null;
@@ -2186,7 +2180,7 @@ export type SimilarThread = {
      */
     preview: string | null;
     labels: {
-        system: Array<'inbox' | 'archive' | 'drafts' | 'sent' | 'trash' | 'junk' | 'all' | 'flagged' | 'important'>;
+        system: Array<'inbox' | 'archive' | 'drafts' | 'sent' | 'trash' | 'junk' | 'all' | 'flagged' | 'important' | (string & {})>;
         custom: Array<string>;
     };
     keywords: {
@@ -2271,7 +2265,7 @@ export type AddressFilterNode = {
     conditions: Array<AddressFilterNode>;
 } | {
     /**
-     * Only addresses with a word of the name or the address that starts with this text, ignoring case: `doris` finds "Paschke, Doris", `pasch` finds `d.paschke@example.com`. Characters other than letters and digits separate words, also in the text given, and each word given has to start a word of the address, in any order: `pasch doris` finds "Doris Paschke". A text without a word of at least 3 letters or digits is refused with `invalid_request`.
+     * Only addresses with a word of the name or the address that starts with this text, ignoring case: `jane` finds "Miller, Jane", `mill` finds `j.miller@example.com`. Characters other than letters and digits separate words, also in the text given, and each word given has to start a word of the address, in any order: `mill jane` finds "Jane Miller". A text without a word of at least 3 letters or digits is refused with `invalid_request`.
      */
     q?: string;
     /**
@@ -2328,7 +2322,7 @@ export type Mailbox = {
     /**
      * `retained`: revoked, but mail of it stays because of a lock or legal hold. Only that mail is readable, with an API key of the application, in a Whitelabel application with an access token minted after the revocation. It is deleted when its lock ends, and the mailbox with the last of it.
      */
-    status: 'pending' | 'active' | 'revoked' | 'retained';
+    status: 'active' | 'revoked' | 'retained' | (string & {});
     externalTenantId: string | null;
     externalUserId: string | null;
     paused: boolean;
@@ -2345,7 +2339,7 @@ export type Mailbox = {
     /**
      * Access the mailbox’s profile requests that it cannot use yet: `read_mail` (read and receive mail), `change_mail` (flags, labels, moves), `send_mail`. The end user left it out at consent, or the profile asked for it after the mailbox was made. Connect the mailbox again through `POST /v1/mailboxes` to ask for it, with `renewConsent` when the end user declined it. Empty when the mailbox can use all of it, and for a revoked or retained mailbox.
      */
-    missingAccess: Array<'read_mail' | 'change_mail' | 'send_mail'>;
+    missingAccess: Array<'read_mail' | 'change_mail' | 'send_mail' | (string & {})>;
     /**
      * A legal hold keeps all stored mail of the mailbox from deletion.
      */
@@ -2359,7 +2353,7 @@ export type Mailbox = {
      */
     consentRetention?: {
         amount: number;
-        unit: 'days' | 'months' | 'years';
+        unit: 'days' | 'months' | 'years' | (string & {});
     } | null;
     /**
      * Whether the end user’s consent covers what the mailbox’s profile asks for now:
@@ -2370,12 +2364,12 @@ export type Mailbox = {
      *
      * `null` for a revoked or retained mailbox. Only with an application-wide credential.
      */
-    consentStatus?: 'current' | 'required' | 'declined' | null;
+    consentStatus?: 'current' | 'required' | 'declined' | (string & {}) | null;
     createdAt: string;
     connection: {
-        provider: 'gmail' | 'm365' | 'imap';
+        provider: 'gmail' | 'm365' | 'imap' | (string & {});
         address: string;
-        syncStatus: 'initiated' | 'active' | 'error' | 'deleted';
+        syncStatus: 'initiated' | 'active' | 'error' | 'deleted' | (string & {});
         /**
          * The connection’s health. `state` says how the mailbox is read:
          *
@@ -2396,8 +2390,8 @@ export type Mailbox = {
          * `since` is when the state began, where known. The field is `null` for a revoked or retained mailbox and for a deleted connection, which are no longer read.
          */
         health: {
-            state: 'ok' | 'degraded' | 'down' | 'error';
-            reason: 'reauth_required' | 'admin_consent_required' | 'mailbox_unavailable' | 'subscription_expiring' | 'subscription_expired' | 'sync_delayed' | 'push_unavailable' | null;
+            state: 'ok' | 'degraded' | 'down' | 'error' | (string & {});
+            reason: 'reauth_required' | 'admin_consent_required' | 'mailbox_unavailable' | 'subscription_expiring' | 'subscription_expired' | 'sync_delayed' | 'push_unavailable' | (string & {}) | null;
             since: string | null;
         } | null;
         lastSyncedAt: string | null;
@@ -2429,7 +2423,7 @@ export type ConnectionCapabilities = {
             /**
              * What `labels` changes: `label` (Gmail), `category` (M365), `keyword` (IMAP). More values may be added: treat one you do not know as if the field were `null`.
              */
-            kind: 'label' | 'category' | 'keyword';
+            kind: 'label' | 'category' | 'keyword' | (string & {});
             /**
              * `labels.add` takes a tag the mailbox does not have yet, and the provider creates it. Otherwise only existing ones. IMAP: when INBOX allows new keywords (`\*` in `PERMANENTFLAGS`); a single folder may still refuse them.
              */
@@ -2443,26 +2437,6 @@ export type ConnectionCapabilities = {
          * A send can go out under another display name: `fromName` on a send or draft, and a default sender name. M365 `false`: it sends under the mailbox’s own name, refuses `fromName` (`from_name_unsupported`) and skips a default sender name of the tenant or Application.
          */
         fromName: boolean;
-    };
-    identity: {
-        /**
-         * What a message id rests on. Every strategy keeps the id across a move. `provider` (Gmail, M365) and `emailid` (IMAP `OBJECTID`): assigned by the server. `message-id` (IMAP): the `Message-ID` header. `header-hash` (IMAP): a hash of key headers. Both header strategies make mails with identical key headers one message. More values may be added: treat one you do not know as if the field were `null`.
-         */
-        strategy: 'provider' | 'emailid' | 'message-id' | 'header-hash';
-    };
-    changes: {
-        /**
-         * How the provider tells InboxCNX of new mail: `pubsub` (Gmail), `graph` (M365), `idle-inbox` (IMAP, INBOX only). `null`: only the periodic reconcile finds it. More values may be added: treat one you do not know as if the field were `null`.
-         */
-        push: 'pubsub' | 'graph' | 'idle-inbox' | null;
-        /**
-         * How the periodic reconcile finds changes: `qresync` and `condstore` (IMAP extensions that name what changed), `delta` (M365: the provider names what changed per folder), `status` (IMAP folder counters), `full` (reads every mail of every folder). `null`: no reconcile, push and its history carry every change (Gmail). More values may be added: treat one you do not know as if the field were `null`.
-         */
-        reconcile: 'qresync' | 'condstore' | 'delta' | 'status' | 'full' | null;
-        /**
-         * How often the reconcile runs. M365 runs it more often while push is unavailable.
-         */
-        reconcileIntervalSeconds: number | null;
     };
 };
 
@@ -2498,7 +2472,7 @@ export type ListSealRootsData = {
         /**
          * Return roots with an index above this one. Default: from index 0.
          */
-        after?: number | null;
+        after?: number;
         limit?: number;
     };
     url: '/seal/roots';
@@ -2510,7 +2484,7 @@ export type ListSealRootsErrors = {
      */
     429: {
         error: {
-            code: 'rate_limited';
+            code: 'rate_limited' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -2546,8 +2520,8 @@ export type ListSealRootsResponse = ListSealRootsResponses[keyof ListSealRootsRe
 
 export type GetSealRootData = {
     body?: never;
-    path?: {
-        index?: number | null;
+    path: {
+        index: number;
     };
     query?: never;
     url: '/seal/roots/{index}';
@@ -2559,7 +2533,7 @@ export type GetSealRootErrors = {
      */
     404: {
         error: {
-            code: 'seal_root_not_found';
+            code: 'seal_root_not_found' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -2572,7 +2546,7 @@ export type GetSealRootErrors = {
      */
     429: {
         error: {
-            code: 'rate_limited';
+            code: 'rate_limited' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -2616,7 +2590,7 @@ export type GetMeErrors = {
      */
     401: {
         error: {
-            code: 'missing_authorization' | 'invalid_api_key' | 'revoked' | 'expired';
+            code: 'missing_authorization' | 'invalid_api_key' | 'revoked' | 'expired' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -2638,7 +2612,7 @@ export type GetMeResponses = {
 export type GetMeResponse = GetMeResponses[keyof GetMeResponses];
 
 export type DetectProviderData = {
-    body?: {
+    body: {
         email: string;
     };
     path?: never;
@@ -2652,7 +2626,7 @@ export type DetectProviderErrors = {
      */
     400: {
         error: {
-            code: 'invalid_request';
+            code: 'invalid_request' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -2665,7 +2639,7 @@ export type DetectProviderErrors = {
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated';
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -2678,7 +2652,7 @@ export type DetectProviderErrors = {
      */
     415: {
         error: {
-            code: 'unsupported_media_type';
+            code: 'unsupported_media_type' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -2691,7 +2665,7 @@ export type DetectProviderErrors = {
      */
     422: {
         error: {
-            code: 'mail_domain_not_found';
+            code: 'mail_domain_not_found' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -2708,20 +2682,32 @@ export type DetectProviderResponses = {
      * The detected provider, or null; for `imap` the settings suggestions
      */
     200: {
-        provider: 'gmail' | 'm365' | 'imap' | null;
+        provider: 'gmail' | 'm365' | 'imap' | (string & {}) | null;
         /**
          * IMAP only: the recognised mail provider, such as `gmx` or `mailbox_org`.
          */
-        type?: string;
+        type: string | null;
         /**
          * IMAP only: where the suggestions come from. `autoconfig`: the domain’s own autoconfig file. `ispdb`: Thunderbird’s provider database. `learned`: additions reviewed by InboxCNX. `srv`: the domain’s DNS service records. `none`: nothing found.
          */
-        source?: 'autoconfig' | 'ispdb' | 'learned' | 'srv' | 'none';
-        imapHostSuggestions?: Array<string>;
-        imapPortSuggestions?: Array<number>;
-        smtpHostSuggestions?: Array<string>;
-        smtpPortSuggestions?: Array<number>;
-        hints?: ImapProviderHints;
+        source: 'autoconfig' | 'ispdb' | 'learned' | 'srv' | 'none' | (string & {}) | null;
+        /**
+         * IMAP only: hosts to try for reading mail.
+         */
+        imapHostSuggestions: Array<string> | null;
+        /**
+         * IMAP only: ports to try for reading mail.
+         */
+        imapPortSuggestions: Array<number> | null;
+        /**
+         * IMAP only: hosts to try for sending mail.
+         */
+        smtpHostSuggestions: Array<string> | null;
+        /**
+         * IMAP only: ports to try for sending mail.
+         */
+        smtpPortSuggestions: Array<number> | null;
+        hints: ImapProviderHints;
     };
 };
 
@@ -2740,7 +2726,7 @@ export type ListWebhookEndpointsErrors = {
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated';
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -2776,7 +2762,7 @@ export type ListWebhookEndpointsResponses = {
 export type ListWebhookEndpointsResponse = ListWebhookEndpointsResponses[keyof ListWebhookEndpointsResponses];
 
 export type CreateWebhookEndpointData = {
-    body?: {
+    body: {
         url: string;
         events: Array<'message.received' | 'message.updated' | 'message.deleted' | 'message.purged' | 'message.enrich' | 'draft.created' | 'draft.updated' | 'draft.sent' | 'draft.deleted' | 'mailbox.created' | 'mailbox.error' | 'mailbox.restored' | 'mailbox.cap_reached' | 'mailbox.backfill_completed' | 'mailbox.revocation_scheduled' | 'mailbox.revoked' | 'usage.period.closed' | 'seal.root.created'>;
         description?: string | null;
@@ -2800,7 +2786,7 @@ export type CreateWebhookEndpointErrors = {
      */
     400: {
         error: {
-            code: 'event_type_not_bindable' | 'invalid_request' | 'invalid_webhook_target' | 'one_binding_only';
+            code: 'event_type_not_bindable' | 'invalid_request' | 'invalid_webhook_target' | 'one_binding_only' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -2813,7 +2799,7 @@ export type CreateWebhookEndpointErrors = {
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated';
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -2826,7 +2812,7 @@ export type CreateWebhookEndpointErrors = {
      */
     404: {
         error: {
-            code: 'application_not_found' | 'mailbox_group_not_found' | 'mailbox_not_found';
+            code: 'application_not_found' | 'mailbox_group_not_found' | 'mailbox_not_found' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -2839,7 +2825,7 @@ export type CreateWebhookEndpointErrors = {
      */
     409: {
         error: {
-            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'enrich_endpoint_exists' | 'mailbox_not_active' | 'tenant_key_pending' | 'webhook_endpoint_limit_reached';
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'enrich_endpoint_exists' | 'mailbox_not_active' | 'tenant_key_pending' | 'webhook_endpoint_limit_reached' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -2852,7 +2838,7 @@ export type CreateWebhookEndpointErrors = {
      */
     415: {
         error: {
-            code: 'unsupported_media_type';
+            code: 'unsupported_media_type' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -2897,7 +2883,7 @@ export type ListWebhookEventTypesErrors = {
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated';
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -2938,7 +2924,7 @@ export type DeleteWebhookEndpointErrors = {
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated';
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -2951,7 +2937,7 @@ export type DeleteWebhookEndpointErrors = {
      */
     404: {
         error: {
-            code: 'webhook_endpoint_not_found';
+            code: 'webhook_endpoint_not_found' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -2987,7 +2973,7 @@ export type GetWebhookEndpointErrors = {
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated';
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -3000,7 +2986,7 @@ export type GetWebhookEndpointErrors = {
      */
     404: {
         error: {
-            code: 'webhook_endpoint_not_found';
+            code: 'webhook_endpoint_not_found' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -3033,7 +3019,7 @@ export type GetWebhookEndpointResponses = {
 export type GetWebhookEndpointResponse = GetWebhookEndpointResponses[keyof GetWebhookEndpointResponses];
 
 export type UpdateWebhookEndpointData = {
-    body?: {
+    body: {
         url?: string;
         events?: Array<'message.received' | 'message.updated' | 'message.deleted' | 'message.purged' | 'message.enrich' | 'draft.created' | 'draft.updated' | 'draft.sent' | 'draft.deleted' | 'mailbox.created' | 'mailbox.error' | 'mailbox.restored' | 'mailbox.cap_reached' | 'mailbox.backfill_completed' | 'mailbox.revocation_scheduled' | 'mailbox.revoked' | 'usage.period.closed' | 'seal.root.created'>;
         description?: string | null;
@@ -3051,7 +3037,7 @@ export type UpdateWebhookEndpointErrors = {
      */
     400: {
         error: {
-            code: 'event_type_not_bindable' | 'invalid_request' | 'invalid_webhook_target';
+            code: 'event_type_not_bindable' | 'invalid_request' | 'invalid_webhook_target' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -3064,7 +3050,7 @@ export type UpdateWebhookEndpointErrors = {
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated';
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -3077,7 +3063,7 @@ export type UpdateWebhookEndpointErrors = {
      */
     404: {
         error: {
-            code: 'webhook_endpoint_not_found';
+            code: 'webhook_endpoint_not_found' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -3090,7 +3076,7 @@ export type UpdateWebhookEndpointErrors = {
      */
     409: {
         error: {
-            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'enrich_endpoint_exists';
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'enrich_endpoint_exists' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -3103,7 +3089,7 @@ export type UpdateWebhookEndpointErrors = {
      */
     415: {
         error: {
-            code: 'unsupported_media_type';
+            code: 'unsupported_media_type' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -3136,7 +3122,12 @@ export type UpdateWebhookEndpointResponses = {
 export type UpdateWebhookEndpointResponse = UpdateWebhookEndpointResponses[keyof UpdateWebhookEndpointResponses];
 
 export type RotateWebhookSecretData = {
-    body?: never;
+    body?: {
+        /**
+         * How long the replaced secret keeps signing beside the new one. `0` replaces it at once.
+         */
+        gracePeriodHours?: number;
+    };
     path: {
         id: string;
     };
@@ -3146,11 +3137,11 @@ export type RotateWebhookSecretData = {
 
 export type RotateWebhookSecretErrors = {
     /**
-     * `gracePeriodHours` out of range
+     * Invalid body, or `gracePeriodHours` out of range
      */
     400: {
         error: {
-            code: 'invalid_request';
+            code: 'invalid_request' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -3163,7 +3154,7 @@ export type RotateWebhookSecretErrors = {
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated';
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -3176,7 +3167,7 @@ export type RotateWebhookSecretErrors = {
      */
     404: {
         error: {
-            code: 'webhook_endpoint_not_found';
+            code: 'webhook_endpoint_not_found' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -3189,7 +3180,20 @@ export type RotateWebhookSecretErrors = {
      */
     409: {
         error: {
-            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'tenant_key_pending';
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'tenant_key_pending' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `unsupported_media_type`: the `Content-Type` of the body is missing or not JSON
+     */
+    415: {
+        error: {
+            code: 'unsupported_media_type' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -3252,7 +3256,7 @@ export type ListDeliveriesErrors = {
      */
     400: {
         error: {
-            code: 'invalid_cursor' | 'invalid_request';
+            code: 'invalid_cursor' | 'invalid_request' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -3265,7 +3269,7 @@ export type ListDeliveriesErrors = {
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated';
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -3287,7 +3291,7 @@ export type ListDeliveriesResponses = {
             endpointId: string;
             eventId: string;
             eventType: string;
-            status: 'pending' | 'failed' | 'success' | 'dlq' | 'cancelled';
+            status: 'pending' | 'failed' | 'success' | 'dlq' | 'cancelled' | (string & {});
             /**
              * The URL of the endpoint at the last attempt. Before the first attempt, the URL of the endpoint when the delivery was created.
              */
@@ -3338,7 +3342,7 @@ export type GetDeliveryStatsErrors = {
      */
     400: {
         error: {
-            code: 'invalid_range' | 'invalid_request';
+            code: 'invalid_range' | 'invalid_request' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -3351,7 +3355,7 @@ export type GetDeliveryStatsErrors = {
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated';
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -3370,7 +3374,7 @@ export type GetDeliveryStatsResponses = {
     200: {
         after: string;
         before: string;
-        bucket: 'hour' | 'day';
+        bucket: 'hour' | 'day' | (string & {});
         totals: {
             total: number;
             pending: number;
@@ -3441,7 +3445,7 @@ export type ReplayDeliveryErrors = {
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated';
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -3454,7 +3458,7 @@ export type ReplayDeliveryErrors = {
      */
     404: {
         error: {
-            code: 'delivery_not_found';
+            code: 'delivery_not_found' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -3467,7 +3471,7 @@ export type ReplayDeliveryErrors = {
      */
     409: {
         error: {
-            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'delivery_not_replayable' | 'webhook_endpoint_inactive';
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'delivery_not_replayable' | 'webhook_endpoint_inactive' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -3480,7 +3484,7 @@ export type ReplayDeliveryErrors = {
      */
     410: {
         error: {
-            code: 'delivery_expired';
+            code: 'delivery_expired' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -3498,14 +3502,14 @@ export type ReplayDeliveryResponses = {
      */
     200: {
         id: string;
-        status: 'pending' | 'failed' | 'success' | 'dlq' | 'cancelled';
+        status: 'pending' | 'failed' | 'success' | 'dlq' | 'cancelled' | (string & {});
     };
 };
 
 export type ReplayDeliveryResponse = ReplayDeliveryResponses[keyof ReplayDeliveryResponses];
 
 export type UpdateApplicationData = {
-    body?: {
+    body: {
         subscribedRoles?: Array<'inbox' | 'sent' | 'archive' | 'drafts' | 'junk' | 'trash'>;
         paused?: boolean;
         /**
@@ -3524,7 +3528,7 @@ export type UpdateApplicationErrors = {
      */
     400: {
         error: {
-            code: 'invalid_request';
+            code: 'invalid_request' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -3537,7 +3541,7 @@ export type UpdateApplicationErrors = {
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated';
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -3550,7 +3554,7 @@ export type UpdateApplicationErrors = {
      */
     404: {
         error: {
-            code: 'application_not_found';
+            code: 'application_not_found' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -3563,7 +3567,7 @@ export type UpdateApplicationErrors = {
      */
     409: {
         error: {
-            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'application_already_terminated';
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'application_already_terminated' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -3576,7 +3580,7 @@ export type UpdateApplicationErrors = {
      */
     415: {
         error: {
-            code: 'unsupported_media_type';
+            code: 'unsupported_media_type' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -3595,10 +3599,10 @@ export type UpdateApplicationResponses = {
     200: {
         id: string;
         name: string;
-        mode: 'direct' | 'whitelabel';
+        mode: 'direct' | 'whitelabel' | (string & {});
         defaultRetention: {
             amount: number;
-            unit: 'days' | 'months' | 'years';
+            unit: 'days' | 'months' | 'years' | (string & {});
         } | null;
         subscribedRoles: Array<string>;
         returnUrls: Array<string>;
@@ -3629,7 +3633,7 @@ export type ListProfilesErrors = {
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated';
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -3650,43 +3654,43 @@ export type ListProfilesResponses = {
             key: string;
             retention: {
                 amount: number;
-                unit: 'days' | 'months' | 'years';
+                unit: 'days' | 'months' | 'years' | (string & {});
             } | null;
             deletedRetention: {
                 amount: number;
-                unit: 'days' | 'months' | 'years';
+                unit: 'days' | 'months' | 'years' | (string & {});
             } | null;
             lock: {
                 period: {
                     amount: number;
-                    unit: 'days' | 'months' | 'years';
+                    unit: 'days' | 'months' | 'years' | (string & {});
                 } | null;
-                mode: 'compliance' | 'governance';
+                mode: 'compliance' | 'governance' | (string & {});
             } | null;
             maxMessagesPerMonth: number | null;
             maxStoredBytesPerMonth: number | null;
             maxSentRecipientsPerMonth: number | null;
             enrichSteps: {
                 newsletter?: {
-                    [key: string]: never;
+                    [key: string]: unknown;
                 };
                 autoreply?: {
-                    [key: string]: never;
+                    [key: string]: unknown;
                 };
                 bounce?: {
-                    [key: string]: never;
+                    [key: string]: unknown;
                 };
                 calendar?: {
-                    [key: string]: never;
+                    [key: string]: unknown;
                 };
                 einvoice?: {
-                    [key: string]: never;
+                    [key: string]: unknown;
                 };
                 structure?: {
-                    [key: string]: never;
+                    [key: string]: unknown;
                 };
             };
-            access: Array<'read_mail' | 'change_mail' | 'send_mail'>;
+            access: Array<'read_mail' | 'change_mail' | 'send_mail' | (string & {})>;
             isDefault: boolean;
             archivedAt: string | null;
             mailboxCount: number;
@@ -3701,7 +3705,7 @@ export type ListProfilesResponses = {
 export type ListProfilesResponse = ListProfilesResponses[keyof ListProfilesResponses];
 
 export type CreateProfileData = {
-    body?: {
+    body: {
         key: string;
         retention?: {
             amount: number;
@@ -3755,7 +3759,7 @@ export type CreateProfileErrors = {
      */
     400: {
         error: {
-            code: 'invalid_request';
+            code: 'invalid_request' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -3768,7 +3772,7 @@ export type CreateProfileErrors = {
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated';
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -3781,7 +3785,7 @@ export type CreateProfileErrors = {
      */
     409: {
         error: {
-            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'profile_key_taken';
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'profile_key_taken' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -3794,7 +3798,7 @@ export type CreateProfileErrors = {
      */
     415: {
         error: {
-            code: 'unsupported_media_type';
+            code: 'unsupported_media_type' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -3807,7 +3811,7 @@ export type CreateProfileErrors = {
      */
     422: {
         error: {
-            code: 'lock_exceeds_retention';
+            code: 'lock_exceeds_retention' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -3827,43 +3831,43 @@ export type CreateProfileResponses = {
         key: string;
         retention: {
             amount: number;
-            unit: 'days' | 'months' | 'years';
+            unit: 'days' | 'months' | 'years' | (string & {});
         } | null;
         deletedRetention: {
             amount: number;
-            unit: 'days' | 'months' | 'years';
+            unit: 'days' | 'months' | 'years' | (string & {});
         } | null;
         lock: {
             period: {
                 amount: number;
-                unit: 'days' | 'months' | 'years';
+                unit: 'days' | 'months' | 'years' | (string & {});
             } | null;
-            mode: 'compliance' | 'governance';
+            mode: 'compliance' | 'governance' | (string & {});
         } | null;
         maxMessagesPerMonth: number | null;
         maxStoredBytesPerMonth: number | null;
         maxSentRecipientsPerMonth: number | null;
         enrichSteps: {
             newsletter?: {
-                [key: string]: never;
+                [key: string]: unknown;
             };
             autoreply?: {
-                [key: string]: never;
+                [key: string]: unknown;
             };
             bounce?: {
-                [key: string]: never;
+                [key: string]: unknown;
             };
             calendar?: {
-                [key: string]: never;
+                [key: string]: unknown;
             };
             einvoice?: {
-                [key: string]: never;
+                [key: string]: unknown;
             };
             structure?: {
-                [key: string]: never;
+                [key: string]: unknown;
             };
         };
-        access: Array<'read_mail' | 'change_mail' | 'send_mail'>;
+        access: Array<'read_mail' | 'change_mail' | 'send_mail' | (string & {})>;
         isDefault: boolean;
         archivedAt: string | null;
         mailboxCount: number;
@@ -3891,7 +3895,7 @@ export type DeleteProfileErrors = {
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated';
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -3904,7 +3908,7 @@ export type DeleteProfileErrors = {
      */
     404: {
         error: {
-            code: 'profile_not_found';
+            code: 'profile_not_found' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -3917,7 +3921,7 @@ export type DeleteProfileErrors = {
      */
     409: {
         error: {
-            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'default_profile' | 'profile_in_use';
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'default_profile' | 'profile_in_use' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -3953,7 +3957,7 @@ export type GetProfileErrors = {
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated';
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -3966,7 +3970,7 @@ export type GetProfileErrors = {
      */
     404: {
         error: {
-            code: 'profile_not_found';
+            code: 'profile_not_found' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -3986,43 +3990,43 @@ export type GetProfileResponses = {
         key: string;
         retention: {
             amount: number;
-            unit: 'days' | 'months' | 'years';
+            unit: 'days' | 'months' | 'years' | (string & {});
         } | null;
         deletedRetention: {
             amount: number;
-            unit: 'days' | 'months' | 'years';
+            unit: 'days' | 'months' | 'years' | (string & {});
         } | null;
         lock: {
             period: {
                 amount: number;
-                unit: 'days' | 'months' | 'years';
+                unit: 'days' | 'months' | 'years' | (string & {});
             } | null;
-            mode: 'compliance' | 'governance';
+            mode: 'compliance' | 'governance' | (string & {});
         } | null;
         maxMessagesPerMonth: number | null;
         maxStoredBytesPerMonth: number | null;
         maxSentRecipientsPerMonth: number | null;
         enrichSteps: {
             newsletter?: {
-                [key: string]: never;
+                [key: string]: unknown;
             };
             autoreply?: {
-                [key: string]: never;
+                [key: string]: unknown;
             };
             bounce?: {
-                [key: string]: never;
+                [key: string]: unknown;
             };
             calendar?: {
-                [key: string]: never;
+                [key: string]: unknown;
             };
             einvoice?: {
-                [key: string]: never;
+                [key: string]: unknown;
             };
             structure?: {
-                [key: string]: never;
+                [key: string]: unknown;
             };
         };
-        access: Array<'read_mail' | 'change_mail' | 'send_mail'>;
+        access: Array<'read_mail' | 'change_mail' | 'send_mail' | (string & {})>;
         isDefault: boolean;
         archivedAt: string | null;
         mailboxCount: number;
@@ -4036,7 +4040,7 @@ export type GetProfileResponses = {
 export type GetProfileResponse = GetProfileResponses[keyof GetProfileResponses];
 
 export type UpdateProfileData = {
-    body?: {
+    body: {
         retention?: {
             amount: number;
             unit: 'days' | 'months' | 'years';
@@ -4092,7 +4096,7 @@ export type UpdateProfileErrors = {
      */
     400: {
         error: {
-            code: 'invalid_request';
+            code: 'invalid_request' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -4105,7 +4109,7 @@ export type UpdateProfileErrors = {
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated';
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -4118,7 +4122,7 @@ export type UpdateProfileErrors = {
      */
     404: {
         error: {
-            code: 'profile_not_found';
+            code: 'profile_not_found' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -4131,7 +4135,7 @@ export type UpdateProfileErrors = {
      */
     409: {
         error: {
-            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'default_profile' | 'mailbox_legal_hold' | 'profile_archived' | 'profile_lock_compliance';
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'default_profile' | 'mailbox_legal_hold' | 'profile_archived' | 'profile_lock_compliance' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -4144,7 +4148,7 @@ export type UpdateProfileErrors = {
      */
     415: {
         error: {
-            code: 'unsupported_media_type';
+            code: 'unsupported_media_type' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -4157,7 +4161,7 @@ export type UpdateProfileErrors = {
      */
     422: {
         error: {
-            code: 'lock_exceeds_retention';
+            code: 'lock_exceeds_retention' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -4177,43 +4181,43 @@ export type UpdateProfileResponses = {
         key: string;
         retention: {
             amount: number;
-            unit: 'days' | 'months' | 'years';
+            unit: 'days' | 'months' | 'years' | (string & {});
         } | null;
         deletedRetention: {
             amount: number;
-            unit: 'days' | 'months' | 'years';
+            unit: 'days' | 'months' | 'years' | (string & {});
         } | null;
         lock: {
             period: {
                 amount: number;
-                unit: 'days' | 'months' | 'years';
+                unit: 'days' | 'months' | 'years' | (string & {});
             } | null;
-            mode: 'compliance' | 'governance';
+            mode: 'compliance' | 'governance' | (string & {});
         } | null;
         maxMessagesPerMonth: number | null;
         maxStoredBytesPerMonth: number | null;
         maxSentRecipientsPerMonth: number | null;
         enrichSteps: {
             newsletter?: {
-                [key: string]: never;
+                [key: string]: unknown;
             };
             autoreply?: {
-                [key: string]: never;
+                [key: string]: unknown;
             };
             bounce?: {
-                [key: string]: never;
+                [key: string]: unknown;
             };
             calendar?: {
-                [key: string]: never;
+                [key: string]: unknown;
             };
             einvoice?: {
-                [key: string]: never;
+                [key: string]: unknown;
             };
             structure?: {
-                [key: string]: never;
+                [key: string]: unknown;
             };
         };
-        access: Array<'read_mail' | 'change_mail' | 'send_mail'>;
+        access: Array<'read_mail' | 'change_mail' | 'send_mail' | (string & {})>;
         isDefault: boolean;
         archivedAt: string | null;
         mailboxCount: number;
@@ -4248,7 +4252,7 @@ export type ListMailboxGroupsErrors = {
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'mailbox_scoped_credential';
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'mailbox_scoped_credential' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -4272,7 +4276,7 @@ export type ListMailboxGroupsResponses = {
 export type ListMailboxGroupsResponse = ListMailboxGroupsResponses[keyof ListMailboxGroupsResponses];
 
 export type CreateMailboxGroupData = {
-    body?: {
+    body: {
         name: string;
         /**
          * The tenant the group belongs to. Required in a Whitelabel application, refused in a Direct one, and fixed for the life of the group. Only mailboxes of this tenant become members.
@@ -4291,7 +4295,7 @@ export type CreateMailboxGroupErrors = {
      */
     400: {
         error: {
-            code: 'external_tenant_id_not_allowed' | 'external_tenant_id_required' | 'invalid_request';
+            code: 'external_tenant_id_not_allowed' | 'external_tenant_id_required' | 'invalid_request' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -4304,7 +4308,7 @@ export type CreateMailboxGroupErrors = {
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated';
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -4317,7 +4321,7 @@ export type CreateMailboxGroupErrors = {
      */
     404: {
         error: {
-            code: 'mailbox_not_found';
+            code: 'mailbox_not_found' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -4330,7 +4334,7 @@ export type CreateMailboxGroupErrors = {
      */
     409: {
         error: {
-            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'mailbox_not_active' | 'mailbox_tenant_mismatch';
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'mailbox_not_active' | 'mailbox_tenant_mismatch' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -4343,7 +4347,7 @@ export type CreateMailboxGroupErrors = {
      */
     415: {
         error: {
-            code: 'unsupported_media_type';
+            code: 'unsupported_media_type' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -4379,7 +4383,7 @@ export type DeleteMailboxGroupErrors = {
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated';
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -4392,7 +4396,7 @@ export type DeleteMailboxGroupErrors = {
      */
     404: {
         error: {
-            code: 'mailbox_group_not_found';
+            code: 'mailbox_group_not_found' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -4405,7 +4409,7 @@ export type DeleteMailboxGroupErrors = {
      */
     409: {
         error: {
-            code: 'mailbox_revoked' | 'mailbox_group_deleted';
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -4441,7 +4445,7 @@ export type GetMailboxGroupErrors = {
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'mailbox_scoped_credential';
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'mailbox_scoped_credential' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -4454,7 +4458,7 @@ export type GetMailboxGroupErrors = {
      */
     404: {
         error: {
-            code: 'mailbox_group_not_found';
+            code: 'mailbox_group_not_found' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -4476,7 +4480,7 @@ export type GetMailboxGroupResponses = {
 export type GetMailboxGroupResponse = GetMailboxGroupResponses[keyof GetMailboxGroupResponses];
 
 export type UpdateMailboxGroupData = {
-    body?: {
+    body: {
         name?: string;
         mailboxIds?: Array<string>;
     };
@@ -4493,7 +4497,7 @@ export type UpdateMailboxGroupErrors = {
      */
     400: {
         error: {
-            code: 'invalid_request';
+            code: 'invalid_request' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -4506,7 +4510,7 @@ export type UpdateMailboxGroupErrors = {
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated';
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -4519,7 +4523,7 @@ export type UpdateMailboxGroupErrors = {
      */
     404: {
         error: {
-            code: 'mailbox_group_not_found' | 'mailbox_not_found';
+            code: 'mailbox_group_not_found' | 'mailbox_not_found' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -4532,7 +4536,7 @@ export type UpdateMailboxGroupErrors = {
      */
     409: {
         error: {
-            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'mailbox_not_active' | 'mailbox_tenant_mismatch';
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'mailbox_not_active' | 'mailbox_tenant_mismatch' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -4545,7 +4549,7 @@ export type UpdateMailboxGroupErrors = {
      */
     415: {
         error: {
-            code: 'unsupported_media_type';
+            code: 'unsupported_media_type' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -4601,11 +4605,11 @@ export type ListMessagesData = {
         /**
          * Only messages whose total size in bytes is at least this value.
          */
-        minSize?: number | null;
+        minSize?: number;
         /**
          * Only messages whose total size in bytes is at most this value.
          */
-        maxSize?: number | null;
+        maxSize?: number;
         /**
          * Only messages that do (`true`) or do not (`false`) carry at least one attachment.
          */
@@ -4663,17 +4667,11 @@ export type ListMessagesData = {
          */
         archived?: boolean | 'true' | 'false';
         /**
-         * Only messages whose source-specific `payload` object contains this shape. Every field given here must be present in `payload`, matching at any nesting depth; extra fields elsewhere in `payload` do not disqualify a match. This checks containment only: ranges (greater/less than, between) and substring matches against nested values are not supported.
-         */
-        payloadContains?: {
-            [key: string]: unknown;
-        };
-        /**
-         * Only messages whose `enrichment` object contains this shape, e.g. `{"application": {"crmId": "42"}}` for what your enrichment endpoint returned. Same containment semantics as `payloadContains`. In a query string, pass it JSON-encoded.
+         * Only messages whose `enrichment` object contains this shape, e.g. `{"application": {"crmId": "42"}}` for what your enrichment endpoint returned. Every field given here must be present, at the same place; further fields do not matter. This checks containment only: no ranges and no search inside a value. In a query string, pass it JSON-encoded.
          */
         enrichmentContains?: {
             [key: string]: unknown;
-        } | string;
+        };
         /**
          * Only messages where a value inside `enrichment` passes a comparison: `{"path": "builtin.einvoice.invoices[*].invoice.totals.gross", "op": "gte", "value": 1000}`. `path` starts at `builtin` or `application`, segments are letters, digits and `_`, and `[*]` after a segment means any entry of that list. `op` is one of `eq`, `ne`, `gt`, `gte`, `lt`, `lte`, `startsWith`, `exists` (no `value`). A number compares numerically, also against decimal strings such as invoice amounts; a string compares as text, which orders ISO dates. A value of another type does not match. In a query string, pass it JSON-encoded.
          */
@@ -4681,7 +4679,7 @@ export type ListMessagesData = {
             path: string;
             op: 'eq' | 'ne' | 'gt' | 'gte' | 'lt' | 'lte' | 'startsWith' | 'exists';
             value?: string | number | boolean | null;
-        } | string;
+        };
         /**
          * Where the answer comes from. `local` (default): the mail InboxCNX stores. `provider`: the mailbox at the provider, also mail past the retention or older than the backfill. Without `label` it searches all folders but sent, drafts, junk and trash; `label=all` searches every folder. The provider sets the order, usually newest first, and its own text search semantics; there is no `total`. The filter takes `label` (at most once, and not below `OR` or `NOT`; required for an IMAP mailbox), `after`, `before`, `from` and `q`, combined with AND, OR and NOT, and `mailboxId` or `mailboxGroupId` beside them. Any other field, and a `sort` other than the default, is refused with `provider_filter_unsupported`. A hit InboxCNX does not store comes back with `stored: false` and only what the provider’s list carries: Gmail lists ids alone, M365 and IMAP add sender, recipients, subject, date and preview. Several mailboxes are listed one after another, each in its provider’s order, so a page may be empty and still carry a `nextCursor`. A revoked mailbox refuses `provider` with `mailbox_revoked`; held mail the provider no longer has shows only in `local`.
          */
@@ -4720,7 +4718,7 @@ export type ListMessagesErrors = {
      */
     400: {
         error: {
-            code: 'invalid_cursor' | 'invalid_request' | 'provider_filter_unsupported' | 'provider_label_required' | 'relevance_requires_q';
+            code: 'invalid_cursor' | 'invalid_request' | 'provider_filter_unsupported' | 'provider_label_required' | 'relevance_requires_q' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -4733,7 +4731,7 @@ export type ListMessagesErrors = {
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_token_required' | 'access_not_granted';
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_token_required' | 'access_not_granted' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -4746,7 +4744,7 @@ export type ListMessagesErrors = {
      */
     409: {
         error: {
-            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'connection_unreadable';
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'connection_unreadable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -4759,7 +4757,7 @@ export type ListMessagesErrors = {
      */
     429: {
         error: {
-            code: 'provider_budget_exhausted';
+            code: 'provider_budget_exhausted' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -4772,7 +4770,7 @@ export type ListMessagesErrors = {
      */
     503: {
         error: {
-            code: 'provider_rate_limited' | 'provider_unavailable' | 'query_too_slow';
+            code: 'provider_rate_limited' | 'provider_unavailable' | 'query_too_slow' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -4860,7 +4858,7 @@ export type QueryMessagesErrors = {
      */
     400: {
         error: {
-            code: 'filter_condition_count_exceeded' | 'filter_depth_exceeded' | 'invalid_cursor' | 'invalid_request' | 'provider_filter_unsupported' | 'provider_label_required' | 'relevance_requires_q';
+            code: 'filter_condition_count_exceeded' | 'filter_depth_exceeded' | 'invalid_cursor' | 'invalid_request' | 'provider_filter_unsupported' | 'provider_label_required' | 'relevance_requires_q' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -4873,7 +4871,7 @@ export type QueryMessagesErrors = {
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_token_required' | 'access_not_granted';
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_token_required' | 'access_not_granted' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -4886,7 +4884,7 @@ export type QueryMessagesErrors = {
      */
     409: {
         error: {
-            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'connection_unreadable';
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'connection_unreadable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -4899,7 +4897,7 @@ export type QueryMessagesErrors = {
      */
     415: {
         error: {
-            code: 'unsupported_media_type';
+            code: 'unsupported_media_type' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -4912,7 +4910,7 @@ export type QueryMessagesErrors = {
      */
     429: {
         error: {
-            code: 'provider_budget_exhausted';
+            code: 'provider_budget_exhausted' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -4925,7 +4923,7 @@ export type QueryMessagesErrors = {
      */
     503: {
         error: {
-            code: 'provider_rate_limited' | 'provider_unavailable' | 'query_too_slow';
+            code: 'provider_rate_limited' | 'provider_unavailable' | 'query_too_slow' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -4986,7 +4984,7 @@ export type GetMessageSealErrors = {
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_token_required' | 'access_not_granted';
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_token_required' | 'access_not_granted' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -4999,7 +4997,7 @@ export type GetMessageSealErrors = {
      */
     404: {
         error: {
-            code: 'message_not_found' | 'seal_pending';
+            code: 'message_not_found' | 'seal_pending' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -5012,7 +5010,7 @@ export type GetMessageSealErrors = {
      */
     409: {
         error: {
-            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'connection_scope_missing';
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'connection_scope_missing' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -5078,7 +5076,7 @@ export type GetMessageErrors = {
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_token_required' | 'access_not_granted';
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_token_required' | 'access_not_granted' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -5091,7 +5089,7 @@ export type GetMessageErrors = {
      */
     404: {
         error: {
-            code: 'message_not_found' | 'provider_message_not_found';
+            code: 'message_not_found' | 'provider_message_not_found' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -5104,7 +5102,7 @@ export type GetMessageErrors = {
      */
     409: {
         error: {
-            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'connection_unreadable';
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'connection_unreadable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -5117,7 +5115,7 @@ export type GetMessageErrors = {
      */
     429: {
         error: {
-            code: 'provider_budget_exhausted';
+            code: 'provider_budget_exhausted' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -5130,7 +5128,7 @@ export type GetMessageErrors = {
      */
     503: {
         error: {
-            code: 'provider_rate_limited' | 'provider_unavailable';
+            code: 'provider_rate_limited' | 'provider_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -5152,7 +5150,7 @@ export type GetMessageResponses = {
 export type GetMessageResponse = GetMessageResponses[keyof GetMessageResponses];
 
 export type UpdateMessageData = {
-    body?: {
+    body: {
         move?: string;
         keywords?: {
             [key: string]: boolean;
@@ -5175,7 +5173,7 @@ export type UpdateMessageErrors = {
      */
     400: {
         error: {
-            code: 'invalid_move_target' | 'invalid_request' | 'unknown_labels';
+            code: 'invalid_move_target' | 'invalid_request' | 'unknown_labels' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -5188,7 +5186,7 @@ export type UpdateMessageErrors = {
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_not_granted';
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_not_granted' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -5201,7 +5199,7 @@ export type UpdateMessageErrors = {
      */
     404: {
         error: {
-            code: 'message_not_found' | 'provider_message_not_found';
+            code: 'message_not_found' | 'provider_message_not_found' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -5214,7 +5212,7 @@ export type UpdateMessageErrors = {
      */
     409: {
         error: {
-            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'connection_scope_missing' | 'connection_unreadable' | 'message_deleted';
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'connection_scope_missing' | 'connection_unreadable' | 'message_deleted' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -5227,7 +5225,7 @@ export type UpdateMessageErrors = {
      */
     415: {
         error: {
-            code: 'unsupported_media_type';
+            code: 'unsupported_media_type' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -5240,7 +5238,7 @@ export type UpdateMessageErrors = {
      */
     422: {
         error: {
-            code: 'move_unsupported';
+            code: 'move_unsupported' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -5253,7 +5251,7 @@ export type UpdateMessageErrors = {
      */
     429: {
         error: {
-            code: 'provider_budget_exhausted';
+            code: 'provider_budget_exhausted' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -5266,7 +5264,7 @@ export type UpdateMessageErrors = {
      */
     503: {
         error: {
-            code: 'provider_rate_limited' | 'provider_unavailable';
+            code: 'provider_rate_limited' | 'provider_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -5302,7 +5300,7 @@ export type ImportMessageErrors = {
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_not_granted';
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_not_granted' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -5315,7 +5313,7 @@ export type ImportMessageErrors = {
      */
     404: {
         error: {
-            code: 'message_not_found' | 'provider_message_not_found';
+            code: 'message_not_found' | 'provider_message_not_found' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -5328,7 +5326,7 @@ export type ImportMessageErrors = {
      */
     409: {
         error: {
-            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'connection_unreadable' | 'mailbox_halted' | 'message_already_stored';
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'connection_unreadable' | 'mailbox_halted' | 'message_already_stored' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -5341,7 +5339,7 @@ export type ImportMessageErrors = {
      */
     422: {
         error: {
-            code: 'beyond_retention';
+            code: 'beyond_retention' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -5354,7 +5352,7 @@ export type ImportMessageErrors = {
      */
     429: {
         error: {
-            code: 'provider_budget_exhausted';
+            code: 'provider_budget_exhausted' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -5367,7 +5365,7 @@ export type ImportMessageErrors = {
      */
     503: {
         error: {
-            code: 'provider_rate_limited' | 'provider_unavailable';
+            code: 'provider_rate_limited' | 'provider_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -5401,7 +5399,7 @@ export type DownloadAttachmentErrors = {
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_not_granted' | 'access_token_required';
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_not_granted' | 'access_token_required' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -5414,7 +5412,7 @@ export type DownloadAttachmentErrors = {
      */
     404: {
         error: {
-            code: 'blob_not_found';
+            code: 'blob_not_found' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -5427,7 +5425,7 @@ export type DownloadAttachmentErrors = {
      */
     409: {
         error: {
-            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'connection_unreadable';
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'connection_unreadable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -5440,7 +5438,7 @@ export type DownloadAttachmentErrors = {
      */
     429: {
         error: {
-            code: 'provider_budget_exhausted' | 'rate_limited';
+            code: 'provider_budget_exhausted' | 'rate_limited' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -5453,7 +5451,7 @@ export type DownloadAttachmentErrors = {
      */
     503: {
         error: {
-            code: 'provider_rate_limited' | 'provider_unavailable';
+            code: 'provider_rate_limited' | 'provider_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -5489,7 +5487,7 @@ export type DownloadRawMessageErrors = {
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_not_granted' | 'access_token_required';
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_not_granted' | 'access_token_required' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -5502,7 +5500,7 @@ export type DownloadRawMessageErrors = {
      */
     404: {
         error: {
-            code: 'blob_not_found';
+            code: 'blob_not_found' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -5515,7 +5513,7 @@ export type DownloadRawMessageErrors = {
      */
     409: {
         error: {
-            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'connection_scope_missing' | 'message_not_stored';
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'connection_scope_missing' | 'message_not_stored' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -5551,7 +5549,7 @@ export type VerifyMessageErrors = {
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_not_granted' | 'access_token_required';
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_not_granted' | 'access_token_required' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -5564,7 +5562,7 @@ export type VerifyMessageErrors = {
      */
     404: {
         error: {
-            code: 'blob_not_found' | 'message_not_found' | 'seal_pending';
+            code: 'blob_not_found' | 'message_not_found' | 'seal_pending' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -5577,7 +5575,7 @@ export type VerifyMessageErrors = {
      */
     409: {
         error: {
-            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'connection_scope_missing';
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'connection_scope_missing' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -5590,7 +5588,7 @@ export type VerifyMessageErrors = {
      */
     429: {
         error: {
-            code: 'rate_limited';
+            code: 'rate_limited' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -5608,19 +5606,19 @@ export type VerifyMessageResponses = {
      */
     200: {
         valid: boolean;
-        record: 'ok' | 'failed' | 'missing';
-        leaf: 'ok' | 'failed' | 'missing';
-        tree: 'ok' | 'failed' | 'missing';
-        chain: 'ok' | 'failed' | 'missing';
+        record: 'ok' | 'failed' | 'missing' | (string & {});
+        leaf: 'ok' | 'failed' | 'missing' | (string & {});
+        tree: 'ok' | 'failed' | 'missing' | (string & {});
+        chain: 'ok' | 'failed' | 'missing' | (string & {});
         sectigo: {
-            status: 'ok' | 'failed' | 'missing';
+            status: 'ok' | 'failed' | 'missing' | (string & {});
             genTime: string | null;
         };
         freetsa: {
-            status: 'ok' | 'failed' | 'missing';
+            status: 'ok' | 'failed' | 'missing' | (string & {});
             genTime: string | null;
         };
-        rawHash: 'ok' | 'failed' | 'missing';
+        rawHash: 'ok' | 'failed' | 'missing' | (string & {});
     };
 };
 
@@ -5651,7 +5649,7 @@ export type UploadAttachmentErrors = {
      */
     400: {
         error: {
-            code: 'blocked_file_type' | 'invalid_request';
+            code: 'blocked_file_type' | 'invalid_request' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -5664,7 +5662,7 @@ export type UploadAttachmentErrors = {
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_token_required';
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_token_required' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -5677,7 +5675,7 @@ export type UploadAttachmentErrors = {
      */
     404: {
         error: {
-            code: 'mailbox_not_found';
+            code: 'mailbox_not_found' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -5690,7 +5688,7 @@ export type UploadAttachmentErrors = {
      */
     409: {
         error: {
-            code: 'mailbox_revoked' | 'mailbox_group_deleted';
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -5703,7 +5701,7 @@ export type UploadAttachmentErrors = {
      */
     411: {
         error: {
-            code: 'length_required';
+            code: 'length_required' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -5716,7 +5714,7 @@ export type UploadAttachmentErrors = {
      */
     413: {
         error: {
-            code: 'upload_too_large';
+            code: 'upload_too_large' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -5729,7 +5727,7 @@ export type UploadAttachmentErrors = {
      */
     429: {
         error: {
-            code: 'upload_quota_exceeded';
+            code: 'upload_quota_exceeded' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -5792,7 +5790,7 @@ export type ListAssetsErrors = {
      */
     400: {
         error: {
-            code: 'invalid_cursor' | 'invalid_request';
+            code: 'invalid_cursor' | 'invalid_request' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -5805,7 +5803,7 @@ export type ListAssetsErrors = {
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated';
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -5868,7 +5866,7 @@ export type UploadAssetErrors = {
      */
     400: {
         error: {
-            code: 'external_tenant_id_not_allowed' | 'invalid_request';
+            code: 'external_tenant_id_not_allowed' | 'invalid_request' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -5881,7 +5879,7 @@ export type UploadAssetErrors = {
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated';
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -5894,7 +5892,7 @@ export type UploadAssetErrors = {
      */
     404: {
         error: {
-            code: 'external_tenant_not_found';
+            code: 'external_tenant_not_found' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -5907,7 +5905,7 @@ export type UploadAssetErrors = {
      */
     409: {
         error: {
-            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'asset_name_taken';
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'asset_name_taken' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -5920,7 +5918,7 @@ export type UploadAssetErrors = {
      */
     413: {
         error: {
-            code: 'asset_too_large';
+            code: 'asset_too_large' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -5933,7 +5931,7 @@ export type UploadAssetErrors = {
      */
     415: {
         error: {
-            code: 'asset_type_unsupported';
+            code: 'asset_type_unsupported' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -5969,7 +5967,7 @@ export type DeleteAssetErrors = {
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated';
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -5982,7 +5980,7 @@ export type DeleteAssetErrors = {
      */
     404: {
         error: {
-            code: 'asset_not_found';
+            code: 'asset_not_found' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -5995,7 +5993,7 @@ export type DeleteAssetErrors = {
      */
     409: {
         error: {
-            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'asset_in_use';
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'asset_in_use' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -6031,7 +6029,7 @@ export type GetAssetErrors = {
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated';
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -6044,7 +6042,7 @@ export type GetAssetErrors = {
      */
     404: {
         error: {
-            code: 'asset_not_found';
+            code: 'asset_not_found' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -6080,7 +6078,7 @@ export type DownloadAssetErrors = {
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated';
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -6093,7 +6091,7 @@ export type DownloadAssetErrors = {
      */
     404: {
         error: {
-            code: 'asset_not_found';
+            code: 'asset_not_found' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -6132,7 +6130,7 @@ export type ReplaceAssetErrors = {
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated';
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -6145,7 +6143,7 @@ export type ReplaceAssetErrors = {
      */
     404: {
         error: {
-            code: 'asset_not_found';
+            code: 'asset_not_found' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -6158,7 +6156,7 @@ export type ReplaceAssetErrors = {
      */
     413: {
         error: {
-            code: 'asset_too_large';
+            code: 'asset_too_large' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -6171,7 +6169,7 @@ export type ReplaceAssetErrors = {
      */
     415: {
         error: {
-            code: 'asset_type_unsupported';
+            code: 'asset_type_unsupported' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -6230,7 +6228,7 @@ export type ListTemplatesErrors = {
      */
     400: {
         error: {
-            code: 'invalid_cursor' | 'invalid_request';
+            code: 'invalid_cursor' | 'invalid_request' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -6243,7 +6241,7 @@ export type ListTemplatesErrors = {
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated';
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -6282,7 +6280,7 @@ export type ListTemplatesResponses = {
 export type ListTemplatesResponse = ListTemplatesResponses[keyof ListTemplatesResponses];
 
 export type CreateTemplateData = {
-    body?: {
+    body: {
         name: string;
         /**
          * A note for the people managing it, at most 500 characters. Never part of a mail. Trimmed, an empty string is stored as null. On an update `null` clears it and a missing field leaves it as it is.
@@ -6314,7 +6312,7 @@ export type CreateTemplateErrors = {
      */
     400: {
         error: {
-            code: 'external_tenant_id_not_allowed' | 'invalid_request';
+            code: 'external_tenant_id_not_allowed' | 'invalid_request' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -6327,7 +6325,7 @@ export type CreateTemplateErrors = {
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated';
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -6340,7 +6338,7 @@ export type CreateTemplateErrors = {
      */
     404: {
         error: {
-            code: 'external_tenant_not_found';
+            code: 'external_tenant_not_found' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -6353,7 +6351,7 @@ export type CreateTemplateErrors = {
      */
     415: {
         error: {
-            code: 'unsupported_media_type';
+            code: 'unsupported_media_type' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -6366,7 +6364,7 @@ export type CreateTemplateErrors = {
      */
     422: {
         error: {
-            code: 'template_asset_not_found' | 'template_invalid';
+            code: 'template_asset_not_found' | 'template_invalid' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -6402,7 +6400,7 @@ export type DeleteTemplateErrors = {
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated';
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -6415,7 +6413,7 @@ export type DeleteTemplateErrors = {
      */
     404: {
         error: {
-            code: 'template_not_found';
+            code: 'template_not_found' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -6451,7 +6449,7 @@ export type GetTemplateErrors = {
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated';
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -6464,7 +6462,7 @@ export type GetTemplateErrors = {
      */
     404: {
         error: {
-            code: 'template_not_found';
+            code: 'template_not_found' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -6486,7 +6484,7 @@ export type GetTemplateResponses = {
 export type GetTemplateResponse = GetTemplateResponses[keyof GetTemplateResponses];
 
 export type UpdateTemplateData = {
-    body?: {
+    body: {
         name?: string;
         /**
          * A note for the people managing it, at most 500 characters. Never part of a mail. Trimmed, an empty string is stored as null. On an update `null` clears it and a missing field leaves it as it is.
@@ -6519,7 +6517,7 @@ export type UpdateTemplateErrors = {
      */
     400: {
         error: {
-            code: 'invalid_request';
+            code: 'invalid_request' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -6532,7 +6530,7 @@ export type UpdateTemplateErrors = {
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated';
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -6545,7 +6543,7 @@ export type UpdateTemplateErrors = {
      */
     404: {
         error: {
-            code: 'template_not_found';
+            code: 'template_not_found' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -6558,7 +6556,7 @@ export type UpdateTemplateErrors = {
      */
     415: {
         error: {
-            code: 'unsupported_media_type';
+            code: 'unsupported_media_type' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -6571,7 +6569,7 @@ export type UpdateTemplateErrors = {
      */
     422: {
         error: {
-            code: 'template_asset_not_found' | 'template_invalid';
+            code: 'template_asset_not_found' | 'template_invalid' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -6638,7 +6636,7 @@ export type ListSignaturesErrors = {
      */
     400: {
         error: {
-            code: 'invalid_cursor' | 'invalid_request';
+            code: 'invalid_cursor' | 'invalid_request' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -6651,7 +6649,7 @@ export type ListSignaturesErrors = {
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated';
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -6690,7 +6688,7 @@ export type ListSignaturesResponses = {
 export type ListSignaturesResponse = ListSignaturesResponses[keyof ListSignaturesResponses];
 
 export type CreateSignatureData = {
-    body?: {
+    body: {
         name: string;
         /**
          * A note for the people managing it, at most 500 characters. Never part of a mail. Trimmed, an empty string is stored as null. On an update `null` clears it and a missing field leaves it as it is.
@@ -6722,7 +6720,7 @@ export type CreateSignatureErrors = {
      */
     400: {
         error: {
-            code: 'external_tenant_id_not_allowed' | 'invalid_request';
+            code: 'external_tenant_id_not_allowed' | 'invalid_request' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -6735,7 +6733,7 @@ export type CreateSignatureErrors = {
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated';
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -6748,7 +6746,7 @@ export type CreateSignatureErrors = {
      */
     404: {
         error: {
-            code: 'external_tenant_not_found' | 'mailbox_not_found';
+            code: 'external_tenant_not_found' | 'mailbox_not_found' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -6761,7 +6759,7 @@ export type CreateSignatureErrors = {
      */
     415: {
         error: {
-            code: 'unsupported_media_type';
+            code: 'unsupported_media_type' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -6774,7 +6772,7 @@ export type CreateSignatureErrors = {
      */
     422: {
         error: {
-            code: 'signature_invalid' | 'template_asset_not_found';
+            code: 'signature_invalid' | 'template_asset_not_found' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -6810,7 +6808,7 @@ export type DeleteSignatureErrors = {
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated';
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -6823,7 +6821,7 @@ export type DeleteSignatureErrors = {
      */
     404: {
         error: {
-            code: 'signature_not_found';
+            code: 'signature_not_found' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -6859,7 +6857,7 @@ export type GetSignatureErrors = {
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated';
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -6872,7 +6870,7 @@ export type GetSignatureErrors = {
      */
     404: {
         error: {
-            code: 'signature_not_found';
+            code: 'signature_not_found' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -6894,7 +6892,7 @@ export type GetSignatureResponses = {
 export type GetSignatureResponse = GetSignatureResponses[keyof GetSignatureResponses];
 
 export type UpdateSignatureData = {
-    body?: {
+    body: {
         name?: string;
         /**
          * A note for the people managing it, at most 500 characters. Never part of a mail. Trimmed, an empty string is stored as null. On an update `null` clears it and a missing field leaves it as it is.
@@ -6926,7 +6924,7 @@ export type UpdateSignatureErrors = {
      */
     400: {
         error: {
-            code: 'invalid_request';
+            code: 'invalid_request' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -6939,7 +6937,7 @@ export type UpdateSignatureErrors = {
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated';
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -6952,7 +6950,7 @@ export type UpdateSignatureErrors = {
      */
     404: {
         error: {
-            code: 'signature_not_found';
+            code: 'signature_not_found' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -6965,7 +6963,7 @@ export type UpdateSignatureErrors = {
      */
     415: {
         error: {
-            code: 'unsupported_media_type';
+            code: 'unsupported_media_type' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -6978,7 +6976,7 @@ export type UpdateSignatureErrors = {
      */
     422: {
         error: {
-            code: 'signature_invalid' | 'template_asset_not_found';
+            code: 'signature_invalid' | 'template_asset_not_found' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -7017,7 +7015,7 @@ export type GetSendDefaultsErrors = {
      */
     400: {
         error: {
-            code: 'invalid_request';
+            code: 'invalid_request' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -7030,7 +7028,7 @@ export type GetSendDefaultsErrors = {
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated';
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -7043,7 +7041,7 @@ export type GetSendDefaultsErrors = {
      */
     404: {
         error: {
-            code: 'mailbox_not_found';
+            code: 'mailbox_not_found' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -7065,7 +7063,7 @@ export type GetSendDefaultsResponses = {
 export type GetSendDefaultsResponse = GetSendDefaultsResponses[keyof GetSendDefaultsResponses];
 
 export type SetApplicationSendDefaultsData = {
-    body?: {
+    body: {
         templateId?: string | null;
         signatureId?: string | null;
         /**
@@ -7084,7 +7082,7 @@ export type SetApplicationSendDefaultsErrors = {
      */
     400: {
         error: {
-            code: 'invalid_request';
+            code: 'invalid_request' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -7097,7 +7095,7 @@ export type SetApplicationSendDefaultsErrors = {
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated';
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -7110,7 +7108,7 @@ export type SetApplicationSendDefaultsErrors = {
      */
     404: {
         error: {
-            code: 'not_found' | 'signature_not_found' | 'template_not_found';
+            code: 'not_found' | 'signature_not_found' | 'template_not_found' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -7123,7 +7121,7 @@ export type SetApplicationSendDefaultsErrors = {
      */
     415: {
         error: {
-            code: 'unsupported_media_type';
+            code: 'unsupported_media_type' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -7152,7 +7150,7 @@ export type SetApplicationSendDefaultsResponses = {
 export type SetApplicationSendDefaultsResponse = SetApplicationSendDefaultsResponses[keyof SetApplicationSendDefaultsResponses];
 
 export type SetTenantSendDefaultsData = {
-    body?: {
+    body: {
         templateId?: string | null;
         signatureId?: string | null;
         /**
@@ -7176,7 +7174,7 @@ export type SetTenantSendDefaultsErrors = {
      */
     400: {
         error: {
-            code: 'external_tenant_id_not_allowed' | 'invalid_request';
+            code: 'external_tenant_id_not_allowed' | 'invalid_request' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -7189,7 +7187,7 @@ export type SetTenantSendDefaultsErrors = {
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated';
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -7202,7 +7200,7 @@ export type SetTenantSendDefaultsErrors = {
      */
     404: {
         error: {
-            code: 'external_tenant_not_found' | 'signature_not_found' | 'template_not_found';
+            code: 'external_tenant_not_found' | 'signature_not_found' | 'template_not_found' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -7215,7 +7213,7 @@ export type SetTenantSendDefaultsErrors = {
      */
     415: {
         error: {
-            code: 'unsupported_media_type';
+            code: 'unsupported_media_type' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -7244,7 +7242,7 @@ export type SetTenantSendDefaultsResponses = {
 export type SetTenantSendDefaultsResponse = SetTenantSendDefaultsResponses[keyof SetTenantSendDefaultsResponses];
 
 export type SetMailboxSendDefaultsData = {
-    body?: {
+    body: {
         templateId?: string | null;
         signatureId?: string | null;
         /**
@@ -7265,7 +7263,7 @@ export type SetMailboxSendDefaultsErrors = {
      */
     400: {
         error: {
-            code: 'invalid_request';
+            code: 'invalid_request' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -7278,7 +7276,7 @@ export type SetMailboxSendDefaultsErrors = {
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated';
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -7291,7 +7289,7 @@ export type SetMailboxSendDefaultsErrors = {
      */
     404: {
         error: {
-            code: 'mailbox_not_found' | 'signature_not_found' | 'template_not_found';
+            code: 'mailbox_not_found' | 'signature_not_found' | 'template_not_found' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -7304,7 +7302,7 @@ export type SetMailboxSendDefaultsErrors = {
      */
     415: {
         error: {
-            code: 'unsupported_media_type';
+            code: 'unsupported_media_type' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -7317,7 +7315,7 @@ export type SetMailboxSendDefaultsErrors = {
      */
     422: {
         error: {
-            code: 'from_name_unsupported';
+            code: 'from_name_unsupported' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -7346,7 +7344,7 @@ export type SetMailboxSendDefaultsResponses = {
 export type SetMailboxSendDefaultsResponse = SetMailboxSendDefaultsResponses[keyof SetMailboxSendDefaultsResponses];
 
 export type PreviewSendData = {
-    body?: {
+    body: {
         templateId?: string | null;
         signatureId?: string | null;
         /**
@@ -7441,7 +7439,7 @@ export type PreviewSendErrors = {
      */
     400: {
         error: {
-            code: 'body_too_complex' | 'invalid_request';
+            code: 'body_too_complex' | 'invalid_request' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -7454,7 +7452,7 @@ export type PreviewSendErrors = {
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_not_granted' | 'access_token_required';
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_not_granted' | 'access_token_required' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -7467,7 +7465,7 @@ export type PreviewSendErrors = {
      */
     404: {
         error: {
-            code: 'reply_target_not_found' | 'signature_not_found' | 'template_not_found';
+            code: 'reply_target_not_found' | 'signature_not_found' | 'template_not_found' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -7480,7 +7478,7 @@ export type PreviewSendErrors = {
      */
     409: {
         error: {
-            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'connection_scope_missing' | 'connection_unreadable' | 'message_not_stored';
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'connection_scope_missing' | 'connection_unreadable' | 'message_not_stored' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -7493,7 +7491,7 @@ export type PreviewSendErrors = {
      */
     413: {
         error: {
-            code: 'payload_too_large';
+            code: 'payload_too_large' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -7506,7 +7504,7 @@ export type PreviewSendErrors = {
      */
     415: {
         error: {
-            code: 'unsupported_media_type';
+            code: 'unsupported_media_type' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -7519,7 +7517,7 @@ export type PreviewSendErrors = {
      */
     422: {
         error: {
-            code: 'message_body_too_large' | 'reply_quote_unavailable' | 'signature_invalid' | 'template_asset_not_found' | 'template_invalid' | 'template_placeholder_invalid' | 'template_placeholder_missing';
+            code: 'message_body_too_large' | 'reply_quote_unavailable' | 'signature_invalid' | 'template_asset_not_found' | 'template_invalid' | 'template_placeholder_invalid' | 'template_placeholder_missing' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -7532,7 +7530,7 @@ export type PreviewSendErrors = {
      */
     429: {
         error: {
-            code: 'provider_budget_exhausted';
+            code: 'provider_budget_exhausted' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -7545,7 +7543,7 @@ export type PreviewSendErrors = {
      */
     503: {
         error: {
-            code: 'provider_rate_limited' | 'provider_unavailable';
+            code: 'provider_rate_limited' | 'provider_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -7586,7 +7584,7 @@ export type RemoveMessageLockErrors = {
      */
     400: {
         error: {
-            code: 'external_actor_not_allowed' | 'invalid_request';
+            code: 'external_actor_not_allowed' | 'invalid_request' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -7599,7 +7597,7 @@ export type RemoveMessageLockErrors = {
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated';
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -7612,7 +7610,7 @@ export type RemoveMessageLockErrors = {
      */
     404: {
         error: {
-            code: 'message_not_found';
+            code: 'message_not_found' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -7625,7 +7623,7 @@ export type RemoveMessageLockErrors = {
      */
     409: {
         error: {
-            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'lock_compliance' | 'message_not_stored';
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'lock_compliance' | 'message_not_stored' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -7674,7 +7672,7 @@ export type SetMessageLockErrors = {
      */
     400: {
         error: {
-            code: 'external_actor_not_allowed' | 'invalid_request' | 'lock_in_past' | 'lock_too_long';
+            code: 'external_actor_not_allowed' | 'invalid_request' | 'lock_in_past' | 'lock_too_long' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -7687,7 +7685,7 @@ export type SetMessageLockErrors = {
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated';
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -7700,7 +7698,7 @@ export type SetMessageLockErrors = {
      */
     404: {
         error: {
-            code: 'message_not_found';
+            code: 'message_not_found' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -7713,7 +7711,7 @@ export type SetMessageLockErrors = {
      */
     409: {
         error: {
-            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'lock_compliance' | 'message_is_draft' | 'message_not_stored';
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'lock_compliance' | 'message_is_draft' | 'message_not_stored' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -7726,7 +7724,7 @@ export type SetMessageLockErrors = {
      */
     415: {
         error: {
-            code: 'unsupported_media_type';
+            code: 'unsupported_media_type' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -7739,7 +7737,7 @@ export type SetMessageLockErrors = {
      */
     422: {
         error: {
-            code: 'lock_exceeds_consent';
+            code: 'lock_exceeds_consent' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -7781,7 +7779,7 @@ export type SetMessageLegalHoldErrors = {
      */
     400: {
         error: {
-            code: 'external_actor_not_allowed' | 'invalid_request';
+            code: 'external_actor_not_allowed' | 'invalid_request' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -7794,7 +7792,7 @@ export type SetMessageLegalHoldErrors = {
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated';
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -7807,7 +7805,7 @@ export type SetMessageLegalHoldErrors = {
      */
     404: {
         error: {
-            code: 'message_not_found';
+            code: 'message_not_found' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -7820,7 +7818,7 @@ export type SetMessageLegalHoldErrors = {
      */
     409: {
         error: {
-            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'message_is_draft' | 'message_not_stored';
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'message_is_draft' | 'message_not_stored' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -7833,7 +7831,7 @@ export type SetMessageLegalHoldErrors = {
      */
     415: {
         error: {
-            code: 'unsupported_media_type';
+            code: 'unsupported_media_type' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -7875,7 +7873,7 @@ export type SetMailboxLegalHoldErrors = {
      */
     400: {
         error: {
-            code: 'external_actor_not_allowed' | 'invalid_request';
+            code: 'external_actor_not_allowed' | 'invalid_request' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -7888,7 +7886,7 @@ export type SetMailboxLegalHoldErrors = {
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated';
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -7901,7 +7899,7 @@ export type SetMailboxLegalHoldErrors = {
      */
     404: {
         error: {
-            code: 'mailbox_not_found';
+            code: 'mailbox_not_found' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -7914,7 +7912,7 @@ export type SetMailboxLegalHoldErrors = {
      */
     409: {
         error: {
-            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'mailbox_stores_no_mail';
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'mailbox_stores_no_mail' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -7927,7 +7925,7 @@ export type SetMailboxLegalHoldErrors = {
      */
     415: {
         error: {
-            code: 'unsupported_media_type';
+            code: 'unsupported_media_type' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -7980,7 +7978,7 @@ export type LockMailboxErrors = {
      */
     400: {
         error: {
-            code: 'external_actor_not_allowed' | 'invalid_cursor' | 'invalid_request' | 'lock_in_past' | 'lock_too_long';
+            code: 'external_actor_not_allowed' | 'invalid_cursor' | 'invalid_request' | 'lock_in_past' | 'lock_too_long' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -7993,7 +7991,7 @@ export type LockMailboxErrors = {
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated';
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -8006,7 +8004,7 @@ export type LockMailboxErrors = {
      */
     404: {
         error: {
-            code: 'mailbox_not_found';
+            code: 'mailbox_not_found' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -8019,7 +8017,7 @@ export type LockMailboxErrors = {
      */
     409: {
         error: {
-            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'mailbox_stores_no_mail';
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'mailbox_stores_no_mail' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -8032,7 +8030,7 @@ export type LockMailboxErrors = {
      */
     415: {
         error: {
-            code: 'unsupported_media_type';
+            code: 'unsupported_media_type' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -8045,7 +8043,7 @@ export type LockMailboxErrors = {
      */
     422: {
         error: {
-            code: 'lock_exceeds_consent';
+            code: 'lock_exceeds_consent' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -8085,18 +8083,6 @@ export type ListLockEventsData = {
          */
         before?: string;
         /**
-         * Use `after`.
-         *
-         * @deprecated
-         */
-        since?: string;
-        /**
-         * Use `before`.
-         *
-         * @deprecated
-         */
-        until?: string;
-        /**
          * Opaque pagination cursor: a previous response's `nextCursor` or `prevCursor`, passed back verbatim. A cursor issued under one sort order is rejected if reused with another.
          */
         cursor?: string;
@@ -8118,7 +8104,7 @@ export type ListLockEventsErrors = {
      */
     400: {
         error: {
-            code: 'invalid_cursor' | 'invalid_request';
+            code: 'invalid_cursor' | 'invalid_request' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -8131,7 +8117,7 @@ export type ListLockEventsErrors = {
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated';
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -8184,7 +8170,7 @@ export type GetLockEventSealErrors = {
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated';
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -8197,7 +8183,7 @@ export type GetLockEventSealErrors = {
      */
     404: {
         error: {
-            code: 'lock_event_not_found' | 'seal_pending';
+            code: 'lock_event_not_found' | 'seal_pending' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -8258,7 +8244,7 @@ export type VerifyLockEventErrors = {
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated';
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -8271,7 +8257,7 @@ export type VerifyLockEventErrors = {
      */
     404: {
         error: {
-            code: 'lock_event_not_found' | 'seal_pending';
+            code: 'lock_event_not_found' | 'seal_pending' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -8289,16 +8275,16 @@ export type VerifyLockEventResponses = {
      */
     200: {
         valid: boolean;
-        record: 'ok' | 'failed' | 'missing';
-        leaf: 'ok' | 'failed' | 'missing';
-        tree: 'ok' | 'failed' | 'missing';
-        chain: 'ok' | 'failed' | 'missing';
+        record: 'ok' | 'failed' | 'missing' | (string & {});
+        leaf: 'ok' | 'failed' | 'missing' | (string & {});
+        tree: 'ok' | 'failed' | 'missing' | (string & {});
+        chain: 'ok' | 'failed' | 'missing' | (string & {});
         sectigo: {
-            status: 'ok' | 'failed' | 'missing';
+            status: 'ok' | 'failed' | 'missing' | (string & {});
             genTime: string | null;
         };
         freetsa: {
-            status: 'ok' | 'failed' | 'missing';
+            status: 'ok' | 'failed' | 'missing' | (string & {});
             genTime: string | null;
         };
     };
@@ -8307,7 +8293,7 @@ export type VerifyLockEventResponses = {
 export type VerifyLockEventResponse = VerifyLockEventResponses[keyof VerifyLockEventResponses];
 
 export type BatchUpdateMessagesData = {
-    body?: {
+    body: {
         ids: Array<string>;
         move?: string;
         keywords?: {
@@ -8329,7 +8315,7 @@ export type BatchUpdateMessagesErrors = {
      */
     400: {
         error: {
-            code: 'invalid_move_target' | 'invalid_request' | 'mixed_mailboxes' | 'unknown_labels';
+            code: 'invalid_move_target' | 'invalid_request' | 'mixed_mailboxes' | 'unknown_labels' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -8342,7 +8328,7 @@ export type BatchUpdateMessagesErrors = {
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_not_granted';
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_not_granted' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -8355,7 +8341,7 @@ export type BatchUpdateMessagesErrors = {
      */
     404: {
         error: {
-            code: 'messages_not_found' | 'provider_message_not_found';
+            code: 'messages_not_found' | 'provider_message_not_found' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -8368,7 +8354,7 @@ export type BatchUpdateMessagesErrors = {
      */
     409: {
         error: {
-            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'connection_scope_missing' | 'connection_unreadable' | 'message_deleted';
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'connection_scope_missing' | 'connection_unreadable' | 'message_deleted' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -8381,7 +8367,7 @@ export type BatchUpdateMessagesErrors = {
      */
     415: {
         error: {
-            code: 'unsupported_media_type';
+            code: 'unsupported_media_type' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -8394,7 +8380,7 @@ export type BatchUpdateMessagesErrors = {
      */
     422: {
         error: {
-            code: 'move_unsupported';
+            code: 'move_unsupported' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -8407,7 +8393,7 @@ export type BatchUpdateMessagesErrors = {
      */
     429: {
         error: {
-            code: 'provider_budget_exhausted';
+            code: 'provider_budget_exhausted' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -8420,7 +8406,7 @@ export type BatchUpdateMessagesErrors = {
      */
     503: {
         error: {
-            code: 'provider_rate_limited' | 'provider_unavailable';
+            code: 'provider_rate_limited' | 'provider_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -8448,7 +8434,7 @@ export type BatchUpdateMessagesResponses = {
 export type BatchUpdateMessagesResponse = BatchUpdateMessagesResponses[keyof BatchUpdateMessagesResponses];
 
 export type BatchTrashMessagesData = {
-    body?: {
+    body: {
         ids: Array<string>;
     };
     path?: never;
@@ -8462,7 +8448,7 @@ export type BatchTrashMessagesErrors = {
      */
     400: {
         error: {
-            code: 'invalid_request' | 'mixed_mailboxes';
+            code: 'invalid_request' | 'mixed_mailboxes' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -8475,7 +8461,7 @@ export type BatchTrashMessagesErrors = {
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_not_granted';
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_not_granted' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -8488,7 +8474,7 @@ export type BatchTrashMessagesErrors = {
      */
     404: {
         error: {
-            code: 'messages_not_found' | 'provider_message_not_found';
+            code: 'messages_not_found' | 'provider_message_not_found' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -8501,7 +8487,7 @@ export type BatchTrashMessagesErrors = {
      */
     409: {
         error: {
-            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'connection_scope_missing' | 'connection_unreadable' | 'message_deleted';
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'connection_scope_missing' | 'connection_unreadable' | 'message_deleted' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -8514,7 +8500,7 @@ export type BatchTrashMessagesErrors = {
      */
     415: {
         error: {
-            code: 'unsupported_media_type';
+            code: 'unsupported_media_type' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -8527,7 +8513,7 @@ export type BatchTrashMessagesErrors = {
      */
     422: {
         error: {
-            code: 'move_unsupported';
+            code: 'move_unsupported' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -8540,7 +8526,7 @@ export type BatchTrashMessagesErrors = {
      */
     429: {
         error: {
-            code: 'provider_budget_exhausted';
+            code: 'provider_budget_exhausted' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -8553,7 +8539,7 @@ export type BatchTrashMessagesErrors = {
      */
     503: {
         error: {
-            code: 'provider_rate_limited' | 'provider_unavailable';
+            code: 'provider_rate_limited' | 'provider_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -8581,7 +8567,7 @@ export type BatchTrashMessagesResponses = {
 export type BatchTrashMessagesResponse = BatchTrashMessagesResponses[keyof BatchTrashMessagesResponses];
 
 export type BatchUntrashMessagesData = {
-    body?: {
+    body: {
         ids: Array<string>;
     };
     path?: never;
@@ -8595,7 +8581,7 @@ export type BatchUntrashMessagesErrors = {
      */
     400: {
         error: {
-            code: 'invalid_request' | 'mixed_mailboxes';
+            code: 'invalid_request' | 'mixed_mailboxes' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -8608,7 +8594,7 @@ export type BatchUntrashMessagesErrors = {
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_not_granted';
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_not_granted' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -8621,7 +8607,7 @@ export type BatchUntrashMessagesErrors = {
      */
     404: {
         error: {
-            code: 'messages_not_found' | 'provider_message_not_found';
+            code: 'messages_not_found' | 'provider_message_not_found' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -8634,7 +8620,7 @@ export type BatchUntrashMessagesErrors = {
      */
     409: {
         error: {
-            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'connection_scope_missing' | 'connection_unreadable' | 'message_deleted';
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'connection_scope_missing' | 'connection_unreadable' | 'message_deleted' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -8647,7 +8633,7 @@ export type BatchUntrashMessagesErrors = {
      */
     415: {
         error: {
-            code: 'unsupported_media_type';
+            code: 'unsupported_media_type' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -8660,7 +8646,7 @@ export type BatchUntrashMessagesErrors = {
      */
     422: {
         error: {
-            code: 'move_unsupported';
+            code: 'move_unsupported' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -8673,7 +8659,7 @@ export type BatchUntrashMessagesErrors = {
      */
     429: {
         error: {
-            code: 'provider_budget_exhausted';
+            code: 'provider_budget_exhausted' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -8686,7 +8672,7 @@ export type BatchUntrashMessagesErrors = {
      */
     503: {
         error: {
-            code: 'provider_rate_limited' | 'provider_unavailable';
+            code: 'provider_rate_limited' | 'provider_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -8714,7 +8700,7 @@ export type BatchUntrashMessagesResponses = {
 export type BatchUntrashMessagesResponse = BatchUntrashMessagesResponses[keyof BatchUntrashMessagesResponses];
 
 export type BatchReportSpamMessagesData = {
-    body?: {
+    body: {
         ids: Array<string>;
     };
     path?: never;
@@ -8728,7 +8714,7 @@ export type BatchReportSpamMessagesErrors = {
      */
     400: {
         error: {
-            code: 'invalid_request' | 'mixed_mailboxes';
+            code: 'invalid_request' | 'mixed_mailboxes' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -8741,7 +8727,7 @@ export type BatchReportSpamMessagesErrors = {
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_not_granted';
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_not_granted' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -8754,7 +8740,7 @@ export type BatchReportSpamMessagesErrors = {
      */
     404: {
         error: {
-            code: 'messages_not_found' | 'provider_message_not_found';
+            code: 'messages_not_found' | 'provider_message_not_found' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -8767,7 +8753,7 @@ export type BatchReportSpamMessagesErrors = {
      */
     409: {
         error: {
-            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'connection_scope_missing' | 'connection_unreadable' | 'message_deleted';
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'connection_scope_missing' | 'connection_unreadable' | 'message_deleted' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -8780,7 +8766,7 @@ export type BatchReportSpamMessagesErrors = {
      */
     415: {
         error: {
-            code: 'unsupported_media_type';
+            code: 'unsupported_media_type' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -8793,7 +8779,7 @@ export type BatchReportSpamMessagesErrors = {
      */
     422: {
         error: {
-            code: 'move_unsupported';
+            code: 'move_unsupported' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -8806,7 +8792,7 @@ export type BatchReportSpamMessagesErrors = {
      */
     429: {
         error: {
-            code: 'provider_budget_exhausted';
+            code: 'provider_budget_exhausted' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -8819,7 +8805,7 @@ export type BatchReportSpamMessagesErrors = {
      */
     503: {
         error: {
-            code: 'provider_rate_limited' | 'provider_unavailable';
+            code: 'provider_rate_limited' | 'provider_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -8847,7 +8833,7 @@ export type BatchReportSpamMessagesResponses = {
 export type BatchReportSpamMessagesResponse = BatchReportSpamMessagesResponses[keyof BatchReportSpamMessagesResponses];
 
 export type BatchMarkNotSpamMessagesData = {
-    body?: {
+    body: {
         ids: Array<string>;
     };
     path?: never;
@@ -8861,7 +8847,7 @@ export type BatchMarkNotSpamMessagesErrors = {
      */
     400: {
         error: {
-            code: 'invalid_request' | 'mixed_mailboxes';
+            code: 'invalid_request' | 'mixed_mailboxes' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -8874,7 +8860,7 @@ export type BatchMarkNotSpamMessagesErrors = {
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_not_granted';
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_not_granted' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -8887,7 +8873,7 @@ export type BatchMarkNotSpamMessagesErrors = {
      */
     404: {
         error: {
-            code: 'messages_not_found' | 'provider_message_not_found';
+            code: 'messages_not_found' | 'provider_message_not_found' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -8900,7 +8886,7 @@ export type BatchMarkNotSpamMessagesErrors = {
      */
     409: {
         error: {
-            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'connection_scope_missing' | 'connection_unreadable' | 'message_deleted';
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'connection_scope_missing' | 'connection_unreadable' | 'message_deleted' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -8913,7 +8899,7 @@ export type BatchMarkNotSpamMessagesErrors = {
      */
     415: {
         error: {
-            code: 'unsupported_media_type';
+            code: 'unsupported_media_type' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -8926,7 +8912,7 @@ export type BatchMarkNotSpamMessagesErrors = {
      */
     422: {
         error: {
-            code: 'move_unsupported';
+            code: 'move_unsupported' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -8939,7 +8925,7 @@ export type BatchMarkNotSpamMessagesErrors = {
      */
     429: {
         error: {
-            code: 'provider_budget_exhausted';
+            code: 'provider_budget_exhausted' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -8952,7 +8938,7 @@ export type BatchMarkNotSpamMessagesErrors = {
      */
     503: {
         error: {
-            code: 'provider_rate_limited' | 'provider_unavailable';
+            code: 'provider_rate_limited' | 'provider_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -8994,7 +8980,7 @@ export type TrashMessageErrors = {
      */
     400: {
         error: {
-            code: 'invalid_request';
+            code: 'invalid_request' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -9007,7 +8993,7 @@ export type TrashMessageErrors = {
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_not_granted';
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_not_granted' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -9020,7 +9006,7 @@ export type TrashMessageErrors = {
      */
     404: {
         error: {
-            code: 'message_not_found' | 'provider_message_not_found';
+            code: 'message_not_found' | 'provider_message_not_found' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -9033,7 +9019,7 @@ export type TrashMessageErrors = {
      */
     409: {
         error: {
-            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'connection_scope_missing' | 'connection_unreadable' | 'message_deleted';
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'connection_scope_missing' | 'connection_unreadable' | 'message_deleted' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -9046,7 +9032,7 @@ export type TrashMessageErrors = {
      */
     422: {
         error: {
-            code: 'move_unsupported';
+            code: 'move_unsupported' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -9059,7 +9045,7 @@ export type TrashMessageErrors = {
      */
     429: {
         error: {
-            code: 'provider_budget_exhausted';
+            code: 'provider_budget_exhausted' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -9072,7 +9058,7 @@ export type TrashMessageErrors = {
      */
     503: {
         error: {
-            code: 'provider_rate_limited' | 'provider_unavailable';
+            code: 'provider_rate_limited' | 'provider_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -9108,7 +9094,7 @@ export type UntrashMessageErrors = {
      */
     400: {
         error: {
-            code: 'invalid_request';
+            code: 'invalid_request' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -9121,7 +9107,7 @@ export type UntrashMessageErrors = {
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_not_granted';
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_not_granted' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -9134,7 +9120,7 @@ export type UntrashMessageErrors = {
      */
     404: {
         error: {
-            code: 'message_not_found' | 'provider_message_not_found';
+            code: 'message_not_found' | 'provider_message_not_found' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -9147,7 +9133,7 @@ export type UntrashMessageErrors = {
      */
     409: {
         error: {
-            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'connection_scope_missing' | 'connection_unreadable' | 'message_deleted';
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'connection_scope_missing' | 'connection_unreadable' | 'message_deleted' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -9160,7 +9146,7 @@ export type UntrashMessageErrors = {
      */
     422: {
         error: {
-            code: 'move_unsupported';
+            code: 'move_unsupported' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -9173,7 +9159,7 @@ export type UntrashMessageErrors = {
      */
     429: {
         error: {
-            code: 'provider_budget_exhausted';
+            code: 'provider_budget_exhausted' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -9186,7 +9172,7 @@ export type UntrashMessageErrors = {
      */
     503: {
         error: {
-            code: 'provider_rate_limited' | 'provider_unavailable';
+            code: 'provider_rate_limited' | 'provider_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -9222,7 +9208,7 @@ export type ReportSpamMessageErrors = {
      */
     400: {
         error: {
-            code: 'invalid_request';
+            code: 'invalid_request' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -9235,7 +9221,7 @@ export type ReportSpamMessageErrors = {
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_not_granted';
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_not_granted' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -9248,7 +9234,7 @@ export type ReportSpamMessageErrors = {
      */
     404: {
         error: {
-            code: 'message_not_found' | 'provider_message_not_found';
+            code: 'message_not_found' | 'provider_message_not_found' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -9261,7 +9247,7 @@ export type ReportSpamMessageErrors = {
      */
     409: {
         error: {
-            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'connection_scope_missing' | 'connection_unreadable' | 'message_deleted';
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'connection_scope_missing' | 'connection_unreadable' | 'message_deleted' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -9274,7 +9260,7 @@ export type ReportSpamMessageErrors = {
      */
     422: {
         error: {
-            code: 'move_unsupported';
+            code: 'move_unsupported' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -9287,7 +9273,7 @@ export type ReportSpamMessageErrors = {
      */
     429: {
         error: {
-            code: 'provider_budget_exhausted';
+            code: 'provider_budget_exhausted' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -9300,7 +9286,7 @@ export type ReportSpamMessageErrors = {
      */
     503: {
         error: {
-            code: 'provider_rate_limited' | 'provider_unavailable';
+            code: 'provider_rate_limited' | 'provider_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -9336,7 +9322,7 @@ export type MarkNotSpamMessageErrors = {
      */
     400: {
         error: {
-            code: 'invalid_request';
+            code: 'invalid_request' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -9349,7 +9335,7 @@ export type MarkNotSpamMessageErrors = {
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_not_granted';
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_not_granted' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -9362,7 +9348,7 @@ export type MarkNotSpamMessageErrors = {
      */
     404: {
         error: {
-            code: 'message_not_found' | 'provider_message_not_found';
+            code: 'message_not_found' | 'provider_message_not_found' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -9375,7 +9361,7 @@ export type MarkNotSpamMessageErrors = {
      */
     409: {
         error: {
-            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'connection_scope_missing' | 'connection_unreadable' | 'message_deleted';
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'connection_scope_missing' | 'connection_unreadable' | 'message_deleted' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -9388,7 +9374,7 @@ export type MarkNotSpamMessageErrors = {
      */
     422: {
         error: {
-            code: 'move_unsupported';
+            code: 'move_unsupported' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -9401,7 +9387,7 @@ export type MarkNotSpamMessageErrors = {
      */
     429: {
         error: {
-            code: 'provider_budget_exhausted';
+            code: 'provider_budget_exhausted' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -9414,7 +9400,7 @@ export type MarkNotSpamMessageErrors = {
      */
     503: {
         error: {
-            code: 'provider_rate_limited' | 'provider_unavailable';
+            code: 'provider_rate_limited' | 'provider_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -9543,7 +9529,7 @@ export type SendMessageErrors = {
      */
     400: {
         error: {
-            code: 'body_too_complex' | 'invalid_request';
+            code: 'body_too_complex' | 'invalid_request' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -9556,7 +9542,7 @@ export type SendMessageErrors = {
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_not_granted' | 'access_token_required' | 'sending_not_approved';
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_not_granted' | 'access_token_required' | 'sending_not_approved' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -9569,7 +9555,7 @@ export type SendMessageErrors = {
      */
     404: {
         error: {
-            code: 'attachment_not_found' | 'forward_target_not_found' | 'mailbox_not_found' | 'reply_target_not_found' | 'signature_not_found' | 'template_not_found' | 'upload_not_found';
+            code: 'attachment_not_found' | 'forward_target_not_found' | 'mailbox_not_found' | 'reply_target_not_found' | 'signature_not_found' | 'template_not_found' | 'upload_not_found' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -9582,7 +9568,7 @@ export type SendMessageErrors = {
      */
     409: {
         error: {
-            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'connection_scope_missing' | 'connection_unreadable' | 'message_not_stored' | 'send_in_progress' | 'send_outcome_unknown' | 'sending_paused' | 'sent_folder_missing';
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'connection_scope_missing' | 'connection_unreadable' | 'message_not_stored' | 'send_in_progress' | 'send_outcome_unknown' | 'sending_paused' | 'sent_folder_missing' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -9595,7 +9581,7 @@ export type SendMessageErrors = {
      */
     413: {
         error: {
-            code: 'message_too_large';
+            code: 'message_too_large' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -9608,7 +9594,7 @@ export type SendMessageErrors = {
      */
     415: {
         error: {
-            code: 'unsupported_media_type';
+            code: 'unsupported_media_type' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -9621,7 +9607,7 @@ export type SendMessageErrors = {
      */
     422: {
         error: {
-            code: 'from_name_unsupported' | 'idempotency_key_reused' | 'invalid_recipient' | 'message_body_too_large' | 'reply_quote_unavailable' | 'template_placeholder_invalid' | 'template_placeholder_missing' | 'too_many_recipients';
+            code: 'from_name_unsupported' | 'idempotency_key_reused' | 'invalid_recipient' | 'message_body_too_large' | 'reply_quote_unavailable' | 'template_placeholder_invalid' | 'template_placeholder_missing' | 'too_many_recipients' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -9634,7 +9620,7 @@ export type SendMessageErrors = {
      */
     429: {
         error: {
-            code: 'mailbox_cap_reached' | 'provider_budget_exhausted' | 'provider_send_limit' | 'send_rate_limited';
+            code: 'mailbox_cap_reached' | 'provider_budget_exhausted' | 'provider_send_limit' | 'send_rate_limited' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -9647,7 +9633,7 @@ export type SendMessageErrors = {
      */
     503: {
         error: {
-            code: 'provider_rate_limited' | 'provider_unavailable';
+            code: 'provider_rate_limited' | 'provider_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -9789,7 +9775,7 @@ export type CreateDraftErrors = {
      */
     400: {
         error: {
-            code: 'body_too_complex' | 'invalid_request';
+            code: 'body_too_complex' | 'invalid_request' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -9802,7 +9788,7 @@ export type CreateDraftErrors = {
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_not_granted' | 'access_token_required';
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_not_granted' | 'access_token_required' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -9815,7 +9801,7 @@ export type CreateDraftErrors = {
      */
     404: {
         error: {
-            code: 'attachment_not_found' | 'forward_target_not_found' | 'mailbox_not_found' | 'reply_target_not_found' | 'signature_not_found' | 'template_not_found' | 'upload_not_found';
+            code: 'attachment_not_found' | 'forward_target_not_found' | 'mailbox_not_found' | 'reply_target_not_found' | 'signature_not_found' | 'template_not_found' | 'upload_not_found' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -9828,7 +9814,7 @@ export type CreateDraftErrors = {
      */
     409: {
         error: {
-            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'connection_scope_missing' | 'connection_unreadable' | 'draft_changed_at_provider' | 'draft_etag_mismatch' | 'drafts_folder_missing' | 'drafts_not_subscribed' | 'mailbox_legal_hold' | 'message_not_stored' | 'storage_disabled';
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'connection_scope_missing' | 'connection_unreadable' | 'draft_changed_at_provider' | 'draft_etag_mismatch' | 'drafts_folder_missing' | 'drafts_not_subscribed' | 'mailbox_legal_hold' | 'message_not_stored' | 'storage_disabled' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -9841,7 +9827,7 @@ export type CreateDraftErrors = {
      */
     413: {
         error: {
-            code: 'message_too_large';
+            code: 'message_too_large' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -9854,7 +9840,7 @@ export type CreateDraftErrors = {
      */
     415: {
         error: {
-            code: 'unsupported_media_type';
+            code: 'unsupported_media_type' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -9867,7 +9853,7 @@ export type CreateDraftErrors = {
      */
     422: {
         error: {
-            code: 'from_name_unsupported' | 'message_body_too_large' | 'reply_quote_unavailable' | 'template_placeholder_invalid' | 'template_placeholder_missing' | 'too_many_recipients';
+            code: 'from_name_unsupported' | 'message_body_too_large' | 'reply_quote_unavailable' | 'template_placeholder_invalid' | 'template_placeholder_missing' | 'too_many_recipients' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -9880,7 +9866,7 @@ export type CreateDraftErrors = {
      */
     429: {
         error: {
-            code: 'provider_budget_exhausted';
+            code: 'provider_budget_exhausted' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -9893,7 +9879,7 @@ export type CreateDraftErrors = {
      */
     503: {
         error: {
-            code: 'provider_rate_limited' | 'provider_unavailable';
+            code: 'provider_rate_limited' | 'provider_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -9934,7 +9920,7 @@ export type DeleteDraftErrors = {
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_not_granted' | 'access_token_required';
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_not_granted' | 'access_token_required' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -9947,7 +9933,7 @@ export type DeleteDraftErrors = {
      */
     404: {
         error: {
-            code: 'draft_not_found';
+            code: 'draft_not_found' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -9960,7 +9946,7 @@ export type DeleteDraftErrors = {
      */
     409: {
         error: {
-            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'connection_scope_missing' | 'connection_unreadable' | 'draft_changed_at_provider' | 'draft_etag_mismatch' | 'drafts_folder_missing' | 'drafts_not_subscribed' | 'mailbox_legal_hold' | 'message_not_stored' | 'storage_disabled';
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'connection_scope_missing' | 'connection_unreadable' | 'draft_changed_at_provider' | 'draft_etag_mismatch' | 'drafts_folder_missing' | 'drafts_not_subscribed' | 'mailbox_legal_hold' | 'message_not_stored' | 'storage_disabled' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -9973,7 +9959,7 @@ export type DeleteDraftErrors = {
      */
     503: {
         error: {
-            code: 'provider_rate_limited' | 'provider_unavailable';
+            code: 'provider_rate_limited' | 'provider_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -10089,7 +10075,7 @@ export type UpdateDraftErrors = {
      */
     400: {
         error: {
-            code: 'body_too_complex' | 'invalid_request';
+            code: 'body_too_complex' | 'invalid_request' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -10102,7 +10088,7 @@ export type UpdateDraftErrors = {
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_not_granted' | 'access_token_required';
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_not_granted' | 'access_token_required' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -10115,7 +10101,7 @@ export type UpdateDraftErrors = {
      */
     404: {
         error: {
-            code: 'attachment_not_found' | 'draft_not_found' | 'signature_not_found' | 'template_not_found' | 'upload_not_found';
+            code: 'attachment_not_found' | 'draft_not_found' | 'signature_not_found' | 'template_not_found' | 'upload_not_found' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -10128,7 +10114,7 @@ export type UpdateDraftErrors = {
      */
     409: {
         error: {
-            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'connection_scope_missing' | 'connection_unreadable' | 'draft_changed_at_provider' | 'draft_etag_mismatch' | 'drafts_folder_missing' | 'drafts_not_subscribed' | 'mailbox_legal_hold' | 'message_not_stored' | 'storage_disabled';
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'connection_scope_missing' | 'connection_unreadable' | 'draft_changed_at_provider' | 'draft_etag_mismatch' | 'drafts_folder_missing' | 'drafts_not_subscribed' | 'mailbox_legal_hold' | 'message_not_stored' | 'storage_disabled' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -10141,7 +10127,7 @@ export type UpdateDraftErrors = {
      */
     413: {
         error: {
-            code: 'message_too_large';
+            code: 'message_too_large' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -10154,7 +10140,7 @@ export type UpdateDraftErrors = {
      */
     415: {
         error: {
-            code: 'unsupported_media_type';
+            code: 'unsupported_media_type' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -10167,7 +10153,7 @@ export type UpdateDraftErrors = {
      */
     422: {
         error: {
-            code: 'from_name_unsupported' | 'message_body_too_large' | 'reply_quote_unavailable' | 'template_placeholder_invalid' | 'template_placeholder_missing' | 'too_many_recipients';
+            code: 'from_name_unsupported' | 'message_body_too_large' | 'reply_quote_unavailable' | 'template_placeholder_invalid' | 'template_placeholder_missing' | 'too_many_recipients' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -10180,7 +10166,7 @@ export type UpdateDraftErrors = {
      */
     429: {
         error: {
-            code: 'provider_budget_exhausted';
+            code: 'provider_budget_exhausted' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -10193,7 +10179,7 @@ export type UpdateDraftErrors = {
      */
     503: {
         error: {
-            code: 'provider_rate_limited' | 'provider_unavailable';
+            code: 'provider_rate_limited' | 'provider_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -10240,7 +10226,7 @@ export type SendDraftErrors = {
      */
     400: {
         error: {
-            code: 'invalid_request';
+            code: 'invalid_request' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -10253,7 +10239,7 @@ export type SendDraftErrors = {
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_not_granted' | 'sending_not_approved';
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_not_granted' | 'sending_not_approved' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -10266,7 +10252,7 @@ export type SendDraftErrors = {
      */
     404: {
         error: {
-            code: 'attachment_not_found' | 'draft_not_found' | 'upload_not_found';
+            code: 'attachment_not_found' | 'draft_not_found' | 'upload_not_found' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -10279,7 +10265,7 @@ export type SendDraftErrors = {
      */
     409: {
         error: {
-            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'connection_scope_missing' | 'connection_unreadable' | 'draft_changed_at_provider' | 'draft_etag_mismatch' | 'mailbox_legal_hold' | 'send_in_progress' | 'send_outcome_unknown' | 'sending_paused' | 'sent_folder_missing';
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'connection_scope_missing' | 'connection_unreadable' | 'draft_changed_at_provider' | 'draft_etag_mismatch' | 'mailbox_legal_hold' | 'send_in_progress' | 'send_outcome_unknown' | 'sending_paused' | 'sent_folder_missing' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -10292,7 +10278,7 @@ export type SendDraftErrors = {
      */
     413: {
         error: {
-            code: 'message_too_large';
+            code: 'message_too_large' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -10305,7 +10291,7 @@ export type SendDraftErrors = {
      */
     415: {
         error: {
-            code: 'unsupported_media_type';
+            code: 'unsupported_media_type' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -10318,7 +10304,7 @@ export type SendDraftErrors = {
      */
     422: {
         error: {
-            code: 'idempotency_key_reused' | 'invalid_recipient' | 'message_body_too_large' | 'no_recipients' | 'too_many_recipients';
+            code: 'idempotency_key_reused' | 'invalid_recipient' | 'message_body_too_large' | 'no_recipients' | 'too_many_recipients' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -10331,7 +10317,7 @@ export type SendDraftErrors = {
      */
     429: {
         error: {
-            code: 'mailbox_cap_reached' | 'provider_send_limit' | 'send_rate_limited';
+            code: 'mailbox_cap_reached' | 'provider_send_limit' | 'send_rate_limited' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -10344,7 +10330,7 @@ export type SendDraftErrors = {
      */
     503: {
         error: {
-            code: 'provider_rate_limited' | 'provider_unavailable';
+            code: 'provider_rate_limited' | 'provider_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -10453,7 +10439,7 @@ export type ListThreadsData = {
          */
         enrichmentContains?: {
             [key: string]: unknown;
-        } | string;
+        };
         /**
          * Only threads where a value inside `threadEnrichment` passes a comparison: `{"path": "company.id", "op": "eq", "value": "c-17"}`. `path` starts at a key of `threadEnrichment` itself, segments are letters, digits and `_`, and `[*]` after a segment means any entry of that list. `op` and `value` work as in `enrichmentPath` on messages. In a query string, pass it JSON-encoded.
          */
@@ -10461,13 +10447,13 @@ export type ListThreadsData = {
             path: string;
             op: 'eq' | 'ne' | 'gt' | 'gte' | 'lt' | 'lte' | 'startsWith' | 'exists';
             value?: string | number | boolean | null;
-        } | string;
+        };
         /**
          * Only threads with at least one message whose `enrichment` contains this shape, as `enrichmentContains` on `/v1/messages`: `{"application": {"crmId": "42"}}`. In a query string, pass it JSON-encoded.
          */
         messageEnrichmentContains?: {
             [key: string]: unknown;
-        } | string;
+        };
         /**
          * Only threads with at least one message where a value inside `enrichment` passes a comparison, as `enrichmentPath` on `/v1/messages`: `path` starts at `builtin` or `application`. In a query string, pass it JSON-encoded.
          */
@@ -10475,7 +10461,7 @@ export type ListThreadsData = {
             path: string;
             op: 'eq' | 'ne' | 'gt' | 'gte' | 'lt' | 'lte' | 'startsWith' | 'exists';
             value?: string | number | boolean | null;
-        } | string;
+        };
         /**
          * Sort axis. `lastMessageAt` is the most recent message, `firstMessageAt` the first one. Default: `lastMessageAt`.
          */
@@ -10506,7 +10492,7 @@ export type ListThreadsErrors = {
      */
     400: {
         error: {
-            code: 'invalid_cursor' | 'invalid_request';
+            code: 'invalid_cursor' | 'invalid_request' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -10519,7 +10505,7 @@ export type ListThreadsErrors = {
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_token_required' | 'access_not_granted';
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_token_required' | 'access_not_granted' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -10532,7 +10518,7 @@ export type ListThreadsErrors = {
      */
     409: {
         error: {
-            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'connection_scope_missing';
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'connection_scope_missing' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -10545,7 +10531,7 @@ export type ListThreadsErrors = {
      */
     503: {
         error: {
-            code: 'query_too_slow';
+            code: 'query_too_slow' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -10569,7 +10555,7 @@ export type ListThreadsResponses = {
              */
             mailboxId: string;
             providerThreadId: string | null;
-            source: 'gmail' | 'm365' | 'imap';
+            source: 'gmail' | 'm365' | 'imap' | (string & {});
             subject: string | null;
             participants: Array<{
                 name: string | null;
@@ -10592,7 +10578,7 @@ export type ListThreadsResponses = {
              */
             preview: string | null;
             labels: {
-                system: Array<'inbox' | 'archive' | 'drafts' | 'sent' | 'trash' | 'junk' | 'all' | 'flagged' | 'important'>;
+                system: Array<'inbox' | 'archive' | 'drafts' | 'sent' | 'trash' | 'junk' | 'all' | 'flagged' | 'important' | (string & {})>;
                 custom: Array<string>;
             };
             keywords: {
@@ -10665,7 +10651,7 @@ export type QueryThreadsErrors = {
      */
     400: {
         error: {
-            code: 'filter_condition_count_exceeded' | 'filter_depth_exceeded' | 'invalid_cursor' | 'invalid_request';
+            code: 'filter_condition_count_exceeded' | 'filter_depth_exceeded' | 'invalid_cursor' | 'invalid_request' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -10678,7 +10664,7 @@ export type QueryThreadsErrors = {
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_token_required' | 'access_not_granted';
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_token_required' | 'access_not_granted' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -10691,7 +10677,7 @@ export type QueryThreadsErrors = {
      */
     409: {
         error: {
-            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'connection_scope_missing';
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'connection_scope_missing' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -10704,7 +10690,7 @@ export type QueryThreadsErrors = {
      */
     415: {
         error: {
-            code: 'unsupported_media_type';
+            code: 'unsupported_media_type' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -10717,7 +10703,7 @@ export type QueryThreadsErrors = {
      */
     503: {
         error: {
-            code: 'query_too_slow';
+            code: 'query_too_slow' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -10741,7 +10727,7 @@ export type QueryThreadsResponses = {
              */
             mailboxId: string;
             providerThreadId: string | null;
-            source: 'gmail' | 'm365' | 'imap';
+            source: 'gmail' | 'm365' | 'imap' | (string & {});
             subject: string | null;
             participants: Array<{
                 name: string | null;
@@ -10764,7 +10750,7 @@ export type QueryThreadsResponses = {
              */
             preview: string | null;
             labels: {
-                system: Array<'inbox' | 'archive' | 'drafts' | 'sent' | 'trash' | 'junk' | 'all' | 'flagged' | 'important'>;
+                system: Array<'inbox' | 'archive' | 'drafts' | 'sent' | 'trash' | 'junk' | 'all' | 'flagged' | 'important' | (string & {})>;
                 custom: Array<string>;
             };
             keywords: {
@@ -10827,7 +10813,7 @@ export type ListSimilarThreadsErrors = {
      */
     400: {
         error: {
-            code: 'invalid_request' | 'mailbox_not_in_group';
+            code: 'invalid_request' | 'mailbox_not_in_group' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -10840,7 +10826,7 @@ export type ListSimilarThreadsErrors = {
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_token_required' | 'access_not_granted';
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_token_required' | 'access_not_granted' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -10853,7 +10839,7 @@ export type ListSimilarThreadsErrors = {
      */
     404: {
         error: {
-            code: 'thread_not_found';
+            code: 'thread_not_found' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -10866,7 +10852,7 @@ export type ListSimilarThreadsErrors = {
      */
     409: {
         error: {
-            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'connection_scope_missing';
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'connection_scope_missing' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -10879,7 +10865,7 @@ export type ListSimilarThreadsErrors = {
      */
     503: {
         error: {
-            code: 'query_too_slow';
+            code: 'query_too_slow' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -10920,7 +10906,7 @@ export type GetThreadErrors = {
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_token_required' | 'access_not_granted';
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_token_required' | 'access_not_granted' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -10933,7 +10919,7 @@ export type GetThreadErrors = {
      */
     404: {
         error: {
-            code: 'thread_not_found';
+            code: 'thread_not_found' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -10946,7 +10932,7 @@ export type GetThreadErrors = {
      */
     409: {
         error: {
-            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'connection_scope_missing';
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'connection_scope_missing' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -10959,7 +10945,7 @@ export type GetThreadErrors = {
      */
     503: {
         error: {
-            code: 'query_too_slow';
+            code: 'query_too_slow' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -10982,7 +10968,7 @@ export type GetThreadResponses = {
          */
         mailboxId: string;
         providerThreadId: string | null;
-        source: 'gmail' | 'm365' | 'imap';
+        source: 'gmail' | 'm365' | 'imap' | (string & {});
         subject: string | null;
         participants: Array<{
             name: string | null;
@@ -11005,7 +10991,7 @@ export type GetThreadResponses = {
          */
         preview: string | null;
         labels: {
-            system: Array<'inbox' | 'archive' | 'drafts' | 'sent' | 'trash' | 'junk' | 'all' | 'flagged' | 'important'>;
+            system: Array<'inbox' | 'archive' | 'drafts' | 'sent' | 'trash' | 'junk' | 'all' | 'flagged' | 'important' | (string & {})>;
             custom: Array<string>;
         };
         keywords: {
@@ -11066,7 +11052,7 @@ export type QueryAddressesErrors = {
      */
     400: {
         error: {
-            code: 'filter_condition_count_exceeded' | 'filter_depth_exceeded' | 'invalid_cursor' | 'invalid_request';
+            code: 'filter_condition_count_exceeded' | 'filter_depth_exceeded' | 'invalid_cursor' | 'invalid_request' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -11079,7 +11065,7 @@ export type QueryAddressesErrors = {
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_token_required' | 'access_not_granted';
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_token_required' | 'access_not_granted' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -11092,7 +11078,7 @@ export type QueryAddressesErrors = {
      */
     409: {
         error: {
-            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'connection_scope_missing';
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'connection_scope_missing' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -11105,7 +11091,7 @@ export type QueryAddressesErrors = {
      */
     415: {
         error: {
-            code: 'unsupported_media_type';
+            code: 'unsupported_media_type' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -11118,7 +11104,7 @@ export type QueryAddressesErrors = {
      */
     503: {
         error: {
-            code: 'query_too_slow';
+            code: 'query_too_slow' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -11171,7 +11157,7 @@ export type PatchMessageEnrichmentErrors = {
      */
     400: {
         error: {
-            code: 'invalid_request';
+            code: 'invalid_request' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -11184,7 +11170,7 @@ export type PatchMessageEnrichmentErrors = {
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_not_granted';
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_not_granted' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -11197,7 +11183,7 @@ export type PatchMessageEnrichmentErrors = {
      */
     404: {
         error: {
-            code: 'message_not_found';
+            code: 'message_not_found' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -11210,7 +11196,7 @@ export type PatchMessageEnrichmentErrors = {
      */
     409: {
         error: {
-            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'connection_scope_missing';
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'connection_scope_missing' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -11223,7 +11209,7 @@ export type PatchMessageEnrichmentErrors = {
      */
     413: {
         error: {
-            code: 'payload_too_large';
+            code: 'payload_too_large' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -11236,7 +11222,7 @@ export type PatchMessageEnrichmentErrors = {
      */
     415: {
         error: {
-            code: 'unsupported_media_type';
+            code: 'unsupported_media_type' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -11249,7 +11235,7 @@ export type PatchMessageEnrichmentErrors = {
      */
     422: {
         error: {
-            code: 'invalid_enrichment';
+            code: 'invalid_enrichment' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -11288,7 +11274,7 @@ export type PatchThreadEnrichmentErrors = {
      */
     400: {
         error: {
-            code: 'invalid_request';
+            code: 'invalid_request' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -11301,7 +11287,7 @@ export type PatchThreadEnrichmentErrors = {
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_not_granted';
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_not_granted' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -11314,7 +11300,7 @@ export type PatchThreadEnrichmentErrors = {
      */
     404: {
         error: {
-            code: 'thread_not_found';
+            code: 'thread_not_found' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -11327,7 +11313,7 @@ export type PatchThreadEnrichmentErrors = {
      */
     409: {
         error: {
-            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'connection_scope_missing';
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'connection_scope_missing' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -11340,7 +11326,7 @@ export type PatchThreadEnrichmentErrors = {
      */
     413: {
         error: {
-            code: 'payload_too_large';
+            code: 'payload_too_large' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -11353,7 +11339,7 @@ export type PatchThreadEnrichmentErrors = {
      */
     415: {
         error: {
-            code: 'unsupported_media_type';
+            code: 'unsupported_media_type' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -11366,7 +11352,7 @@ export type PatchThreadEnrichmentErrors = {
      */
     422: {
         error: {
-            code: 'invalid_enrichment';
+            code: 'invalid_enrichment' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -11399,7 +11385,7 @@ export type ListMailboxesData = {
     body?: never;
     path?: never;
     query?: {
-        status?: 'pending' | 'active' | 'revoked' | 'retained';
+        status?: 'active' | 'revoked' | 'retained';
         provider?: 'gmail' | 'm365' | 'imap';
         /**
          * Your end customer the mailbox belongs to (Whitelabel only). A tenant token reaches exactly the mailboxes with this value. 1 to 255 characters, no control characters.
@@ -11435,7 +11421,7 @@ export type ListMailboxesErrors = {
      */
     400: {
         error: {
-            code: 'invalid_cursor' | 'invalid_request';
+            code: 'invalid_cursor' | 'invalid_request' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -11448,7 +11434,7 @@ export type ListMailboxesErrors = {
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'mailbox_scoped_credential';
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'mailbox_scoped_credential' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -11487,7 +11473,7 @@ export type ListMailboxesResponses = {
 export type ListMailboxesResponse = ListMailboxesResponses[keyof ListMailboxesResponses];
 
 export type ConnectMailboxData = {
-    body?: {
+    body: {
         /**
          * The mail provider. Without it, the provider of a mailbox your organization already reads at this address, otherwise the native provider other mailboxes of the domain use, otherwise the one DNS names for the address (`POST /v1/providers/detect`); a domain that receives mail and names neither Google nor Microsoft is `imap`. Pass it when the detection answers `422 provider_not_detected`.
          */
@@ -11524,7 +11510,7 @@ export type ConnectMailboxData = {
          * Where the end user lands when the flow ends, instead of the InboxCNX result page. Must equal one of the application’s `returnUrls` (`PATCH /v1/application`). The result is appended as query parameters:
          *
          * - `status`: `success`, `error`, `blocked`, `consent_required`, `scope_denied`, `admin_consent_required`, `mailbox_unsupported`, `consent_declined`.
-         * - `reason`, finer than the status: `connected`, `org_denied`, `declined`, `scope_denied`, `consent_required`, `consent_declined`, `blocked`, `proof_mismatch`, `mailbox_unsupported`, `state_invalid`, `provider_error`, `credentials_rejected`, `host_paused`, `unknown`.
+         * - `reason`, finer than the status: `connected`, `org_denied`, `declined`, `scope_denied`, `consent_required`, `consent_declined`, `blocked`, `proof_mismatch`, `mailbox_unsupported`, `state_invalid`, `provider_error`, `credentials_rejected`, `host_paused`, `unknown`. More statuses and reasons may be added.
          * - `ref`: a support reference to quote to InboxCNX (`<provider>-<reason>-<code>`), where one exists.
          * - `mailboxId`: the mailbox, on `success` only.
          * - `state`: the `state` you passed, unchanged.
@@ -11554,7 +11540,7 @@ export type ConnectMailboxErrors = {
      */
     400: {
         error: {
-            code: 'external_tenant_id_not_allowed' | 'external_tenant_id_required' | 'invalid_request' | 'provider_not_supported' | 'return_url_not_allowed';
+            code: 'external_tenant_id_not_allowed' | 'external_tenant_id_required' | 'invalid_request' | 'provider_not_supported' | 'return_url_not_allowed' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -11567,7 +11553,7 @@ export type ConnectMailboxErrors = {
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'connect_requirements_missing';
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'connect_requirements_missing' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -11580,7 +11566,7 @@ export type ConnectMailboxErrors = {
      */
     404: {
         error: {
-            code: 'profile_not_found';
+            code: 'profile_not_found' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -11593,7 +11579,7 @@ export type ConnectMailboxErrors = {
      */
     409: {
         error: {
-            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'profile_archived';
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'profile_archived' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -11606,7 +11592,7 @@ export type ConnectMailboxErrors = {
      */
     415: {
         error: {
-            code: 'unsupported_media_type';
+            code: 'unsupported_media_type' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -11619,7 +11605,7 @@ export type ConnectMailboxErrors = {
      */
     422: {
         error: {
-            code: 'mail_domain_not_found' | 'provider_not_detected';
+            code: 'mail_domain_not_found' | 'provider_not_detected' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -11668,7 +11654,7 @@ export type RevokeMailboxErrors = {
      */
     400: {
         error: {
-            code: 'external_actor_not_allowed' | 'invalid_request';
+            code: 'external_actor_not_allowed' | 'invalid_request' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -11681,7 +11667,7 @@ export type RevokeMailboxErrors = {
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated';
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -11694,7 +11680,7 @@ export type RevokeMailboxErrors = {
      */
     404: {
         error: {
-            code: 'mailbox_not_found';
+            code: 'mailbox_not_found' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -11712,7 +11698,7 @@ export type RevokeMailboxResponses = {
      */
     202: {
         id: string;
-        status: 'revoked' | 'retained';
+        status: 'revoked' | 'retained' | (string & {});
         revokedAt: string;
         /**
          * How many messages a lock or legal hold keeps. `retained` while there are any.
@@ -11738,7 +11724,7 @@ export type GetMailboxErrors = {
      */
     400: {
         error: {
-            code: 'invalid_request';
+            code: 'invalid_request' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -11751,7 +11737,7 @@ export type GetMailboxErrors = {
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated';
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -11764,7 +11750,7 @@ export type GetMailboxErrors = {
      */
     404: {
         error: {
-            code: 'mailbox_not_found';
+            code: 'mailbox_not_found' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -11786,7 +11772,7 @@ export type GetMailboxResponses = {
 export type GetMailboxResponse = GetMailboxResponses[keyof GetMailboxResponses];
 
 export type UpdateMailboxData = {
-    body?: {
+    body: {
         profile?: string;
         /**
          * A consent you collected yourself. It covers the retention of the profile the mailbox ends up on, the current one without `profile`. Ignored when the consent on record covers it already. Refused with `409 consent_declined` when `grantedAt` lies before the end user’s decline. Never adds access: that takes the end user’s login through `POST /v1/mailboxes`.
@@ -11818,7 +11804,7 @@ export type UpdateMailboxErrors = {
      */
     400: {
         error: {
-            code: 'empty_filter' | 'invalid_request' | 'unknown_labels';
+            code: 'empty_filter' | 'invalid_request' | 'unknown_labels' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -11831,7 +11817,7 @@ export type UpdateMailboxErrors = {
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated';
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -11844,7 +11830,7 @@ export type UpdateMailboxErrors = {
      */
     404: {
         error: {
-            code: 'mailbox_not_found' | 'profile_not_found';
+            code: 'mailbox_not_found' | 'profile_not_found' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -11857,7 +11843,7 @@ export type UpdateMailboxErrors = {
      */
     409: {
         error: {
-            code: 'profile_archived' | 'mailbox_revoked' | 'mailbox_group_deleted' | 'connection_unreadable' | 'consent_declined' | 'mailbox_legal_hold' | 'profile_lock_compliance';
+            code: 'profile_archived' | 'mailbox_revoked' | 'mailbox_group_deleted' | 'connection_unreadable' | 'consent_declined' | 'mailbox_legal_hold' | 'profile_lock_compliance' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -11870,7 +11856,7 @@ export type UpdateMailboxErrors = {
      */
     415: {
         error: {
-            code: 'unsupported_media_type';
+            code: 'unsupported_media_type' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -11883,7 +11869,7 @@ export type UpdateMailboxErrors = {
      */
     503: {
         error: {
-            code: 'provider_rate_limited';
+            code: 'provider_rate_limited' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -11907,11 +11893,11 @@ export type UpdateMailboxResponses = {
         /**
          * The mailbox access the end user consented to when the mailbox was connected.
          */
-        access: Array<'read_mail' | 'change_mail' | 'send_mail'>;
+        access: Array<'read_mail' | 'change_mail' | 'send_mail' | (string & {})>;
         /**
          * Access the mailbox’s profile requests that the mailbox cannot use until the end user connects the account again.
          */
-        missingAccess: Array<'read_mail' | 'change_mail' | 'send_mail'>;
+        missingAccess: Array<'read_mail' | 'change_mail' | 'send_mail' | (string & {})>;
         /**
          * The mailbox’s own folders, or `null` when it follows the application’s.
          */
@@ -11956,7 +11942,7 @@ export type CreateAccessTokenErrors = {
      */
     400: {
         error: {
-            code: 'external_tenant_id_not_allowed' | 'invalid_request';
+            code: 'external_tenant_id_not_allowed' | 'invalid_request' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -11969,7 +11955,7 @@ export type CreateAccessTokenErrors = {
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_token_chaining';
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_token_chaining' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -11982,7 +11968,7 @@ export type CreateAccessTokenErrors = {
      */
     404: {
         error: {
-            code: 'mailbox_group_not_found' | 'mailbox_not_found';
+            code: 'mailbox_group_not_found' | 'mailbox_not_found' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -11995,7 +11981,7 @@ export type CreateAccessTokenErrors = {
      */
     409: {
         error: {
-            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'mailbox_not_active';
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'mailbox_not_active' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -12008,7 +11994,7 @@ export type CreateAccessTokenErrors = {
      */
     415: {
         error: {
-            code: 'unsupported_media_type';
+            code: 'unsupported_media_type' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -12051,7 +12037,7 @@ export type ListMailboxLabelsErrors = {
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated';
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -12064,7 +12050,7 @@ export type ListMailboxLabelsErrors = {
      */
     404: {
         error: {
-            code: 'mailbox_not_found';
+            code: 'mailbox_not_found' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -12077,7 +12063,7 @@ export type ListMailboxLabelsErrors = {
      */
     409: {
         error: {
-            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'connection_unreadable';
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'connection_unreadable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -12090,7 +12076,7 @@ export type ListMailboxLabelsErrors = {
      */
     503: {
         error: {
-            code: 'provider_rate_limited';
+            code: 'provider_rate_limited' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -12136,11 +12122,11 @@ export type ListMailboxLabelsResponses = {
             /**
              * How a picker groups it. Gmail category tabs are `category`. Everything else is `user`, M365 categories and IMAP keywords included.
              */
-            type: 'user' | 'category';
+            type: 'user' | 'category' | (string & {});
             /**
              * Which axis changes it: a `folder` is a place for `move`, a `tag` is set through `labels`. Gmail labels and category tabs are tags. M365 folders are folders, M365 categories are tags. IMAP folders are folders, IMAP keywords are tags. `null` only when `missing` is true.
              */
-            kind: 'folder' | 'tag' | null;
+            kind: 'folder' | 'tag' | (string & {}) | null;
             subscribed: boolean;
             /**
              * A subscribed id the mailbox no longer has. `name` and `path` are the id.
@@ -12167,7 +12153,7 @@ export type CancelBackfillErrors = {
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated';
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -12180,7 +12166,7 @@ export type CancelBackfillErrors = {
      */
     404: {
         error: {
-            code: 'backfill_not_found';
+            code: 'backfill_not_found' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -12216,7 +12202,7 @@ export type GetBackfillErrors = {
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated';
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -12229,7 +12215,7 @@ export type GetBackfillErrors = {
      */
     404: {
         error: {
-            code: 'backfill_not_found';
+            code: 'backfill_not_found' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -12248,7 +12234,7 @@ export type GetBackfillResponses = {
     200: {
         id: string;
         mailboxId: string;
-        kind: 'history' | 'catch_up';
+        kind: 'history' | 'catch_up' | (string & {});
         since: string | null;
         /**
          * The end of the range. Always set for a history run.
@@ -12259,7 +12245,7 @@ export type GetBackfillResponses = {
         /**
          * In `mailbox.backfill_completed` always `done` or `cancelled`.
          */
-        status: 'running' | 'done' | 'cancelled';
+        status: 'running' | 'done' | 'cancelled' | (string & {});
         waitingReason: string | null;
         listed: number;
         published: number;
@@ -12275,7 +12261,7 @@ export type GetBackfillResponses = {
 export type GetBackfillResponse = GetBackfillResponses[keyof GetBackfillResponses];
 
 export type StartBackfillData = {
-    body?: {
+    body: {
         since: string;
         roles?: Array<'inbox' | 'sent' | 'archive' | 'drafts' | 'junk' | 'trash'>;
         labels?: Array<string>;
@@ -12304,7 +12290,7 @@ export type StartBackfillErrors = {
      */
     400: {
         error: {
-            code: 'invalid_range' | 'invalid_request' | 'invalid_subset';
+            code: 'invalid_range' | 'invalid_request' | 'invalid_subset' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -12317,7 +12303,7 @@ export type StartBackfillErrors = {
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_not_granted';
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_not_granted' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -12330,7 +12316,7 @@ export type StartBackfillErrors = {
      */
     404: {
         error: {
-            code: 'mailbox_not_found';
+            code: 'mailbox_not_found' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -12343,7 +12329,7 @@ export type StartBackfillErrors = {
      */
     409: {
         error: {
-            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'backfill_running' | 'connection_scope_missing' | 'mailbox_not_processed';
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'backfill_running' | 'connection_scope_missing' | 'mailbox_not_processed' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -12356,7 +12342,7 @@ export type StartBackfillErrors = {
      */
     415: {
         error: {
-            code: 'unsupported_media_type';
+            code: 'unsupported_media_type' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -12369,7 +12355,7 @@ export type StartBackfillErrors = {
      */
     501: {
         error: {
-            code: 'not_implemented';
+            code: 'not_implemented' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -12388,7 +12374,7 @@ export type StartBackfillResponses = {
     201: {
         id: string;
         mailboxId: string;
-        kind: 'history' | 'catch_up';
+        kind: 'history' | 'catch_up' | (string & {});
         since: string | null;
         /**
          * The end of the range. Always set for a history run.
@@ -12399,7 +12385,7 @@ export type StartBackfillResponses = {
         /**
          * In `mailbox.backfill_completed` always `done` or `cancelled`.
          */
-        status: 'running' | 'done' | 'cancelled';
+        status: 'running' | 'done' | 'cancelled' | (string & {});
         waitingReason: string | null;
         listed: number;
         published: number;
@@ -12426,8 +12412,14 @@ export type EstimateBackfillData = {
         until?: string;
         pages?: number;
         pageToken?: string;
-        roles?: string;
-        labels?: string;
+        /**
+         * Repeat the parameter for several values.
+         */
+        roles?: Array<'inbox' | 'sent' | 'archive' | 'drafts' | 'junk' | 'trash'>;
+        /**
+         * Repeat the parameter for several values.
+         */
+        labels?: Array<string>;
     };
     url: '/v1/mailboxes/{id}/backfill-estimate';
 };
@@ -12438,7 +12430,7 @@ export type EstimateBackfillErrors = {
      */
     400: {
         error: {
-            code: 'invalid_page_token' | 'invalid_range' | 'invalid_request' | 'invalid_subset';
+            code: 'invalid_page_token' | 'invalid_range' | 'invalid_request' | 'invalid_subset' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -12451,7 +12443,7 @@ export type EstimateBackfillErrors = {
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_not_granted';
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_not_granted' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -12464,7 +12456,7 @@ export type EstimateBackfillErrors = {
      */
     404: {
         error: {
-            code: 'mailbox_not_found';
+            code: 'mailbox_not_found' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -12477,7 +12469,7 @@ export type EstimateBackfillErrors = {
      */
     409: {
         error: {
-            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'connection_scope_missing' | 'mailbox_not_processed';
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'connection_scope_missing' | 'mailbox_not_processed' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -12490,7 +12482,7 @@ export type EstimateBackfillErrors = {
      */
     501: {
         error: {
-            code: 'not_implemented';
+            code: 'not_implemented' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -12503,7 +12495,7 @@ export type EstimateBackfillErrors = {
      */
     502: {
         error: {
-            code: 'estimate_unavailable';
+            code: 'estimate_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -12516,7 +12508,7 @@ export type EstimateBackfillErrors = {
      */
     503: {
         error: {
-            code: 'provider_rate_limited';
+            code: 'provider_rate_limited' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -12540,7 +12532,7 @@ export type EstimateBackfillResponses = {
         nextPageToken?: string;
         retention: {
             amount: number;
-            unit: 'days' | 'months' | 'years';
+            unit: 'days' | 'months' | 'years' | (string & {});
         } | null;
     };
 };
@@ -12573,7 +12565,7 @@ export type ListBackfillsErrors = {
      */
     400: {
         error: {
-            code: 'invalid_cursor' | 'invalid_request';
+            code: 'invalid_cursor' | 'invalid_request' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -12586,7 +12578,7 @@ export type ListBackfillsErrors = {
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated';
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -12606,7 +12598,7 @@ export type ListBackfillsResponses = {
         data: Array<{
             id: string;
             mailboxId: string;
-            kind: 'history' | 'catch_up';
+            kind: 'history' | 'catch_up' | (string & {});
             since: string | null;
             /**
              * The end of the range. Always set for a history run.
@@ -12617,7 +12609,7 @@ export type ListBackfillsResponses = {
             /**
              * In `mailbox.backfill_completed` always `done` or `cancelled`.
              */
-            status: 'running' | 'done' | 'cancelled';
+            status: 'running' | 'done' | 'cancelled' | (string & {});
             waitingReason: string | null;
             listed: number;
             published: number;
@@ -12666,7 +12658,7 @@ export type GetStatusErrors = {
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'mailbox_scoped_credential';
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'mailbox_scoped_credential' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -12685,12 +12677,11 @@ export type GetStatusResponses = {
     200: {
         data: Array<{
             id: string;
-            mode: 'direct' | 'whitelabel';
+            mode: 'direct' | 'whitelabel' | (string & {});
             webhookConfigured: boolean;
             mailboxes: {
                 total: number;
                 byStatus: {
-                    pending: number;
                     active: number;
                     revoked: number;
                     retained: number;
@@ -12739,7 +12730,7 @@ export type GetUsageErrors = {
      */
     400: {
         error: {
-            code: 'invalid_cursor' | 'invalid_request';
+            code: 'invalid_cursor' | 'invalid_request' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -12752,7 +12743,7 @@ export type GetUsageErrors = {
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated';
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -12765,7 +12756,7 @@ export type GetUsageErrors = {
      */
     503: {
         error: {
-            code: 'usage_unavailable';
+            code: 'usage_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -12783,7 +12774,13 @@ export type GetUsageResponses = {
      */
     200: {
         period: string;
+        /**
+         * Start of the period, inclusive.
+         */
         from: string;
+        /**
+         * End of the period, exclusive.
+         */
         to: string;
         closed: boolean;
         totals: {
