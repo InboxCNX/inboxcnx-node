@@ -2674,6 +2674,19 @@ export type DetectProviderErrors = {
         };
     };
     /**
+     * `unsupported_media_type`: the `Content-Type` of the body is missing or not JSON
+     */
+    415: {
+        error: {
+            code: 'unsupported_media_type';
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
      * `mail_domain_not_found`: the domain of the address does not exist or receives no mail.
      */
     422: {
@@ -2827,6 +2840,19 @@ export type CreateWebhookEndpointErrors = {
     409: {
         error: {
             code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'enrich_endpoint_exists' | 'mailbox_not_active' | 'tenant_key_pending' | 'webhook_endpoint_limit_reached';
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `unsupported_media_type`: the `Content-Type` of the body is missing or not JSON
+     */
+    415: {
+        error: {
+            code: 'unsupported_media_type';
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -3072,6 +3098,19 @@ export type UpdateWebhookEndpointErrors = {
             requestId?: string;
         };
     };
+    /**
+     * `unsupported_media_type`: the `Content-Type` of the body is missing or not JSON
+     */
+    415: {
+        error: {
+            code: 'unsupported_media_type';
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
 };
 
 export type UpdateWebhookEndpointError = UpdateWebhookEndpointErrors[keyof UpdateWebhookEndpointErrors];
@@ -3249,6 +3288,9 @@ export type ListDeliveriesResponses = {
             eventId: string;
             eventType: string;
             status: 'pending' | 'failed' | 'success' | 'dlq' | 'cancelled';
+            /**
+             * The URL of the endpoint at the last attempt. Before the first attempt, the URL of the endpoint when the delivery was created.
+             */
             targetUrl: string | null;
             attemptCount: number;
             responseStatus: number | null;
@@ -3529,6 +3571,19 @@ export type UpdateApplicationErrors = {
             requestId?: string;
         };
     };
+    /**
+     * `unsupported_media_type`: the `Content-Type` of the body is missing or not JSON
+     */
+    415: {
+        error: {
+            code: 'unsupported_media_type';
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
 };
 
 export type UpdateApplicationError = UpdateApplicationErrors[keyof UpdateApplicationErrors];
@@ -3727,6 +3782,19 @@ export type CreateProfileErrors = {
     409: {
         error: {
             code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'profile_key_taken';
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `unsupported_media_type`: the `Content-Type` of the body is missing or not JSON
+     */
+    415: {
+        error: {
+            code: 'unsupported_media_type';
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -4072,6 +4140,19 @@ export type UpdateProfileErrors = {
         };
     };
     /**
+     * `unsupported_media_type`: the `Content-Type` of the body is missing or not JSON
+     */
+    415: {
+        error: {
+            code: 'unsupported_media_type';
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
      * The lock outlasts the retention
      */
     422: {
@@ -4250,6 +4331,19 @@ export type CreateMailboxGroupErrors = {
     409: {
         error: {
             code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'mailbox_not_active' | 'mailbox_tenant_mismatch';
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `unsupported_media_type`: the `Content-Type` of the body is missing or not JSON
+     */
+    415: {
+        error: {
+            code: 'unsupported_media_type';
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -4446,6 +4540,19 @@ export type UpdateMailboxGroupErrors = {
             requestId?: string;
         };
     };
+    /**
+     * `unsupported_media_type`: the `Content-Type` of the body is missing or not JSON
+     */
+    415: {
+        error: {
+            code: 'unsupported_media_type';
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
 };
 
 export type UpdateMailboxGroupError = UpdateMailboxGroupErrors[keyof UpdateMailboxGroupErrors];
@@ -4609,11 +4716,11 @@ export type ListMessagesData = {
 
 export type ListMessagesErrors = {
     /**
-     * Invalid query, malformed cursor, or a page beyond the relevance depth limit. `invalid_request` also for `bodyFormat` without `include=body`. With `source=provider`: `provider_filter_unsupported`, named in `field`: the provider cannot answer that field, `sort`, `order` or `include=total`; query it with `source=local`. `provider_label_required`: an IMAP mailbox needs `label`
+     * Invalid query or malformed cursor. `invalid_request` also for `bodyFormat` without `include=body`. With `source=provider`: `provider_filter_unsupported`, named in `field`: the provider cannot answer that field, `sort`, `order` or `include=total`; query it with `source=local`. `provider_label_required`: an IMAP mailbox needs `label`
      */
     400: {
         error: {
-            code: 'depth_exceeded' | 'invalid_cursor' | 'invalid_request' | 'provider_filter_unsupported' | 'provider_label_required' | 'relevance_requires_q';
+            code: 'invalid_cursor' | 'invalid_request' | 'provider_filter_unsupported' | 'provider_label_required' | 'relevance_requires_q';
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -4753,7 +4860,7 @@ export type QueryMessagesErrors = {
      */
     400: {
         error: {
-            code: 'depth_exceeded' | 'filter_condition_count_exceeded' | 'filter_depth_exceeded' | 'invalid_cursor' | 'invalid_request' | 'provider_filter_unsupported' | 'provider_label_required' | 'relevance_requires_q';
+            code: 'filter_condition_count_exceeded' | 'filter_depth_exceeded' | 'invalid_cursor' | 'invalid_request' | 'provider_filter_unsupported' | 'provider_label_required' | 'relevance_requires_q';
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -4780,6 +4887,19 @@ export type QueryMessagesErrors = {
     409: {
         error: {
             code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'connection_unreadable';
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `unsupported_media_type`: the `Content-Type` of the body is missing or not JSON
+     */
+    415: {
+        error: {
+            code: 'unsupported_media_type';
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -5103,6 +5223,19 @@ export type UpdateMessageErrors = {
         };
     };
     /**
+     * `unsupported_media_type`: the `Content-Type` of the body is missing or not JSON
+     */
+    415: {
+        error: {
+            code: 'unsupported_media_type';
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
      * `move_unsupported`: the mailbox cannot move mail without risking other mail (an IMAP server with neither MOVE nor UIDPLUS). `capabilities.mail.mayMove` of the connection says so up front. Keywords and labels still change
      */
     422: {
@@ -5378,11 +5511,11 @@ export type DownloadRawMessageErrors = {
         };
     };
     /**
-     * `connection_scope_missing`: the end user has not granted `read_mail` to the access token’s mailbox; a reconnect asks for it
+     * `connection_scope_missing`: the end user has not granted `read_mail` to the access token’s mailbox; a reconnect asks for it. `message_not_stored`: InboxCNX does not store this message, and the seven days after its webhook are over
      */
     409: {
         error: {
-            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'connection_scope_missing';
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'connection_scope_missing' | 'message_not_stored';
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -6216,6 +6349,19 @@ export type CreateTemplateErrors = {
         };
     };
     /**
+     * `unsupported_media_type`: the `Content-Type` of the body is missing or not JSON
+     */
+    415: {
+        error: {
+            code: 'unsupported_media_type';
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
      * `template_invalid` with `issues`: a slot, placeholder or CSS rule is refused. `template_asset_not_found` with `names`: an `asset:<name>` names no asset the template can use
      */
     422: {
@@ -6408,6 +6554,19 @@ export type UpdateTemplateErrors = {
         };
     };
     /**
+     * `unsupported_media_type`: the `Content-Type` of the body is missing or not JSON
+     */
+    415: {
+        error: {
+            code: 'unsupported_media_type';
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
      * `template_invalid` with `issues`: a slot, placeholder or CSS rule is refused. `template_asset_not_found` with `names`: an `asset:<name>` names no asset the template can use
      */
     422: {
@@ -6590,6 +6749,19 @@ export type CreateSignatureErrors = {
     404: {
         error: {
             code: 'external_tenant_not_found' | 'mailbox_not_found';
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `unsupported_media_type`: the `Content-Type` of the body is missing or not JSON
+     */
+    415: {
+        error: {
+            code: 'unsupported_media_type';
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -6789,6 +6961,19 @@ export type UpdateSignatureErrors = {
         };
     };
     /**
+     * `unsupported_media_type`: the `Content-Type` of the body is missing or not JSON
+     */
+    415: {
+        error: {
+            code: 'unsupported_media_type';
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
      * `signature_invalid` with `issues`: a slot, `<style>`, placeholder or CSS rule is refused. `template_asset_not_found` with `names`: an `asset:<name>` names no asset the signature can use
      */
     422: {
@@ -6933,6 +7118,19 @@ export type SetApplicationSendDefaultsErrors = {
             requestId?: string;
         };
     };
+    /**
+     * `unsupported_media_type`: the `Content-Type` of the body is missing or not JSON
+     */
+    415: {
+        error: {
+            code: 'unsupported_media_type';
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
 };
 
 export type SetApplicationSendDefaultsError = SetApplicationSendDefaultsErrors[keyof SetApplicationSendDefaultsErrors];
@@ -7012,6 +7210,19 @@ export type SetTenantSendDefaultsErrors = {
             requestId?: string;
         };
     };
+    /**
+     * `unsupported_media_type`: the `Content-Type` of the body is missing or not JSON
+     */
+    415: {
+        error: {
+            code: 'unsupported_media_type';
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
 };
 
 export type SetTenantSendDefaultsError = SetTenantSendDefaultsErrors[keyof SetTenantSendDefaultsErrors];
@@ -7081,6 +7292,19 @@ export type SetMailboxSendDefaultsErrors = {
     404: {
         error: {
             code: 'mailbox_not_found' | 'signature_not_found' | 'template_not_found';
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `unsupported_media_type`: the `Content-Type` of the body is missing or not JSON
+     */
+    415: {
+        error: {
+            code: 'unsupported_media_type';
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -7270,6 +7494,19 @@ export type PreviewSendErrors = {
     413: {
         error: {
             code: 'payload_too_large';
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `unsupported_media_type`: the `Content-Type` of the body is missing or not JSON
+     */
+    415: {
+        error: {
+            code: 'unsupported_media_type';
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -7485,6 +7722,19 @@ export type SetMessageLockErrors = {
         };
     };
     /**
+     * `unsupported_media_type`: the `Content-Type` of the body is missing or not JSON
+     */
+    415: {
+        error: {
+            code: 'unsupported_media_type';
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
      * `lock_exceeds_consent`: the lock ends after the end user’s consent, which counts from the arrival of the mail
      */
     422: {
@@ -7578,6 +7828,19 @@ export type SetMessageLegalHoldErrors = {
             requestId?: string;
         };
     };
+    /**
+     * `unsupported_media_type`: the `Content-Type` of the body is missing or not JSON
+     */
+    415: {
+        error: {
+            code: 'unsupported_media_type';
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
 };
 
 export type SetMessageLegalHoldError = SetMessageLegalHoldErrors[keyof SetMessageLegalHoldErrors];
@@ -7652,6 +7915,19 @@ export type SetMailboxLegalHoldErrors = {
     409: {
         error: {
             code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'mailbox_stores_no_mail';
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `unsupported_media_type`: the `Content-Type` of the body is missing or not JSON
+     */
+    415: {
+        error: {
+            code: 'unsupported_media_type';
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -7744,6 +8020,19 @@ export type LockMailboxErrors = {
     409: {
         error: {
             code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'mailbox_stores_no_mail';
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `unsupported_media_type`: the `Content-Type` of the body is missing or not JSON
+     */
+    415: {
+        error: {
+            code: 'unsupported_media_type';
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -8088,6 +8377,19 @@ export type BatchUpdateMessagesErrors = {
         };
     };
     /**
+     * `unsupported_media_type`: the `Content-Type` of the body is missing or not JSON
+     */
+    415: {
+        error: {
+            code: 'unsupported_media_type';
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
      * `move_unsupported`: the mailbox cannot move mail without risking other mail (an IMAP server with neither MOVE nor UIDPLUS). `capabilities.mail.mayMove` of the connection says so up front. Keywords and labels still change
      */
     422: {
@@ -8200,6 +8502,19 @@ export type BatchTrashMessagesErrors = {
     409: {
         error: {
             code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'connection_scope_missing' | 'connection_unreadable' | 'message_deleted';
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `unsupported_media_type`: the `Content-Type` of the body is missing or not JSON
+     */
+    415: {
+        error: {
+            code: 'unsupported_media_type';
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -8328,6 +8643,19 @@ export type BatchUntrashMessagesErrors = {
         };
     };
     /**
+     * `unsupported_media_type`: the `Content-Type` of the body is missing or not JSON
+     */
+    415: {
+        error: {
+            code: 'unsupported_media_type';
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
      * `move_unsupported`: the mailbox cannot move mail without risking other mail (an IMAP server with neither MOVE nor UIDPLUS). `capabilities.mail.mayMove` of the connection says so up front. Keywords and labels still change
      */
     422: {
@@ -8448,6 +8776,19 @@ export type BatchReportSpamMessagesErrors = {
         };
     };
     /**
+     * `unsupported_media_type`: the `Content-Type` of the body is missing or not JSON
+     */
+    415: {
+        error: {
+            code: 'unsupported_media_type';
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
      * `move_unsupported`: the mailbox cannot move mail without risking other mail (an IMAP server with neither MOVE nor UIDPLUS). `capabilities.mail.mayMove` of the connection says so up front. Keywords and labels still change
      */
     422: {
@@ -8560,6 +8901,19 @@ export type BatchMarkNotSpamMessagesErrors = {
     409: {
         error: {
             code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'connection_scope_missing' | 'connection_unreadable' | 'message_deleted';
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `unsupported_media_type`: the `Content-Type` of the body is missing or not JSON
+     */
+    415: {
+        error: {
+            code: 'unsupported_media_type';
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -9151,6 +9505,9 @@ export type SendMessageData = {
         } | {
             uploadId: string;
             cid?: string;
+        } | {
+            attachmentId: string;
+            cid?: string;
         }>;
         /**
          * The template to apply. Without the field, the mailbox's default, else the tenant's, else the Application's. `null` sends without a template.
@@ -9247,6 +9604,19 @@ export type SendMessageErrors = {
         };
     };
     /**
+     * `unsupported_media_type`: the `Content-Type` of the body is missing or not JSON
+     */
+    415: {
+        error: {
+            code: 'unsupported_media_type';
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
      * `too_many_recipients`: more than 25. `invalid_recipient`: the provider refused an address. `from_name_unsupported`: the provider sends under the mailbox’s own name and takes no `fromName`. `idempotency_key_reused`: the key was used with another body. `template_placeholder_missing`: `context` lacks the values named in `missing`. `template_placeholder_invalid`: a value would break the subject. `reply_quote_unavailable`: `quote` is set and InboxCNX knows no mail of the provider id replied to, or the mail has no date to quote it by. `message_body_too_large`: the rendered text or HTML is over 2 MiB, after Markdown, template, signature and quote
      */
     422: {
@@ -9298,7 +9668,10 @@ export type SendMessageResponses = {
          * The InboxCNX id of the sent mail, the one its `message.received` carries. `GET /v1/messages/{id}` finds it once the sync has stored the mail. `null` when `providerMessageId` is. A sent draft keeps the id it had.
          */
         id: string | null;
-        messageId: string;
+        /**
+         * The `Message-ID` header the mailbox stored. `null` when a draft was sent that had none and the mailbox could not be read back.
+         */
+        messageId: string | null;
         providerMessageId: string | null;
         providerThreadId: string | null;
     };
@@ -9469,6 +9842,19 @@ export type CreateDraftErrors = {
     413: {
         error: {
             code: 'message_too_large';
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `unsupported_media_type`: the `Content-Type` of the body is missing or not JSON
+     */
+    415: {
+        error: {
+            code: 'unsupported_media_type';
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -9764,6 +10150,19 @@ export type UpdateDraftErrors = {
         };
     };
     /**
+     * `unsupported_media_type`: the `Content-Type` of the body is missing or not JSON
+     */
+    415: {
+        error: {
+            code: 'unsupported_media_type';
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
      * `too_many_recipients`. `from_name_unsupported`. `template_placeholder_missing`. `template_placeholder_invalid`. `reply_quote_unavailable`: `quote` is set and InboxCNX knows no mail of the provider id replied to, or the mail has no date to quote it by. `message_body_too_large`: the rendered text or HTML is over 2 MiB, after Markdown, template, signature and quote, or the draft was changed in the mail client beyond that and the change brings no `body`
      */
     422: {
@@ -9902,6 +10301,19 @@ export type SendDraftErrors = {
         };
     };
     /**
+     * `unsupported_media_type`: the `Content-Type` of the body is missing or not JSON
+     */
+    415: {
+        error: {
+            code: 'unsupported_media_type';
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
      * `no_recipients`: the draft has no recipient. `too_many_recipients`. `invalid_recipient`. `idempotency_key_reused`: the key was used for another draft or etag. `message_body_too_large`: the draft was changed in the mail client and its text or HTML is over 2 MiB; change it with a new `body` first
      */
     422: {
@@ -9953,7 +10365,10 @@ export type SendDraftResponses = {
          * The InboxCNX id of the sent mail, the one its `message.received` carries. `GET /v1/messages/{id}` finds it once the sync has stored the mail. `null` when `providerMessageId` is. A sent draft keeps the id it had.
          */
         id: string | null;
-        messageId: string;
+        /**
+         * The `Message-ID` header the mailbox stored. `null` when a draft was sent that had none and the mailbox could not be read back.
+         */
+        messageId: string | null;
         providerMessageId: string | null;
         providerThreadId: string | null;
     };
@@ -10277,6 +10692,19 @@ export type QueryThreadsErrors = {
     409: {
         error: {
             code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'connection_scope_missing';
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `unsupported_media_type`: the `Content-Type` of the body is missing or not JSON
+     */
+    415: {
+        error: {
+            code: 'unsupported_media_type';
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -10673,6 +11101,19 @@ export type QueryAddressesErrors = {
         };
     };
     /**
+     * `unsupported_media_type`: the `Content-Type` of the body is missing or not JSON
+     */
+    415: {
+        error: {
+            code: 'unsupported_media_type';
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
      * The query exceeded the read timeout
      */
     503: {
@@ -10791,6 +11232,19 @@ export type PatchMessageEnrichmentErrors = {
         };
     };
     /**
+     * `unsupported_media_type`: the `Content-Type` of the body is missing or not JSON
+     */
+    415: {
+        error: {
+            code: 'unsupported_media_type';
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
      * `invalid_enrichment`: the patch or its result breaks a rule, named in `rule`: `depth`, `key`, `string` or `size`. Nothing is written
      */
     422: {
@@ -10887,6 +11341,19 @@ export type PatchThreadEnrichmentErrors = {
     413: {
         error: {
             code: 'payload_too_large';
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `unsupported_media_type`: the `Content-Type` of the body is missing or not JSON
+     */
+    415: {
+        error: {
+            code: 'unsupported_media_type';
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -11046,7 +11513,7 @@ export type ConnectMailboxData = {
          * The end user’s consent, when you collected it yourself. Without it the end user passes the InboxCNX consent page first. On a reconnect it is recorded only where the mailbox’s `consentStatus` is `required`, or `declined` with `renewConsent`, and covers the profile of the mailbox.
          */
         consent?: {
-            grantedAt: string | null;
+            grantedAt: string;
             textVersion: string;
         };
         /**
@@ -11127,6 +11594,19 @@ export type ConnectMailboxErrors = {
     409: {
         error: {
             code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'profile_archived';
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `unsupported_media_type`: the `Content-Type` of the body is missing or not JSON
+     */
+    415: {
+        error: {
+            code: 'unsupported_media_type';
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -11312,7 +11792,7 @@ export type UpdateMailboxData = {
          * A consent you collected yourself. It covers the retention of the profile the mailbox ends up on, the current one without `profile`. Ignored when the consent on record covers it already. Refused with `409 consent_declined` when `grantedAt` lies before the end user’s decline. Never adds access: that takes the end user’s login through `POST /v1/mailboxes`.
          */
         consent?: {
-            grantedAt: string | null;
+            grantedAt: string;
             textVersion: string;
         };
         paused?: boolean;
@@ -11378,6 +11858,19 @@ export type UpdateMailboxErrors = {
     409: {
         error: {
             code: 'profile_archived' | 'mailbox_revoked' | 'mailbox_group_deleted' | 'connection_unreadable' | 'consent_declined' | 'mailbox_legal_hold' | 'profile_lock_compliance';
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `unsupported_media_type`: the `Content-Type` of the body is missing or not JSON
+     */
+    415: {
+        error: {
+            code: 'unsupported_media_type';
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -11503,6 +11996,19 @@ export type CreateAccessTokenErrors = {
     409: {
         error: {
             code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'mailbox_not_active';
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `unsupported_media_type`: the `Content-Type` of the body is missing or not JSON
+     */
+    415: {
+        error: {
+            code: 'unsupported_media_type';
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -11838,6 +12344,19 @@ export type StartBackfillErrors = {
     409: {
         error: {
             code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'backfill_running' | 'connection_scope_missing' | 'mailbox_not_processed';
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `unsupported_media_type`: the `Content-Type` of the body is missing or not JSON
+     */
+    415: {
+        error: {
+            code: 'unsupported_media_type';
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.

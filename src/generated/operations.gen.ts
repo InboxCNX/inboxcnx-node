@@ -241,7 +241,7 @@ export type InboxCNXOperations = {
      *
      * The mailbox must subscribe to `drafts` and store mail. A paused mailbox takes drafts; it only does not send.
      *
-     * Recipients are optional until the send. `reply` makes it a reply in the original’s thread, `forward` a forward of a stored message, both as for a send; both are fixed at creation. `mirrored` is fixed too.
+     * Recipients are optional until the send. `reply` makes it a reply in the original’s thread, `forward` a forward of a message, both as for a send; both are fixed at creation. `mirrored` is fixed too. A forward takes all attachments along. To forward only some, set `includeAttachments: false` and name each as `{ attachmentId }`. A draft cannot take attachments from a mail with `stored: false`: `409 message_not_stored`.
      */
     create: Call<'createDraft'>;
     /**
@@ -253,7 +253,7 @@ export type InboxCNXOperations = {
     /**
      * Send a draft
      *
-     * Sends the draft as stored: its content is not rendered again. Takes `write:drafts` and `send:messages`. The rules of `POST /v1/mailboxes/{id}/messages/send` apply: approval, limits, the `Idempotency-Key`, the counting per recipient. The draft keeps its id and enrichment and becomes the sent mail: `draft` turns `null`, the label `sent`, and `draft.sent` reports it. A mirrored draft is sent from the mailbox’s Drafts folder; a changed copy there refuses the send with `draft_changed_at_provider`. `etag` must be the draft’s current one.
+     * Sends the draft as stored: its content is not rendered again. Takes `write:drafts` and `send:messages`. The rules of `POST /v1/mailboxes/{id}/messages/send` apply: approval, limits, the `Idempotency-Key`, the counting per recipient. The draft keeps its id and enrichment and becomes the sent mail: `draft` turns `null`, the label `sent`, and `draft.sent` reports it. A mirrored draft is sent from the mailbox’s Drafts folder; a changed copy there refuses the send with `draft_changed_at_provider`. `etag` must be the draft’s current one. `messageId` is read back from the mailbox after the send.
      */
     send: Call<'sendDraft'>;
     /**
@@ -502,13 +502,13 @@ export type InboxCNXOperations = {
     /**
      * Download an attachment
      *
-     * Streams the bytes of one attachment, to save or process the file. Take the URL from `attachments[].downloadUrl` on a message rather than building it. The content type is the one the sender declared. The attachment of a message InboxCNX does not store (`stored: false`) is read live from the provider and not kept: its URL works once `GET /v1/messages/{id}` has read the message, and each download counts against the provider budget of the mailbox.
+     * Streams the bytes of one attachment, to save or process the file. Take the URL from `attachments[].downloadUrl` on a message rather than building it. The content type is the one the sender declared. The attachment of a message with `stored: false` is served from the copy kept for its webhook for seven days from the `createdAt` of its `message.received`. After that it is read live from the provider and not kept: its URL works once `GET /v1/messages/{id}` has read the message, and each such download counts against the provider budget of the mailbox.
      */
     downloadAttachment: Call<'downloadAttachment'>;
     /**
      * Download a raw message
      *
-     * Streams the raw RFC 822 source of a stored message, to archive it or parse parts the API does not expose. Take the URL from `raw.downloadUrl` on a message rather than building it. `id` is the message id.
+     * Streams the raw RFC 822 source of a message, to archive it or parse parts the API does not expose. Mail with `stored: false` is served for seven days from the `createdAt` of its `message.received`. Take the URL from `raw.downloadUrl` on a message rather than building it. `id` is the message id.
      */
     downloadRawMessage: Call<'downloadRawMessage'>;
     /**
@@ -584,7 +584,7 @@ export type InboxCNXOperations = {
      *
      * Results are paginated the same way as `GET /v1/messages`; `include: ["total"]` adds the number of matches, `include: ["body"]` returns each message whole.
      *
-     * `source: "provider"` asks the mailbox at the provider instead of the stored mail, with the leaves `source` names, and without `sort` or `total`.
+     * `source: "provider"` asks the mailbox at the provider instead of the stored mail, with the leaves `source` names, only with the default `sort`, and without `total`.
      *
      * Message bodies (`body.html`) are returned exactly as the sender wrote them; see `GET /v1/messages/{id}` for how to render them.
      */
@@ -602,9 +602,9 @@ export type InboxCNXOperations = {
      *
      * The body is `text`, `html`, both, or `markdown`. InboxCNX converts what is missing: `html` alone gets a text part, `markdown` becomes an HTML and a text part.
      *
-     * A reply names its target in `reply`: `id` for a stored message, or `providerMessageId` from a webhook. Without `subject` it gets `Re: <original subject>`. A forward names a stored message in `forward.id`: without `subject` it gets `Fwd: <original subject>`, and `includeAttachments` sends the original's stored attachments along. Your `body` is the whole content; the original's text is not quoted. At most 25 recipients across `to`, `cc` and `bcc`.
+     * A reply names its target in `reply`: `id` for a message, or `providerMessageId` from a webhook. Without `subject` it gets `Re: <original subject>`. A forward names a message in `forward.id`: without `subject` it gets `Fwd: <original subject>`. A forward takes all attachments along. To forward only some, set `includeAttachments: false` and name each as `{ attachmentId }`. Your `body` is the whole content; the original's text is not quoted. At most 25 recipients across `to`, `cc` and `bcc`.
      *
-     * Attachments: inline as base64 up to 5 MB in total, larger files as `{ uploadId }` from `POST /v1/uploads`, a forwarded mail's stored attachment as `{ attachmentId }`. The provider sets the size limit, which the connection declares as `capabilities.mail.maxSizeAttachmentsPerEmail` (`GET /v1/mailboxes/{id}`); for IMAP it comes from the mail server and differs per connection. Without a declared limit the mail server refuses a mail too large with `message_too_large`.
+     * Attachments: inline as base64 up to 5 MB in total, larger files as `{ uploadId }` from `POST /v1/uploads`, an attachment of the forwarded mail as `{ attachmentId }`. The provider sets the size limit, which the connection declares as `capabilities.mail.maxSizeAttachmentsPerEmail` (`GET /v1/mailboxes/{id}`); for IMAP it comes from the mail server and differs per connection. Without a declared limit the mail server refuses a mail too large with `message_too_large`.
      *
      * A template and a signature (see Templates and signatures) apply to the mail. `templateId` and `signatureId` name them, each on its own. A field left out takes the default: the mailbox’s, else its tenant’s, else the application’s. `null` sends without one. `context` gives the values of their `{{custom.<key>}}` placeholders. The body and subject sent here are never filled, and a reply keeps its subject.
      *
