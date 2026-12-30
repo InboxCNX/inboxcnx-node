@@ -90,8 +90,8 @@ describe('InboxCNX', () => {
     });
     await inboxcnx.threads.list({
       query: {
-        enrichmentContains: { assignee: { id: 7 } },
-        enrichmentPath: { path: 'assignee.id', op: 'exists' },
+        threadEnrichmentContains: { assignee: { id: 7 } },
+        threadEnrichmentPath: { path: 'assignee.id', op: 'exists' },
         messageEnrichmentContains: enrichment,
         messageEnrichmentPath: path,
         ids: ['a', 'b'],
@@ -99,8 +99,8 @@ describe('InboxCNX', () => {
     });
     expect(requests.map((r) => new URL(r.url).search)).toEqual([
       `?enrichmentContains=${json(enrichment)}&enrichmentPath=${json(path)}&unread=true`,
-      `?enrichmentContains=${json({ assignee: { id: 7 } })}` +
-        `&enrichmentPath=${json({ path: 'assignee.id', op: 'exists' })}` +
+      `?threadEnrichmentContains=${json({ assignee: { id: 7 } })}` +
+        `&threadEnrichmentPath=${json({ path: 'assignee.id', op: 'exists' })}` +
         `&messageEnrichmentContains=${json(enrichment)}` +
         `&messageEnrichmentPath=${json(path)}&ids=a&ids=b`,
     ]);

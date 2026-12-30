@@ -1538,8 +1538,6 @@ export const markNotSpamMessage = <ThrowOnError extends boolean = false>(options
  *
  * Sending must be approved for your organization. A Whitelabel application sends with an access token of the mailbox, its group or its tenant (`POST /v1/mailboxes/token`), as it reads. The call is synchronous: a `200` means the provider took the mail. Every recipient counts as one mail in the mail allowance. The copy the mailbox keeps reaches you as `message.received` with role `sent` and does not count again.
  *
- * `messageId` is the `Message-ID` header the mailbox stored, a string here and a list in `message-v1`. The recipient’s answer carries it in `In-Reply-To`.
- *
  * M365 sends through a draft in the mailbox, which never reaches you as a draft. M365 does not refuse an invalid address at the send: Exchange reports it later with a bounce to the mailbox, and the send counts as sent.
  *
  * IMAP sends over the mailbox’s SMTP server and files one copy in the mailbox’s Sent folder: the server’s own when it files one, else a copy InboxCNX appends. A mailbox without a Sent folder is refused with `sent_folder_missing`. A refused recipient refuses the whole mail with `invalid_recipient`, naming the address; most servers refuse only a domain that takes no mail and report an unknown user later with a bounce. `providerThreadId` is null, as IMAP has no thread id; `providerMessageId` is null when the mail went out and no Sent copy could be filed.
@@ -1642,7 +1640,7 @@ export const updateDraft = <ThrowOnError extends boolean = false>(options: Optio
 /**
  * Send a draft
  *
- * Sends the draft as stored: its content is not rendered again. Takes `write:drafts` and `send:messages`. The rules of `POST /v1/mailboxes/{id}/messages/send` apply: approval, limits, the `Idempotency-Key`, the counting per recipient. The draft keeps its id and enrichment and becomes the sent mail: `draft` turns `null`, the label `sent`, and `draft.sent` reports it. A mirrored draft is sent from the mailbox’s Drafts folder; a changed copy there refuses the send with `draft_changed_at_provider`. `etag` must be the draft’s current one. `messageId` is read back from the mailbox after the send.
+ * Sends the draft as stored: its content is not rendered again. Takes `write:drafts` and `send:messages`. The rules of `POST /v1/mailboxes/{id}/messages/send` apply: approval, limits, the `Idempotency-Key`, the counting per recipient. The draft keeps its id and enrichment and becomes the sent mail: `draft` turns `null`, the label `sent`, and `draft.sent` reports it. A mirrored draft is sent from the mailbox’s Drafts folder; a changed copy there refuses the send with `draft_changed_at_provider`. `etag` must be the draft’s current one. `internetMessageId` is read back from the mailbox after the send.
  */
 export const sendDraft = <ThrowOnError extends boolean = false>(options: Options<SendDraftData, ThrowOnError>): RequestResult<SendDraftResponses, SendDraftErrors, ThrowOnError> => (options.client ?? client).post<SendDraftResponses, SendDraftErrors, ThrowOnError>({
     security: [{
@@ -1673,8 +1671,8 @@ export const sendDraft = <ThrowOnError extends boolean = false>(options: Options
  */
 export const listThreads = <ThrowOnError extends boolean = false>(options?: Options<ListThreadsData, ThrowOnError>): RequestResult<ListThreadsResponses, ListThreadsErrors, ThrowOnError> => (options?.client ?? client).get<ListThreadsResponses, ListThreadsErrors, ThrowOnError>({
     querySerializer: { parameters: {
-            enrichmentContains: { object: { style: 'form' } },
-            enrichmentPath: { object: { style: 'form' } },
+            threadEnrichmentContains: { object: { style: 'form' } },
+            threadEnrichmentPath: { object: { style: 'form' } },
             messageEnrichmentContains: { object: { style: 'form' } },
             messageEnrichmentPath: { object: { style: 'form' } }
         } },
@@ -1827,7 +1825,7 @@ export const patchMessageEnrichment = <ThrowOnError extends boolean = false>(opt
 /**
  * Change a thread’s enrichment
  *
- * Changes your own data on a conversation, `threadEnrichment`, such as who it is assigned to or whether it is open. Advances the thread’s `updatedAt`. The body is a JSON Merge Patch (RFC 7396), sent as `application/merge-patch+json` or `application/json`: a key set to `null` is removed, a nested object is merged key by key, any other value (a list too) replaces what was there, and a key left out stays as it is. Each top-level key the patch names is recorded in `enrichmentProvenance` with your credential, even when its value did not change. Concurrent patches on different keys both survive; on the same key the last one wins. The result of the merge must meet the rules: A JSON object of at most 4 KB serialized and 8 levels deep. Keys `__proto__`, `constructor` and `prototype` are refused, as are strings and keys with `\u0000` or invalid Unicode. No event is sent. Stored only at InboxCNX, never written to the mailbox at the provider. It goes when the mail is no longer stored: a message’s with the message, a thread’s with the thread once its last message is deleted. With retention 0 nothing is stored.
+ * Changes your own data on a conversation, `threadEnrichment`, such as who it is assigned to or whether it is open. Advances the thread’s `updatedAt`. The body is a JSON Merge Patch (RFC 7396), sent as `application/merge-patch+json` or `application/json`: a key set to `null` is removed, a nested object is merged key by key, any other value (a list too) replaces what was there, and a key left out stays as it is. Each top-level key the patch names is recorded in `threadEnrichmentProvenance` with your credential, even when its value did not change. Concurrent patches on different keys both survive; on the same key the last one wins. The result of the merge must meet the rules: A JSON object of at most 4 KB serialized and 8 levels deep. Keys `__proto__`, `constructor` and `prototype` are refused, as are strings and keys with `\u0000` or invalid Unicode. No event is sent. Stored only at InboxCNX, never written to the mailbox at the provider. It goes when the mail is no longer stored: a message’s with the message, a thread’s with the thread once its last message is deleted. With retention 0 nothing is stored.
  */
 export const patchThreadEnrichment = <ThrowOnError extends boolean = false>(options: Options<PatchThreadEnrichmentData, ThrowOnError>): RequestResult<PatchThreadEnrichmentResponses, PatchThreadEnrichmentErrors, ThrowOnError> => (options.client ?? client).patch<PatchThreadEnrichmentResponses, PatchThreadEnrichmentErrors, ThrowOnError>({
     security: [{

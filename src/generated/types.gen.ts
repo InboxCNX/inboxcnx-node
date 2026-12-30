@@ -27,7 +27,7 @@ export type MessageReceivedEvent = {
             stored: boolean;
             providerMessageId: string;
             providerThreadId: string | null;
-            source: 'gmail' | 'm365' | 'imap' | (string & {});
+            provider: 'gmail' | 'm365' | 'imap' | (string & {});
             receivedAt: string | null;
             sentAt: string | null;
             subject: string | null;
@@ -55,7 +55,10 @@ export type MessageReceivedEvent = {
                 name: string | null;
                 email: string;
             }> | null;
-            messageId: Array<string> | null;
+            /**
+             * The `Message-ID` header of the mail in the form `<…>`. `null` when the mail has none or InboxCNX does not know it.
+             */
+            internetMessageId: string | null;
             inReplyTo: Array<string> | null;
             references: Array<string> | null;
             size: number | null;
@@ -68,7 +71,10 @@ export type MessageReceivedEvent = {
             };
             language: string | null;
             preview: string | null;
-            hasAttachment: boolean;
+            /**
+             * `null` when InboxCNX does not know it: a search hit at the provider that is not stored, a mail past its retention, or a mail with too many MIME parts to read.
+             */
+            hasAttachment: boolean | null;
             /**
              * The formats of the mail, each `null` when it has no such part. A webhook always carries `text` and `html`, `GET /v1/messages/{id}` the formats `bodyFormat` asks for; a format not asked for is absent. `truncated` is always present.
              */
@@ -341,7 +347,7 @@ export type BuiltinEnrichment = {
             diagnostic: string | null;
         }>;
         original: {
-            messageId: string | null;
+            internetMessageId: string | null;
             subject: string | null;
         } | null;
     } | {
@@ -388,7 +394,10 @@ export type BuiltinEnrichment = {
                  */
                 sentAt: string | null;
                 sentAtRaw: string | null;
-                messageId: string | null;
+                /**
+                 * The `Message-ID` as the quoted header states it, with or without angle brackets.
+                 */
+                internetMessageId: string | null;
             } | null;
             /**
              * Set for a mail forwarded as a `message/rfc822` attachment.
@@ -526,14 +535,16 @@ export type BuiltinEnrichment = {
  */
 export type EnrichmentProvenance = {
     [key: string]: {
-        /**
-         * `enrichment`: your enrichment endpoint. `api`: a PATCH.
-         */
-        setBy: 'enrichment' | 'api' | (string & {});
-        /**
-         * The credential of the PATCH: the API key’s id, the parent key’s id for an access token, `usr_…` for a dashboard user.
-         */
-        apiKeyId?: string;
+        setBy: {
+            /**
+             * `enrichment`: your enrichment endpoint. `api_key`: a `PATCH` through the API. `user`: a change in the dashboard.
+             */
+            type: 'enrichment' | 'api_key' | 'user' | (string & {});
+            /**
+             * The API key’s id, for an access token its parent key’s, or the dashboard user’s id. `null` for `enrichment`, and for data written before this was recorded.
+             */
+            id: string | null;
+        };
         /**
          * When the key was last written.
          */
@@ -601,7 +612,7 @@ export type MessageDeletedEvent = {
             /**
              * The provider deleted the mail, and a lock or a legal hold keeps the stored copy at this moment.
              */
-            archived: boolean;
+            preserved: boolean;
         };
     };
 };
@@ -652,7 +663,7 @@ export type MessageEnrichEvent = {
             id: string;
             providerMessageId: string;
             providerThreadId: string | null;
-            source: 'gmail' | 'm365' | 'imap' | (string & {});
+            provider: 'gmail' | 'm365' | 'imap' | (string & {});
             receivedAt: string | null;
             sentAt: string | null;
             subject: string | null;
@@ -680,7 +691,10 @@ export type MessageEnrichEvent = {
                 name: string | null;
                 email: string;
             }> | null;
-            messageId: Array<string> | null;
+            /**
+             * The `Message-ID` header of the mail in the form `<…>`. `null` when the mail has none or InboxCNX does not know it.
+             */
+            internetMessageId: string | null;
             inReplyTo: Array<string> | null;
             references: Array<string> | null;
             size: number | null;
@@ -693,7 +707,10 @@ export type MessageEnrichEvent = {
             };
             language: string | null;
             preview: string | null;
-            hasAttachment: boolean;
+            /**
+             * `null` when InboxCNX does not know it: a search hit at the provider that is not stored, a mail past its retention, or a mail with too many MIME parts to read.
+             */
+            hasAttachment: boolean | null;
             /**
              * The formats of the mail, each `null` when it has no such part. A webhook always carries `text` and `html`, `GET /v1/messages/{id}` the formats `bodyFormat` asks for; a format not asked for is absent. `truncated` is always present.
              */
@@ -772,18 +789,24 @@ export type Draft = {
 
 export type DraftAuthor = {
     /**
-     * `api`: a write through the Drafts API. `mailbox`: a change in the mail client.
+     * `api_key`: a write through the API. `user`: a write in the dashboard. `mailbox`: a change in the mail client.
      */
-    source: 'api' | 'mailbox' | (string & {});
+    type: 'api_key' | 'user' | 'mailbox' | (string & {});
     /**
-     * The credential of the write: the API key’s id, the parent key’s id for an access token, `usr_…` for a dashboard user.
+     * The API key’s id, for an access token its parent key’s, or the dashboard user’s id. `null` for `mailbox`, and for data written before this was recorded.
      */
-    apiKeyId: string | null;
+    id: string | null;
+    /**
+     * The `externalActorId` of the write, `null` without one.
+     */
     externalId: string | null;
 };
 
+/**
+ * `input` holds what the current content was rendered from: the fields given when the draft was created, each replaced by the last change that gave it. A field never given is absent. `templateId` and `signatureId` are `null` for none. Recipients, `subject`, `fromName` and `attachments` stand on the mail, not in `input`.
+ */
 export type DraftInput = {
-    body: {
+    body?: {
         /**
          * The plain-text part, sent as given.
          */
@@ -797,24 +820,24 @@ export type DraftInput = {
          * CommonMark with GitHub’s tables, strikethrough and autolinks, sent as an HTML part and a text part converted from that HTML. A single line break stays a line break. Raw HTML passes through. `![alt](cid:<cid>)` shows an inline attachment. Send `markdown` on its own, without `text` or `html`.
          */
         markdown: string;
-    } | null;
-    templateId: string | null;
-    signatureId: string | null;
-    context: {
+    };
+    templateId?: string | null;
+    signatureId?: string | null;
+    context?: {
         [key: string]: string;
-    } | null;
-    reply: {
+    };
+    reply?: {
         id: string;
     } | {
         providerMessageId: string;
-    } | null;
-    forward: {
+    };
+    forward?: {
         id: string;
         /**
          * Attach the original’s attachments. Default `true`.
          */
         includeAttachments?: boolean;
-    } | null;
+    };
     quote?: boolean;
     quoteLocale?: 'en' | 'de' | (string & {});
     quoteTimeZone?: string;
@@ -841,7 +864,7 @@ export type DraftCreatedEvent = {
             stored: boolean;
             providerMessageId: string;
             providerThreadId: string | null;
-            source: 'gmail' | 'm365' | 'imap' | (string & {});
+            provider: 'gmail' | 'm365' | 'imap' | (string & {});
             receivedAt: string | null;
             sentAt: string | null;
             subject: string | null;
@@ -869,7 +892,10 @@ export type DraftCreatedEvent = {
                 name: string | null;
                 email: string;
             }> | null;
-            messageId: Array<string> | null;
+            /**
+             * The `Message-ID` header of the mail in the form `<…>`. `null` when the mail has none or InboxCNX does not know it.
+             */
+            internetMessageId: string | null;
             inReplyTo: Array<string> | null;
             references: Array<string> | null;
             size: number | null;
@@ -882,7 +908,10 @@ export type DraftCreatedEvent = {
             };
             language: string | null;
             preview: string | null;
-            hasAttachment: boolean;
+            /**
+             * `null` when InboxCNX does not know it: a search hit at the provider that is not stored, a mail past its retention, or a mail with too many MIME parts to read.
+             */
+            hasAttachment: boolean | null;
             /**
              * The formats of the mail, each `null` when it has no such part. A webhook always carries `text` and `html`, `GET /v1/messages/{id}` the formats `bodyFormat` asks for; a format not asked for is absent. `truncated` is always present.
              */
@@ -964,7 +993,7 @@ export type DraftUpdatedEvent = {
             stored: boolean;
             providerMessageId: string;
             providerThreadId: string | null;
-            source: 'gmail' | 'm365' | 'imap' | (string & {});
+            provider: 'gmail' | 'm365' | 'imap' | (string & {});
             receivedAt: string | null;
             sentAt: string | null;
             subject: string | null;
@@ -992,7 +1021,10 @@ export type DraftUpdatedEvent = {
                 name: string | null;
                 email: string;
             }> | null;
-            messageId: Array<string> | null;
+            /**
+             * The `Message-ID` header of the mail in the form `<…>`. `null` when the mail has none or InboxCNX does not know it.
+             */
+            internetMessageId: string | null;
             inReplyTo: Array<string> | null;
             references: Array<string> | null;
             size: number | null;
@@ -1005,7 +1037,10 @@ export type DraftUpdatedEvent = {
             };
             language: string | null;
             preview: string | null;
-            hasAttachment: boolean;
+            /**
+             * `null` when InboxCNX does not know it: a search hit at the provider that is not stored, a mail past its retention, or a mail with too many MIME parts to read.
+             */
+            hasAttachment: boolean | null;
             /**
              * The formats of the mail, each `null` when it has no such part. A webhook always carries `text` and `html`, `GET /v1/messages/{id}` the formats `bodyFormat` asks for; a format not asked for is absent. `truncated` is always present.
              */
@@ -1087,7 +1122,7 @@ export type DraftSentEvent = {
             stored: boolean;
             providerMessageId: string;
             providerThreadId: string | null;
-            source: 'gmail' | 'm365' | 'imap' | (string & {});
+            provider: 'gmail' | 'm365' | 'imap' | (string & {});
             receivedAt: string | null;
             sentAt: string | null;
             subject: string | null;
@@ -1115,7 +1150,10 @@ export type DraftSentEvent = {
                 name: string | null;
                 email: string;
             }> | null;
-            messageId: Array<string> | null;
+            /**
+             * The `Message-ID` header of the mail in the form `<…>`. `null` when the mail has none or InboxCNX does not know it.
+             */
+            internetMessageId: string | null;
             inReplyTo: Array<string> | null;
             references: Array<string> | null;
             size: number | null;
@@ -1128,7 +1166,10 @@ export type DraftSentEvent = {
             };
             language: string | null;
             preview: string | null;
-            hasAttachment: boolean;
+            /**
+             * `null` when InboxCNX does not know it: a search hit at the provider that is not stored, a mail past its retention, or a mail with too many MIME parts to read.
+             */
+            hasAttachment: boolean | null;
             /**
              * The formats of the mail, each `null` when it has no such part. A webhook always carries `text` and `html`, `GET /v1/messages/{id}` the formats `bodyFormat` asks for; a format not asked for is absent. `truncated` is always present.
              */
@@ -1204,7 +1245,7 @@ export type DraftDeletedEvent = {
             /**
              * The provider deleted the mail, and a lock or a legal hold keeps the stored copy at this moment.
              */
-            archived: boolean;
+            preserved: boolean;
         };
     };
 };
@@ -1442,7 +1483,7 @@ export type Message = {
     stored: boolean;
     providerMessageId: string;
     providerThreadId: string | null;
-    source: 'gmail' | 'm365' | 'imap' | (string & {});
+    provider: 'gmail' | 'm365' | 'imap' | (string & {});
     receivedAt: string | null;
     sentAt: string | null;
     subject: string | null;
@@ -1470,7 +1511,10 @@ export type Message = {
         name: string | null;
         email: string;
     }> | null;
-    messageId: Array<string> | null;
+    /**
+     * The `Message-ID` header of the mail in the form `<…>`. `null` when the mail has none or InboxCNX does not know it.
+     */
+    internetMessageId: string | null;
     inReplyTo: Array<string> | null;
     references: Array<string> | null;
     size: number | null;
@@ -1483,7 +1527,10 @@ export type Message = {
     };
     language: string | null;
     preview: string | null;
-    hasAttachment: boolean;
+    /**
+     * `null` when InboxCNX does not know it: a search hit at the provider that is not stored, a mail past its retention, or a mail with too many MIME parts to read.
+     */
+    hasAttachment: boolean | null;
     /**
      * The formats of the mail, each `null` when it has no such part. A webhook always carries `text` and `html`, `GET /v1/messages/{id}` the formats `bodyFormat` asks for; a format not asked for is absent. `truncated` is always present.
      */
@@ -1546,14 +1593,14 @@ export type Message = {
     /**
      * The legal holds that keep the message: its own and the one on its mailbox. Each is released separately.
      */
-    legalHold: {
+    legalHolds: {
         message: boolean;
         mailbox: boolean;
     };
     /**
      * The provider deleted the mail, and a lock or a legal hold keeps the stored copy at this moment.
      */
-    archived: boolean;
+    preserved: boolean;
     draft: Draft;
 };
 
@@ -1570,7 +1617,7 @@ export type MessageSummary = {
     stored: boolean;
     providerMessageId: string;
     providerThreadId: string | null;
-    source: 'gmail' | 'm365' | 'imap' | (string & {});
+    provider: 'gmail' | 'm365' | 'imap' | (string & {});
     receivedAt: string | null;
     sentAt: string | null;
     subject: string | null;
@@ -1598,7 +1645,10 @@ export type MessageSummary = {
         name: string | null;
         email: string;
     }> | null;
-    messageId: Array<string> | null;
+    /**
+     * The `Message-ID` header of the mail in the form `<…>`. `null` when the mail has none or InboxCNX does not know it.
+     */
+    internetMessageId: string | null;
     inReplyTo: Array<string> | null;
     references: Array<string> | null;
     size: number | null;
@@ -1611,7 +1661,10 @@ export type MessageSummary = {
     };
     language: string | null;
     preview: string | null;
-    hasAttachment: boolean;
+    /**
+     * `null` when InboxCNX does not know it: a search hit at the provider that is not stored, a mail past its retention, or a mail with too many MIME parts to read.
+     */
+    hasAttachment: boolean | null;
     raw: {
         downloadUrl: string | null;
     };
@@ -1635,14 +1688,14 @@ export type MessageSummary = {
     /**
      * The legal holds that keep the message: its own and the one on its mailbox. Each is released separately.
      */
-    legalHold: {
+    legalHolds: {
         message: boolean;
         mailbox: boolean;
     };
     /**
      * The provider deleted the mail, and a lock or a legal hold keeps the stored copy at this moment.
      */
-    archived: boolean;
+    preserved: boolean;
     draft: Draft;
 };
 
@@ -1696,7 +1749,7 @@ export type MessageFilterNode = {
      */
     maxSize?: number;
     /**
-     * Only messages that do (`true`) or do not (`false`) carry at least one attachment.
+     * Only messages that do (`true`) or do not (`false`) carry at least one attachment. `true` and `false` match known values only.
      */
     hasAttachment?: boolean | 'true' | 'false';
     /**
@@ -1748,9 +1801,9 @@ export type MessageFilterNode = {
      */
     legalHold?: boolean | 'true' | 'false';
     /**
-     * Only messages that are (`true`) or are not (`false`) archived: deleted at the provider and kept by a lock or a legal hold.
+     * Only messages that are (`true`) or are not (`false`) preserved: deleted at the provider and kept by a lock or a legal hold.
      */
-    archived?: boolean | 'true' | 'false';
+    preserved?: boolean | 'true' | 'false';
     /**
      * Only messages whose `enrichment` object contains this shape, e.g. `{"application": {"crmId": "42"}}` for what your enrichment endpoint returned. Every field given here must be present, at the same place; further fields do not matter. This checks containment only: no ranges and no search inside a value. In a query string, pass it JSON-encoded.
      */
@@ -1949,7 +2002,7 @@ export type MessageLockResult = {
         mode: 'compliance' | 'governance' | (string & {});
         retainUntil: string | null;
     } | null;
-    legalHold: {
+    legalHolds: {
         message: boolean;
         mailbox: boolean;
     };
@@ -1982,6 +2035,9 @@ export type LockEvent = {
             mode: 'compliance' | 'governance' | (string & {});
             retainUntil: string | null;
         } | null;
+        /**
+         * At `lock` and `legal_hold` the legal hold of the mail, at `mailbox_legal_hold` that of the mailbox, at `deletion` either of the two. At `locks_end` always `false` and without meaning.
+         */
         legalHold: boolean;
     };
     new: {
@@ -1989,6 +2045,9 @@ export type LockEvent = {
             mode: 'compliance' | 'governance' | (string & {});
             retainUntil: string | null;
         } | null;
+        /**
+         * At `lock` and `legal_hold` the legal hold of the mail, at `mailbox_legal_hold` that of the mailbox, at `deletion` either of the two. At `locks_end` always `false` and without meaning.
+         */
         legalHold: boolean;
     };
     actor: {
@@ -2055,7 +2114,7 @@ export type ThreadFilterNode = {
     /**
      * Only threads from this mail provider.
      */
-    source?: 'gmail' | 'm365' | 'imap';
+    provider?: 'gmail' | 'm365' | 'imap';
     /**
      * Only the thread matching this source provider's own thread id (Gmail/M365/IMAP thread id).
      */
@@ -2111,13 +2170,13 @@ export type ThreadFilterNode = {
     /**
      * Only threads whose `threadEnrichment` contains this shape, e.g. `{"assignee": "alice"}`. A nested object or a list matches when it contains the given one. In a query string, pass it JSON-encoded.
      */
-    enrichmentContains?: {
+    threadEnrichmentContains?: {
         [key: string]: unknown;
     } | string;
     /**
      * Only threads where a value inside `threadEnrichment` passes a comparison: `{"path": "company.id", "op": "eq", "value": "c-17"}`. `path` starts at a key of `threadEnrichment` itself, segments are letters, digits and `_`, and `[*]` after a segment means any entry of that list. `op` and `value` work as in `enrichmentPath` on messages. In a query string, pass it JSON-encoded.
      */
-    enrichmentPath?: {
+    threadEnrichmentPath?: {
         path: string;
         op: 'eq' | 'ne' | 'gt' | 'gte' | 'lt' | 'lte' | 'startsWith' | 'exists';
         value?: string | number | boolean | null;
@@ -2157,13 +2216,16 @@ export type SimilarThread = {
      */
     mailboxId: string;
     providerThreadId: string | null;
-    source: 'gmail' | 'm365' | 'imap' | (string & {});
+    provider: 'gmail' | 'm365' | 'imap' | (string & {});
     subject: string | null;
     participants: Array<{
         name: string | null;
         email: string;
     }>;
     messageCount: number;
+    /**
+     * At least one mail of the thread is known to have an attachment.
+     */
     hasAttachment: boolean;
     /**
      * When the earliest stored message arrived. `null` while the thread holds no stored mail.
@@ -2197,7 +2259,7 @@ export type SimilarThread = {
     threadEnrichment: {
         [key: string]: unknown;
     } | null;
-    enrichmentProvenance: EnrichmentProvenance;
+    threadEnrichmentProvenance: EnrichmentProvenance;
     /**
      * How similar the thread is to the one asked about.
      */
@@ -4611,7 +4673,7 @@ export type ListMessagesData = {
          */
         maxSize?: number;
         /**
-         * Only messages that do (`true`) or do not (`false`) carry at least one attachment.
+         * Only messages that do (`true`) or do not (`false`) carry at least one attachment. `true` and `false` match known values only.
          */
         hasAttachment?: boolean | 'true' | 'false';
         /**
@@ -4663,9 +4725,9 @@ export type ListMessagesData = {
          */
         legalHold?: boolean | 'true' | 'false';
         /**
-         * Only messages that are (`true`) or are not (`false`) archived: deleted at the provider and kept by a lock or a legal hold.
+         * Only messages that are (`true`) or are not (`false`) preserved: deleted at the provider and kept by a lock or a legal hold.
          */
-        archived?: boolean | 'true' | 'false';
+        preserved?: boolean | 'true' | 'false';
         /**
          * Only messages whose `enrichment` object contains this shape, e.g. `{"application": {"crmId": "42"}}` for what your enrichment endpoint returned. Every field given here must be present, at the same place; further fields do not matter. This checks containment only: no ranges and no search inside a value. In a query string, pass it JSON-encoded.
          */
@@ -7580,7 +7642,7 @@ export type RemoveMessageLockData = {
 
 export type RemoveMessageLockErrors = {
     /**
-     * `external_actor_not_allowed`: `externalActorId` takes an API key
+     * `external_actor_not_allowed`: a lock takes `externalActorId` only with an API key
      */
     400: {
         error: {
@@ -7668,7 +7730,7 @@ export type SetMessageLockData = {
 
 export type SetMessageLockErrors = {
     /**
-     * Invalid body. `lock_in_past`: `retainUntil` lies in the past. `lock_too_long`: it lies more than 50 years ahead. `external_actor_not_allowed`: `externalActorId` takes an API key
+     * Invalid body. `lock_in_past`: `retainUntil` lies in the past. `lock_too_long`: it lies more than 50 years ahead. `external_actor_not_allowed`: a lock takes `externalActorId` only with an API key
      */
     400: {
         error: {
@@ -7775,7 +7837,7 @@ export type SetMessageLegalHoldData = {
 
 export type SetMessageLegalHoldErrors = {
     /**
-     * Invalid body. `external_actor_not_allowed`: `externalActorId` takes an API key
+     * Invalid body. `external_actor_not_allowed`: a lock takes `externalActorId` only with an API key
      */
     400: {
         error: {
@@ -7869,7 +7931,7 @@ export type SetMailboxLegalHoldData = {
 
 export type SetMailboxLegalHoldErrors = {
     /**
-     * Invalid body. `external_actor_not_allowed`: `externalActorId` takes an API key
+     * Invalid body. `external_actor_not_allowed`: a lock takes `externalActorId` only with an API key
      */
     400: {
         error: {
@@ -7974,7 +8036,7 @@ export type LockMailboxData = {
 
 export type LockMailboxErrors = {
     /**
-     * Invalid body. `lock_in_past`: `retainUntil` lies in the past. `lock_too_long`: it lies more than 50 years ahead. `external_actor_not_allowed`: `externalActorId` takes an API key. `invalid_cursor`
+     * Invalid body. `lock_in_past`: `retainUntil` lies in the past. `lock_too_long`: it lies more than 50 years ahead. `external_actor_not_allowed`: a lock takes `externalActorId` only with an API key. `invalid_cursor`
      */
     400: {
         error: {
@@ -9655,9 +9717,9 @@ export type SendMessageResponses = {
          */
         id: string | null;
         /**
-         * The `Message-ID` header the mailbox stored. `null` when a draft was sent that had none and the mailbox could not be read back.
+         * The `Message-ID` header of the sent mail in the form `<…>`. The recipient’s answer carries it in `In-Reply-To`. `null` when InboxCNX does not know the header.
          */
-        messageId: string | null;
+        internetMessageId: string | null;
         providerMessageId: string | null;
         providerThreadId: string | null;
     };
@@ -9724,9 +9786,9 @@ export type CreateDraftData = {
          */
         quoteTimeZone?: string;
         /**
-         * Who in your application made this change, as your own opaque id. Shown as `lastEditedBy.externalId`.
+         * Who in your system made this change, as your own opaque id. You state it, InboxCNX does not check it. Allowed with an API key and with an access token. Shown as `lastEditedBy.externalId`.
          */
-        externalId?: string;
+        externalActorId?: string;
         /**
          * Without it, an empty text part.
          */
@@ -10039,9 +10101,9 @@ export type UpdateDraftData = {
          */
         quoteTimeZone?: string;
         /**
-         * Who in your application made this change, as your own opaque id. Shown as `lastEditedBy.externalId`.
+         * Who in your system made this change, as your own opaque id. You state it, InboxCNX does not check it. Allowed with an API key and with an access token. Shown as `lastEditedBy.externalId`.
          */
-        externalId?: string;
+        externalActorId?: string;
         body?: {
             /**
              * The plain-text part, sent as given.
@@ -10352,9 +10414,9 @@ export type SendDraftResponses = {
          */
         id: string | null;
         /**
-         * The `Message-ID` header the mailbox stored. `null` when a draft was sent that had none and the mailbox could not be read back.
+         * The `Message-ID` header of the sent mail in the form `<…>`. The recipient’s answer carries it in `In-Reply-To`. `null` when InboxCNX does not know the header.
          */
-        messageId: string | null;
+        internetMessageId: string | null;
         providerMessageId: string | null;
         providerThreadId: string | null;
     };
@@ -10381,7 +10443,7 @@ export type ListThreadsData = {
         /**
          * Only threads from this mail provider.
          */
-        source?: 'gmail' | 'm365' | 'imap';
+        provider?: 'gmail' | 'm365' | 'imap';
         /**
          * Only the thread matching this source provider's own thread id (Gmail/M365/IMAP thread id).
          */
@@ -10437,13 +10499,13 @@ export type ListThreadsData = {
         /**
          * Only threads whose `threadEnrichment` contains this shape, e.g. `{"assignee": "alice"}`. A nested object or a list matches when it contains the given one. In a query string, pass it JSON-encoded.
          */
-        enrichmentContains?: {
+        threadEnrichmentContains?: {
             [key: string]: unknown;
         };
         /**
          * Only threads where a value inside `threadEnrichment` passes a comparison: `{"path": "company.id", "op": "eq", "value": "c-17"}`. `path` starts at a key of `threadEnrichment` itself, segments are letters, digits and `_`, and `[*]` after a segment means any entry of that list. `op` and `value` work as in `enrichmentPath` on messages. In a query string, pass it JSON-encoded.
          */
-        enrichmentPath?: {
+        threadEnrichmentPath?: {
             path: string;
             op: 'eq' | 'ne' | 'gt' | 'gte' | 'lt' | 'lte' | 'startsWith' | 'exists';
             value?: string | number | boolean | null;
@@ -10555,13 +10617,16 @@ export type ListThreadsResponses = {
              */
             mailboxId: string;
             providerThreadId: string | null;
-            source: 'gmail' | 'm365' | 'imap' | (string & {});
+            provider: 'gmail' | 'm365' | 'imap' | (string & {});
             subject: string | null;
             participants: Array<{
                 name: string | null;
                 email: string;
             }>;
             messageCount: number;
+            /**
+             * At least one mail of the thread is known to have an attachment.
+             */
             hasAttachment: boolean;
             /**
              * When the earliest stored message arrived. `null` while the thread holds no stored mail.
@@ -10595,7 +10660,7 @@ export type ListThreadsResponses = {
             threadEnrichment: {
                 [key: string]: unknown;
             } | null;
-            enrichmentProvenance: EnrichmentProvenance;
+            threadEnrichmentProvenance: EnrichmentProvenance;
         }>;
         /**
          * Pass back as `cursor` for the next page. Null on the last page.
@@ -10727,13 +10792,16 @@ export type QueryThreadsResponses = {
              */
             mailboxId: string;
             providerThreadId: string | null;
-            source: 'gmail' | 'm365' | 'imap' | (string & {});
+            provider: 'gmail' | 'm365' | 'imap' | (string & {});
             subject: string | null;
             participants: Array<{
                 name: string | null;
                 email: string;
             }>;
             messageCount: number;
+            /**
+             * At least one mail of the thread is known to have an attachment.
+             */
             hasAttachment: boolean;
             /**
              * When the earliest stored message arrived. `null` while the thread holds no stored mail.
@@ -10767,7 +10835,7 @@ export type QueryThreadsResponses = {
             threadEnrichment: {
                 [key: string]: unknown;
             } | null;
-            enrichmentProvenance: EnrichmentProvenance;
+            threadEnrichmentProvenance: EnrichmentProvenance;
         }>;
         /**
          * Pass back as `cursor` for the next page. Null on the last page.
@@ -10968,13 +11036,16 @@ export type GetThreadResponses = {
          */
         mailboxId: string;
         providerThreadId: string | null;
-        source: 'gmail' | 'm365' | 'imap' | (string & {});
+        provider: 'gmail' | 'm365' | 'imap' | (string & {});
         subject: string | null;
         participants: Array<{
             name: string | null;
             email: string;
         }>;
         messageCount: number;
+        /**
+         * At least one mail of the thread is known to have an attachment.
+         */
         hasAttachment: boolean;
         /**
          * When the earliest stored message arrived. `null` while the thread holds no stored mail.
@@ -11008,7 +11079,7 @@ export type GetThreadResponses = {
         threadEnrichment: {
             [key: string]: unknown;
         } | null;
-        enrichmentProvenance: EnrichmentProvenance;
+        threadEnrichmentProvenance: EnrichmentProvenance;
         /**
          * The threads most similar to this one in its mailbox, best first, as `GET /v1/threads/{id}/similar` returns them. Present only with `include=similar`.
          */
@@ -11375,7 +11446,7 @@ export type PatchThreadEnrichmentResponses = {
         threadEnrichment: {
             [key: string]: unknown;
         } | null;
-        enrichmentProvenance: EnrichmentProvenance;
+        threadEnrichmentProvenance: EnrichmentProvenance;
     };
 };
 
@@ -11650,7 +11721,7 @@ export type RevokeMailboxData = {
 
 export type RevokeMailboxErrors = {
     /**
-     * Invalid query. `external_actor_not_allowed`: `externalActorId` takes an API key
+     * Invalid query. `external_actor_not_allowed`: a lock takes `externalActorId` only with an API key
      */
     400: {
         error: {

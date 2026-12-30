@@ -39,7 +39,7 @@ const normalizeId = (id: string) => id.trim().replace(/^<|>$/g, '');
  * from holds its text. Null when the structure is absent, the step failed or
  * the text was cut, since a partial structure would misplace text.
  */
-export function structureView<M extends { messageId?: readonly string[] | null }>(
+export function structureView<M extends { internetMessageId?: string | null }>(
   structure: Structure | null | undefined,
   threadMessages: readonly M[] = [],
 ): StructureView<M> | null {
@@ -59,7 +59,7 @@ export function structureView<M extends { messageId?: readonly string[] | null }
   };
   const byMessageId = new Map<string, M>();
   for (const m of threadMessages) {
-    for (const id of m.messageId ?? []) byMessageId.set(normalizeId(id), m);
+    if (m.internetMessageId) byMessageId.set(normalizeId(m.internetMessageId), m);
   }
   const own = structure.parts.find((p) => p.kind === 'self' && p.embeddedIn == null);
   return {
@@ -67,7 +67,7 @@ export function structureView<M extends { messageId?: readonly string[] | null }
     embedded: structure.parts
       .filter((p) => p !== own && p.fragmentOf === undefined)
       .map((part) => {
-        const id = part.header?.messageId;
+        const id = part.header?.internetMessageId;
         return {
           part,
           depth: depth(part),

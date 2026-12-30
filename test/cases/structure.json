@@ -38,7 +38,7 @@
             "subject": "Re: Meeting",
             "sentAt": null,
             "sentAtRaw": null,
-            "messageId": "<a1@example.com>"
+            "internetMessageId": "<a1@example.com>"
           },
           "source": null,
           "blocks": [
@@ -62,7 +62,7 @@
             "subject": "Meeting",
             "sentAt": null,
             "sentAtRaw": null,
-            "messageId": "<b2@example.com>"
+            "internetMessageId": "<b2@example.com>"
           },
           "source": null,
           "blocks": [
@@ -77,11 +77,11 @@
     "threadMessages": [
       {
         "id": "msg_a",
-        "messageId": ["a1@example.com"]
+        "internetMessageId": "<a1@example.com>"
       },
       {
         "id": "msg_x",
-        "messageId": ["x@example.com"]
+        "internetMessageId": "<x@example.com>"
       }
     ],
     "expect": {
@@ -156,7 +156,7 @@
             "subject": "Re: Meeting",
             "sentAt": null,
             "sentAtRaw": null,
-            "messageId": "<a1@example.com>"
+            "internetMessageId": "a1@example.com"
           },
           "source": null,
           "blocks": [
@@ -185,11 +185,11 @@
     "threadMessages": [
       {
         "id": "msg_a",
-        "messageId": ["a1@example.com"]
+        "internetMessageId": "<a1@example.com>"
       },
       {
         "id": "msg_x",
-        "messageId": ["x@example.com"]
+        "internetMessageId": "<x@example.com>"
       }
     ],
     "expect": {
@@ -326,7 +326,7 @@
             "subject": "Re: Meeting",
             "sentAt": null,
             "sentAtRaw": null,
-            "messageId": "<a1@example.com>"
+            "internetMessageId": "<a1@example.com>"
           },
           "source": null,
           "blocks": [
@@ -350,7 +350,7 @@
             "subject": "Meeting",
             "sentAt": null,
             "sentAtRaw": null,
-            "messageId": "<b2@example.com>"
+            "internetMessageId": "<b2@example.com>"
           },
           "source": null,
           "blocks": [

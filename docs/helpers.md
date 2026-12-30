@@ -111,7 +111,7 @@ null: its parts still hold the mail's own text. Otherwise:
 - `embedded`: every other part in order, each with its `depth` (the length of
   its `embeddedIn` chain: 1 for a part found in the mail's own text) and the
   thread message it quotes. That message is found by comparing the part's
-  `header.messageId` with the messages' `messageId` values, ignoring
+  `header.internetMessageId` with the messages' `internetMessageId`, ignoring
   surrounding whitespace and angle brackets. Null when none matches. A part
   with `fragmentOf` is left out: it only repeats pieces of the part it names,
   such as the lines an inline answer quotes.

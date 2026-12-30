@@ -256,7 +256,7 @@ describe('structureView', () => {
   type Case = {
     name: string;
     structure: Structure | null;
-    threadMessages: { id: string; messageId: string[] }[];
+    threadMessages: { id: string; internetMessageId: string | null }[];
     expect: {
       view?: null;
       own?: unknown[];
