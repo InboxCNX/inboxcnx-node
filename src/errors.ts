@@ -11,7 +11,7 @@ export class ApiError extends Error {
     message: string,
     /** Identifies the request; quote it to support. */
     readonly requestId: string | null,
-    /** The further fields of `error`, such as the current `etag` of `draft_etag_mismatch`. */
+    /** The further fields of the error, such as `issues` of `invalid_request` or `etag` of `draft_etag_mismatch`. The API reference lists them with each code. */
     readonly details: Record<string, unknown>,
   ) {
     super(message);

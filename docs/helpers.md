@@ -78,7 +78,7 @@ Built from the API's error body `{ "error": { "code", "message", … } }`:
 | `code` | `error.code`; `unexpected_response` when the body is not an InboxCNX error |
 | `message` | `error.message`; for an unexpected body `HTTP <status>: <first 200 characters of the body>` |
 | `requestId` | `error.requestId`, else the `X-Request-Id` header, else null |
-| `details` | every further field of `error`, such as the current `etag` of `draft_etag_mismatch` |
+| `details` | the further fields of the error, such as `issues` of `invalid_request` or `etag` of `draft_etag_mismatch`. The API reference lists them with each code |
 
 ## Pagination
 

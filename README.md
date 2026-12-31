@@ -65,9 +65,10 @@ try {
 }
 ```
 
-`ApiError` carries `status`, `code`, `message`, `requestId` and `details`
-(the further fields of the API's error). Branch on `code`, and quote
-`requestId` when you contact support.
+`ApiError` carries `status`, `code`, `message`, `requestId` and `details`: the
+further fields of the error, such as `issues` of `invalid_request` or `etag` of
+`draft_etag_mismatch`. The API reference lists them with each code. Branch on
+`code`, and quote `requestId` when you contact support.
 
 ### Retries and timeouts
 

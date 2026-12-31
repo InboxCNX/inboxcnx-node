@@ -2559,6 +2559,13 @@ export type ListSealRootsErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             */
+            issues?: Array<{
+                path: Array<string | number>;
+                message: string;
+            }>;
         };
     };
     /**
@@ -2567,6 +2574,19 @@ export type ListSealRootsErrors = {
     429: {
         error: {
             code: 'rate_limited' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `internal_error`: an error on the InboxCNX side
+     */
+    500: {
+        error: {
+            code: 'internal_error' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -2628,6 +2648,26 @@ export type GetSealRootData = {
 
 export type GetSealRootErrors = {
     /**
+     * `invalid_request`: `index` is not a number
+     */
+    400: {
+        error: {
+            code: 'invalid_request' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+            /**
+             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             */
+            issues?: Array<{
+                path: Array<string | number>;
+                message: string;
+            }>;
+        };
+    };
+    /**
      * No root with this index
      */
     404: {
@@ -2646,6 +2686,19 @@ export type GetSealRootErrors = {
     429: {
         error: {
             code: 'rate_limited' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `internal_error`: an error on the InboxCNX side
+     */
+    500: {
+        error: {
+            code: 'internal_error' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -2695,11 +2748,104 @@ export type GetMeData = {
 
 export type GetMeErrors = {
     /**
-     * Missing or invalid credential
+     * `invalid_request`: a parameter or the body is not as described, see `issues`
+     */
+    400: {
+        error: {
+            code: 'invalid_request' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+            /**
+             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             */
+            issues?: Array<{
+                path: Array<string | number>;
+                message: string;
+            }>;
+        };
+    };
+    /**
+     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
      */
     401: {
         error: {
             code: 'missing_authorization' | 'invalid_api_key' | 'revoked' | 'expired' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * The credential is refused: its address or origin is not allowed, or its organization, application or mailbox is blocked, suspended or terminated
+     */
+    403: {
+        error: {
+            code: 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+            /**
+             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+        };
+    };
+    /**
+     * `mailbox_revoked`: the credential is bound to a revoked mailbox. `mailbox_group_deleted`: it is bound to a deleted mailbox group
+     */
+    409: {
+        error: {
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+            /**
+             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+        };
+    };
+    /**
+     * `rate_limited`: too many requests, retry after `Retry-After` seconds
+     */
+    429: {
+        error: {
+            code: 'rate_limited' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `internal_error`: an error on the InboxCNX side
+     */
+    500: {
+        error: {
+            code: 'internal_error' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
+     */
+    503: {
+        error: {
+            code: 'dependency_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -2741,6 +2887,26 @@ export type DetectProviderErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             */
+            issues?: Array<{
+                path: Array<string | number>;
+                message: string;
+            }>;
+        };
+    };
+    /**
+     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     */
+    401: {
+        error: {
+            code: 'missing_authorization' | 'invalid_api_key' | 'revoked' | 'expired' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
         };
     };
     /**
@@ -2754,10 +2920,44 @@ export type DetectProviderErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
     };
     /**
-     * `unsupported_media_type`: the `Content-Type` of the body is missing or not JSON
+     * `mailbox_revoked`: the credential is bound to a revoked mailbox. `mailbox_group_deleted`: it is bound to a deleted mailbox group
+     */
+    409: {
+        error: {
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+            /**
+             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+        };
+    };
+    /**
+     * `payload_too_large`: the request body is too large
+     */
+    413: {
+        error: {
+            code: 'payload_too_large' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `unsupported_media_type`: the body has another content type than described
      */
     415: {
         error: {
@@ -2775,6 +2975,45 @@ export type DetectProviderErrors = {
     422: {
         error: {
             code: 'mail_domain_not_found' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `rate_limited`: too many requests, retry after `Retry-After` seconds
+     */
+    429: {
+        error: {
+            code: 'rate_limited' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `internal_error`: an error on the InboxCNX side
+     */
+    500: {
+        error: {
+            code: 'internal_error' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
+     */
+    503: {
+        error: {
+            code: 'dependency_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -2831,11 +3070,104 @@ export type ListWebhookEndpointsData = {
 
 export type ListWebhookEndpointsErrors = {
     /**
+     * `invalid_request`: a parameter or the body is not as described, see `issues`
+     */
+    400: {
+        error: {
+            code: 'invalid_request' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+            /**
+             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             */
+            issues?: Array<{
+                path: Array<string | number>;
+                message: string;
+            }>;
+        };
+    };
+    /**
+     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     */
+    401: {
+        error: {
+            code: 'missing_authorization' | 'invalid_api_key' | 'revoked' | 'expired' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
      * The credential lacks the `write:webhooks` scope
      */
     403: {
         error: {
             code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+            /**
+             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+        };
+    };
+    /**
+     * `mailbox_revoked`: the credential is bound to a revoked mailbox. `mailbox_group_deleted`: it is bound to a deleted mailbox group
+     */
+    409: {
+        error: {
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+            /**
+             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+        };
+    };
+    /**
+     * `rate_limited`: too many requests, retry after `Retry-After` seconds
+     */
+    429: {
+        error: {
+            code: 'rate_limited' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `internal_error`: an error on the InboxCNX side
+     */
+    500: {
+        error: {
+            code: 'internal_error' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
+     */
+    503: {
+        error: {
+            code: 'dependency_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -2912,6 +3244,26 @@ export type CreateWebhookEndpointErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             */
+            issues?: Array<{
+                path: Array<string | number>;
+                message: string;
+            }>;
+        };
+    };
+    /**
+     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     */
+    401: {
+        error: {
+            code: 'missing_authorization' | 'invalid_api_key' | 'revoked' | 'expired' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
         };
     };
     /**
@@ -2925,6 +3277,10 @@ export type CreateWebhookEndpointErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
     };
     /**
@@ -2951,14 +3307,70 @@ export type CreateWebhookEndpointErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
     };
     /**
-     * `unsupported_media_type`: the `Content-Type` of the body is missing or not JSON
+     * `payload_too_large`: the request body is too large
+     */
+    413: {
+        error: {
+            code: 'payload_too_large' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `unsupported_media_type`: the body has another content type than described
      */
     415: {
         error: {
             code: 'unsupported_media_type' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `rate_limited`: too many requests, retry after `Retry-After` seconds
+     */
+    429: {
+        error: {
+            code: 'rate_limited' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `internal_error`: an error on the InboxCNX side
+     */
+    500: {
+        error: {
+            code: 'internal_error' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
+     */
+    503: {
+        error: {
+            code: 'dependency_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -2999,11 +3411,104 @@ export type ListWebhookEventTypesData = {
 
 export type ListWebhookEventTypesErrors = {
     /**
+     * `invalid_request`: a parameter or the body is not as described, see `issues`
+     */
+    400: {
+        error: {
+            code: 'invalid_request' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+            /**
+             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             */
+            issues?: Array<{
+                path: Array<string | number>;
+                message: string;
+            }>;
+        };
+    };
+    /**
+     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     */
+    401: {
+        error: {
+            code: 'missing_authorization' | 'invalid_api_key' | 'revoked' | 'expired' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
      * The credential lacks the `write:webhooks` scope
      */
     403: {
         error: {
             code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+            /**
+             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+        };
+    };
+    /**
+     * `mailbox_revoked`: the credential is bound to a revoked mailbox. `mailbox_group_deleted`: it is bound to a deleted mailbox group
+     */
+    409: {
+        error: {
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+            /**
+             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+        };
+    };
+    /**
+     * `rate_limited`: too many requests, retry after `Retry-After` seconds
+     */
+    429: {
+        error: {
+            code: 'rate_limited' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `internal_error`: an error on the InboxCNX side
+     */
+    500: {
+        error: {
+            code: 'internal_error' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
+     */
+    503: {
+        error: {
+            code: 'dependency_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -3048,6 +3553,39 @@ export type DeleteWebhookEndpointData = {
 
 export type DeleteWebhookEndpointErrors = {
     /**
+     * `invalid_request`: a parameter or the body is not as described, see `issues`
+     */
+    400: {
+        error: {
+            code: 'invalid_request' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+            /**
+             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             */
+            issues?: Array<{
+                path: Array<string | number>;
+                message: string;
+            }>;
+        };
+    };
+    /**
+     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     */
+    401: {
+        error: {
+            code: 'missing_authorization' | 'invalid_api_key' | 'revoked' | 'expired' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
      * The credential lacks the `write:webhooks` scope
      */
     403: {
@@ -3058,6 +3596,10 @@ export type DeleteWebhookEndpointErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
     };
     /**
@@ -3066,6 +3608,62 @@ export type DeleteWebhookEndpointErrors = {
     404: {
         error: {
             code: 'webhook_endpoint_not_found' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `mailbox_revoked`: the credential is bound to a revoked mailbox. `mailbox_group_deleted`: it is bound to a deleted mailbox group
+     */
+    409: {
+        error: {
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+            /**
+             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+        };
+    };
+    /**
+     * `rate_limited`: too many requests, retry after `Retry-After` seconds
+     */
+    429: {
+        error: {
+            code: 'rate_limited' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `internal_error`: an error on the InboxCNX side
+     */
+    500: {
+        error: {
+            code: 'internal_error' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
+     */
+    503: {
+        error: {
+            code: 'dependency_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -3097,6 +3695,39 @@ export type GetWebhookEndpointData = {
 
 export type GetWebhookEndpointErrors = {
     /**
+     * `invalid_request`: a parameter or the body is not as described, see `issues`
+     */
+    400: {
+        error: {
+            code: 'invalid_request' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+            /**
+             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             */
+            issues?: Array<{
+                path: Array<string | number>;
+                message: string;
+            }>;
+        };
+    };
+    /**
+     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     */
+    401: {
+        error: {
+            code: 'missing_authorization' | 'invalid_api_key' | 'revoked' | 'expired' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
      * The credential lacks the `write:webhooks` scope
      */
     403: {
@@ -3107,6 +3738,10 @@ export type GetWebhookEndpointErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
     };
     /**
@@ -3115,6 +3750,62 @@ export type GetWebhookEndpointErrors = {
     404: {
         error: {
             code: 'webhook_endpoint_not_found' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `mailbox_revoked`: the credential is bound to a revoked mailbox. `mailbox_group_deleted`: it is bound to a deleted mailbox group
+     */
+    409: {
+        error: {
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+            /**
+             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+        };
+    };
+    /**
+     * `rate_limited`: too many requests, retry after `Retry-After` seconds
+     */
+    429: {
+        error: {
+            code: 'rate_limited' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `internal_error`: an error on the InboxCNX side
+     */
+    500: {
+        error: {
+            code: 'internal_error' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
+     */
+    503: {
+        error: {
+            code: 'dependency_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -3171,6 +3862,26 @@ export type UpdateWebhookEndpointErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             */
+            issues?: Array<{
+                path: Array<string | number>;
+                message: string;
+            }>;
+        };
+    };
+    /**
+     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     */
+    401: {
+        error: {
+            code: 'missing_authorization' | 'invalid_api_key' | 'revoked' | 'expired' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
         };
     };
     /**
@@ -3184,6 +3895,10 @@ export type UpdateWebhookEndpointErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
     };
     /**
@@ -3210,14 +3925,70 @@ export type UpdateWebhookEndpointErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
     };
     /**
-     * `unsupported_media_type`: the `Content-Type` of the body is missing or not JSON
+     * `payload_too_large`: the request body is too large
+     */
+    413: {
+        error: {
+            code: 'payload_too_large' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `unsupported_media_type`: the body has another content type than described
      */
     415: {
         error: {
             code: 'unsupported_media_type' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `rate_limited`: too many requests, retry after `Retry-After` seconds
+     */
+    429: {
+        error: {
+            code: 'rate_limited' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `internal_error`: an error on the InboxCNX side
+     */
+    500: {
+        error: {
+            code: 'internal_error' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
+     */
+    503: {
+        error: {
+            code: 'dependency_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -3275,6 +4046,26 @@ export type RotateWebhookSecretErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             */
+            issues?: Array<{
+                path: Array<string | number>;
+                message: string;
+            }>;
+        };
+    };
+    /**
+     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     */
+    401: {
+        error: {
+            code: 'missing_authorization' | 'invalid_api_key' | 'revoked' | 'expired' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
         };
     };
     /**
@@ -3288,6 +4079,10 @@ export type RotateWebhookSecretErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
     };
     /**
@@ -3314,14 +4109,70 @@ export type RotateWebhookSecretErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
     };
     /**
-     * `unsupported_media_type`: the `Content-Type` of the body is missing or not JSON
+     * `payload_too_large`: the request body is too large
+     */
+    413: {
+        error: {
+            code: 'payload_too_large' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `unsupported_media_type`: the body has another content type than described
      */
     415: {
         error: {
             code: 'unsupported_media_type' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `rate_limited`: too many requests, retry after `Retry-After` seconds
+     */
+    429: {
+        error: {
+            code: 'rate_limited' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `internal_error`: an error on the InboxCNX side
+     */
+    500: {
+        error: {
+            code: 'internal_error' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
+     */
+    503: {
+        error: {
+            code: 'dependency_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -3390,6 +4241,26 @@ export type ListDeliveriesErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             */
+            issues?: Array<{
+                path: Array<string | number>;
+                message: string;
+            }>;
+        };
+    };
+    /**
+     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     */
+    401: {
+        error: {
+            code: 'missing_authorization' | 'invalid_api_key' | 'revoked' | 'expired' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
         };
     };
     /**
@@ -3398,6 +4269,66 @@ export type ListDeliveriesErrors = {
     403: {
         error: {
             code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+            /**
+             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+        };
+    };
+    /**
+     * `mailbox_revoked`: the credential is bound to a revoked mailbox. `mailbox_group_deleted`: it is bound to a deleted mailbox group
+     */
+    409: {
+        error: {
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+            /**
+             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+        };
+    };
+    /**
+     * `rate_limited`: too many requests, retry after `Retry-After` seconds
+     */
+    429: {
+        error: {
+            code: 'rate_limited' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `internal_error`: an error on the InboxCNX side
+     */
+    500: {
+        error: {
+            code: 'internal_error' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
+     */
+    503: {
+        error: {
+            code: 'dependency_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -3476,6 +4407,26 @@ export type GetDeliveryStatsErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             */
+            issues?: Array<{
+                path: Array<string | number>;
+                message: string;
+            }>;
+        };
+    };
+    /**
+     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     */
+    401: {
+        error: {
+            code: 'missing_authorization' | 'invalid_api_key' | 'revoked' | 'expired' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
         };
     };
     /**
@@ -3484,6 +4435,66 @@ export type GetDeliveryStatsErrors = {
     403: {
         error: {
             code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+            /**
+             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+        };
+    };
+    /**
+     * `mailbox_revoked`: the credential is bound to a revoked mailbox. `mailbox_group_deleted`: it is bound to a deleted mailbox group
+     */
+    409: {
+        error: {
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+            /**
+             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+        };
+    };
+    /**
+     * `rate_limited`: too many requests, retry after `Retry-After` seconds
+     */
+    429: {
+        error: {
+            code: 'rate_limited' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `internal_error`: an error on the InboxCNX side
+     */
+    500: {
+        error: {
+            code: 'internal_error' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
+     */
+    503: {
+        error: {
+            code: 'dependency_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -3569,6 +4580,39 @@ export type ReplayDeliveryData = {
 
 export type ReplayDeliveryErrors = {
     /**
+     * `invalid_request`: a parameter or the body is not as described, see `issues`
+     */
+    400: {
+        error: {
+            code: 'invalid_request' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+            /**
+             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             */
+            issues?: Array<{
+                path: Array<string | number>;
+                message: string;
+            }>;
+        };
+    };
+    /**
+     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     */
+    401: {
+        error: {
+            code: 'missing_authorization' | 'invalid_api_key' | 'revoked' | 'expired' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
      * The credential lacks the `write:webhooks` scope
      */
     403: {
@@ -3579,6 +4623,10 @@ export type ReplayDeliveryErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
     };
     /**
@@ -3605,6 +4653,10 @@ export type ReplayDeliveryErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
     };
     /**
@@ -3613,6 +4665,45 @@ export type ReplayDeliveryErrors = {
     410: {
         error: {
             code: 'delivery_expired' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `rate_limited`: too many requests, retry after `Retry-After` seconds
+     */
+    429: {
+        error: {
+            code: 'rate_limited' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `internal_error`: an error on the InboxCNX side
+     */
+    500: {
+        error: {
+            code: 'internal_error' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
+     */
+    503: {
+        error: {
+            code: 'dependency_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -3662,6 +4753,26 @@ export type UpdateApplicationErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             */
+            issues?: Array<{
+                path: Array<string | number>;
+                message: string;
+            }>;
+        };
+    };
+    /**
+     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     */
+    401: {
+        error: {
+            code: 'missing_authorization' | 'invalid_api_key' | 'revoked' | 'expired' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
         };
     };
     /**
@@ -3675,6 +4786,10 @@ export type UpdateApplicationErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
     };
     /**
@@ -3691,11 +4806,28 @@ export type UpdateApplicationErrors = {
         };
     };
     /**
-     * The application is terminated
+     * The credential is bound to a revoked mailbox or a deleted mailbox group
      */
     409: {
         error: {
-            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'application_already_terminated' | (string & {});
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+            /**
+             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+        };
+    };
+    /**
+     * `payload_too_large`: the request body is too large
+     */
+    413: {
+        error: {
+            code: 'payload_too_large' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -3704,11 +4836,50 @@ export type UpdateApplicationErrors = {
         };
     };
     /**
-     * `unsupported_media_type`: the `Content-Type` of the body is missing or not JSON
+     * `unsupported_media_type`: the body has another content type than described
      */
     415: {
         error: {
             code: 'unsupported_media_type' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `rate_limited`: too many requests, retry after `Retry-After` seconds
+     */
+    429: {
+        error: {
+            code: 'rate_limited' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `internal_error`: an error on the InboxCNX side
+     */
+    500: {
+        error: {
+            code: 'internal_error' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
+     */
+    503: {
+        error: {
+            code: 'dependency_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -3780,6 +4951,26 @@ export type ListProfilesErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             */
+            issues?: Array<{
+                path: Array<string | number>;
+                message: string;
+            }>;
+        };
+    };
+    /**
+     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     */
+    401: {
+        error: {
+            code: 'missing_authorization' | 'invalid_api_key' | 'revoked' | 'expired' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
         };
     };
     /**
@@ -3788,6 +4979,66 @@ export type ListProfilesErrors = {
     403: {
         error: {
             code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+            /**
+             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+        };
+    };
+    /**
+     * `mailbox_revoked`: the credential is bound to a revoked mailbox. `mailbox_group_deleted`: it is bound to a deleted mailbox group
+     */
+    409: {
+        error: {
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+            /**
+             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+        };
+    };
+    /**
+     * `rate_limited`: too many requests, retry after `Retry-After` seconds
+     */
+    429: {
+        error: {
+            code: 'rate_limited' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `internal_error`: an error on the InboxCNX side
+     */
+    500: {
+        error: {
+            code: 'internal_error' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
+     */
+    503: {
+        error: {
+            code: 'dependency_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -3934,6 +5185,26 @@ export type CreateProfileErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             */
+            issues?: Array<{
+                path: Array<string | number>;
+                message: string;
+            }>;
+        };
+    };
+    /**
+     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     */
+    401: {
+        error: {
+            code: 'missing_authorization' | 'invalid_api_key' | 'revoked' | 'expired' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
         };
     };
     /**
@@ -3947,6 +5218,10 @@ export type CreateProfileErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
     };
     /**
@@ -3960,10 +5235,27 @@ export type CreateProfileErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
     };
     /**
-     * `unsupported_media_type`: the `Content-Type` of the body is missing or not JSON
+     * `payload_too_large`: the request body is too large
+     */
+    413: {
+        error: {
+            code: 'payload_too_large' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `unsupported_media_type`: the body has another content type than described
      */
     415: {
         error: {
@@ -3981,6 +5273,45 @@ export type CreateProfileErrors = {
     422: {
         error: {
             code: 'lock_exceeds_retention' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `rate_limited`: too many requests, retry after `Retry-After` seconds
+     */
+    429: {
+        error: {
+            code: 'rate_limited' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `internal_error`: an error on the InboxCNX side
+     */
+    500: {
+        error: {
+            code: 'internal_error' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
+     */
+    503: {
+        error: {
+            code: 'dependency_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -4060,6 +5391,39 @@ export type DeleteProfileData = {
 
 export type DeleteProfileErrors = {
     /**
+     * `invalid_request`: a parameter or the body is not as described, see `issues`
+     */
+    400: {
+        error: {
+            code: 'invalid_request' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+            /**
+             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             */
+            issues?: Array<{
+                path: Array<string | number>;
+                message: string;
+            }>;
+        };
+    };
+    /**
+     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     */
+    401: {
+        error: {
+            code: 'missing_authorization' | 'invalid_api_key' | 'revoked' | 'expired' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
      * The credential lacks the `write:application` scope
      */
     403: {
@@ -4070,6 +5434,10 @@ export type DeleteProfileErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
     };
     /**
@@ -4091,6 +5459,53 @@ export type DeleteProfileErrors = {
     409: {
         error: {
             code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'default_profile' | 'profile_in_use' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+            /**
+             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+            /**
+             * With `profile_in_use`: How many mailboxes are concerned. With `mailbox_legal_hold` only when a profile is changed.
+             */
+            mailboxCount?: number;
+        };
+    };
+    /**
+     * `rate_limited`: too many requests, retry after `Retry-After` seconds
+     */
+    429: {
+        error: {
+            code: 'rate_limited' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `internal_error`: an error on the InboxCNX side
+     */
+    500: {
+        error: {
+            code: 'internal_error' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
+     */
+    503: {
+        error: {
+            code: 'dependency_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -4122,6 +5537,39 @@ export type GetProfileData = {
 
 export type GetProfileErrors = {
     /**
+     * `invalid_request`: a parameter or the body is not as described, see `issues`
+     */
+    400: {
+        error: {
+            code: 'invalid_request' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+            /**
+             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             */
+            issues?: Array<{
+                path: Array<string | number>;
+                message: string;
+            }>;
+        };
+    };
+    /**
+     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     */
+    401: {
+        error: {
+            code: 'missing_authorization' | 'invalid_api_key' | 'revoked' | 'expired' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
      * The credential lacks the `write:application` scope
      */
     403: {
@@ -4132,6 +5580,10 @@ export type GetProfileErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
     };
     /**
@@ -4140,6 +5592,62 @@ export type GetProfileErrors = {
     404: {
         error: {
             code: 'profile_not_found' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `mailbox_revoked`: the credential is bound to a revoked mailbox. `mailbox_group_deleted`: it is bound to a deleted mailbox group
+     */
+    409: {
+        error: {
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+            /**
+             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+        };
+    };
+    /**
+     * `rate_limited`: too many requests, retry after `Retry-After` seconds
+     */
+    429: {
+        error: {
+            code: 'rate_limited' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `internal_error`: an error on the InboxCNX side
+     */
+    500: {
+        error: {
+            code: 'internal_error' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
+     */
+    503: {
+        error: {
+            code: 'dependency_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -4271,6 +5779,26 @@ export type UpdateProfileErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             */
+            issues?: Array<{
+                path: Array<string | number>;
+                message: string;
+            }>;
+        };
+    };
+    /**
+     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     */
+    401: {
+        error: {
+            code: 'missing_authorization' | 'invalid_api_key' | 'revoked' | 'expired' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
         };
     };
     /**
@@ -4284,6 +5812,10 @@ export type UpdateProfileErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
     };
     /**
@@ -4310,10 +5842,31 @@ export type UpdateProfileErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+            /**
+             * With `mailbox_legal_hold`: How many mailboxes are concerned. With `mailbox_legal_hold` only when a profile is changed.
+             */
+            mailboxCount?: number;
         };
     };
     /**
-     * `unsupported_media_type`: the `Content-Type` of the body is missing or not JSON
+     * `payload_too_large`: the request body is too large
+     */
+    413: {
+        error: {
+            code: 'payload_too_large' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `unsupported_media_type`: the body has another content type than described
      */
     415: {
         error: {
@@ -4331,6 +5884,45 @@ export type UpdateProfileErrors = {
     422: {
         error: {
             code: 'lock_exceeds_retention' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `rate_limited`: too many requests, retry after `Retry-After` seconds
+     */
+    429: {
+        error: {
+            code: 'rate_limited' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `internal_error`: an error on the InboxCNX side
+     */
+    500: {
+        error: {
+            code: 'internal_error' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
+     */
+    503: {
+        error: {
+            code: 'dependency_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -4439,6 +6031,26 @@ export type ListMailboxGroupsErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             */
+            issues?: Array<{
+                path: Array<string | number>;
+                message: string;
+            }>;
+        };
+    };
+    /**
+     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     */
+    401: {
+        error: {
+            code: 'missing_authorization' | 'invalid_api_key' | 'revoked' | 'expired' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
         };
     };
     /**
@@ -4447,6 +6059,66 @@ export type ListMailboxGroupsErrors = {
     403: {
         error: {
             code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'mailbox_scoped_credential' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+            /**
+             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+        };
+    };
+    /**
+     * `mailbox_revoked`: the credential is bound to a revoked mailbox. `mailbox_group_deleted`: it is bound to a deleted mailbox group
+     */
+    409: {
+        error: {
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+            /**
+             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+        };
+    };
+    /**
+     * `rate_limited`: too many requests, retry after `Retry-After` seconds
+     */
+    429: {
+        error: {
+            code: 'rate_limited' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `internal_error`: an error on the InboxCNX side
+     */
+    500: {
+        error: {
+            code: 'internal_error' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
+     */
+    503: {
+        error: {
+            code: 'dependency_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -4510,6 +6182,26 @@ export type CreateMailboxGroupErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             */
+            issues?: Array<{
+                path: Array<string | number>;
+                message: string;
+            }>;
+        };
+    };
+    /**
+     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     */
+    401: {
+        error: {
+            code: 'missing_authorization' | 'invalid_api_key' | 'revoked' | 'expired' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
         };
     };
     /**
@@ -4523,6 +6215,10 @@ export type CreateMailboxGroupErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
     };
     /**
@@ -4549,14 +6245,70 @@ export type CreateMailboxGroupErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
     };
     /**
-     * `unsupported_media_type`: the `Content-Type` of the body is missing or not JSON
+     * `payload_too_large`: the request body is too large
+     */
+    413: {
+        error: {
+            code: 'payload_too_large' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `unsupported_media_type`: the body has another content type than described
      */
     415: {
         error: {
             code: 'unsupported_media_type' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `rate_limited`: too many requests, retry after `Retry-After` seconds
+     */
+    429: {
+        error: {
+            code: 'rate_limited' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `internal_error`: an error on the InboxCNX side
+     */
+    500: {
+        error: {
+            code: 'internal_error' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
+     */
+    503: {
+        error: {
+            code: 'dependency_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -4588,6 +6340,39 @@ export type DeleteMailboxGroupData = {
 
 export type DeleteMailboxGroupErrors = {
     /**
+     * `invalid_request`: a parameter or the body is not as described, see `issues`
+     */
+    400: {
+        error: {
+            code: 'invalid_request' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+            /**
+             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             */
+            issues?: Array<{
+                path: Array<string | number>;
+                message: string;
+            }>;
+        };
+    };
+    /**
+     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     */
+    401: {
+        error: {
+            code: 'missing_authorization' | 'invalid_api_key' | 'revoked' | 'expired' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
      * The credential lacks the `write:mailboxes` scope
      */
     403: {
@@ -4598,6 +6383,10 @@ export type DeleteMailboxGroupErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
     };
     /**
@@ -4619,6 +6408,49 @@ export type DeleteMailboxGroupErrors = {
     409: {
         error: {
             code: 'mailbox_revoked' | 'mailbox_group_deleted' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+            /**
+             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+        };
+    };
+    /**
+     * `rate_limited`: too many requests, retry after `Retry-After` seconds
+     */
+    429: {
+        error: {
+            code: 'rate_limited' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `internal_error`: an error on the InboxCNX side
+     */
+    500: {
+        error: {
+            code: 'internal_error' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
+     */
+    503: {
+        error: {
+            code: 'dependency_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -4650,6 +6482,39 @@ export type GetMailboxGroupData = {
 
 export type GetMailboxGroupErrors = {
     /**
+     * `invalid_request`: a parameter or the body is not as described, see `issues`
+     */
+    400: {
+        error: {
+            code: 'invalid_request' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+            /**
+             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             */
+            issues?: Array<{
+                path: Array<string | number>;
+                message: string;
+            }>;
+        };
+    };
+    /**
+     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     */
+    401: {
+        error: {
+            code: 'missing_authorization' | 'invalid_api_key' | 'revoked' | 'expired' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
      * The credential lacks the `read:messages` scope, or 403 for a credential bound to one mailbox
      */
     403: {
@@ -4660,6 +6525,10 @@ export type GetMailboxGroupErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
     };
     /**
@@ -4668,6 +6537,62 @@ export type GetMailboxGroupErrors = {
     404: {
         error: {
             code: 'mailbox_group_not_found' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `mailbox_revoked`: the credential is bound to a revoked mailbox. `mailbox_group_deleted`: it is bound to a deleted mailbox group
+     */
+    409: {
+        error: {
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+            /**
+             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+        };
+    };
+    /**
+     * `rate_limited`: too many requests, retry after `Retry-After` seconds
+     */
+    429: {
+        error: {
+            code: 'rate_limited' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `internal_error`: an error on the InboxCNX side
+     */
+    500: {
+        error: {
+            code: 'internal_error' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
+     */
+    503: {
+        error: {
+            code: 'dependency_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -4712,6 +6637,26 @@ export type UpdateMailboxGroupErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             */
+            issues?: Array<{
+                path: Array<string | number>;
+                message: string;
+            }>;
+        };
+    };
+    /**
+     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     */
+    401: {
+        error: {
+            code: 'missing_authorization' | 'invalid_api_key' | 'revoked' | 'expired' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
         };
     };
     /**
@@ -4725,6 +6670,10 @@ export type UpdateMailboxGroupErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
     };
     /**
@@ -4751,14 +6700,70 @@ export type UpdateMailboxGroupErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
     };
     /**
-     * `unsupported_media_type`: the `Content-Type` of the body is missing or not JSON
+     * `payload_too_large`: the request body is too large
+     */
+    413: {
+        error: {
+            code: 'payload_too_large' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `unsupported_media_type`: the body has another content type than described
      */
     415: {
         error: {
             code: 'unsupported_media_type' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `rate_limited`: too many requests, retry after `Retry-After` seconds
+     */
+    429: {
+        error: {
+            code: 'rate_limited' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `internal_error`: an error on the InboxCNX side
+     */
+    500: {
+        error: {
+            code: 'internal_error' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
+     */
+    503: {
+        error: {
+            code: 'dependency_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -4933,6 +6938,30 @@ export type ListMessagesErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             */
+            issues?: Array<{
+                path: Array<string | number>;
+                message: string;
+            }>;
+            /**
+             * With `provider_filter_unsupported`: The filter the provider cannot answer.
+             */
+            field?: string;
+        };
+    };
+    /**
+     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     */
+    401: {
+        error: {
+            code: 'missing_authorization' | 'invalid_api_key' | 'revoked' | 'expired' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
         };
     };
     /**
@@ -4946,27 +6975,43 @@ export type ListMessagesErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+            /**
+             * With `access_not_requested`: The access that is missing.
+             */
+            access?: 'read_mail' | 'change_mail' | 'send_mail' | (string & {});
         };
     };
     /**
-     * `access_not_granted`: the end user has not granted `read_mail` to the access token’s mailbox; a reconnect asks for it. With `source=provider`: `mailbox_revoked`: the mailbox is revoked, so its provider is not asked. `connection_unreadable`: the mailbox cannot be reached and may need a reconnect
+     * `mailbox_revoked`: the credential is bound to a revoked mailbox. `access_not_granted`: the end user has not granted `read_mail` to the mailbox, a reconnect asks for it. With `source=provider`: `mailbox_revoked`: the mailbox is revoked, so its provider is not asked. `connection_unreadable`: the mailbox cannot be reached and may need a reconnect
      */
     409: {
         error: {
-            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'connection_unreadable' | (string & {});
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'access_not_granted' | 'connection_unreadable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+            /**
+             * With `access_not_granted`: The access that is missing.
+             */
+            access?: 'read_mail' | 'change_mail' | 'send_mail' | (string & {});
         };
     };
     /**
-     * `provider_budget_exhausted`: InboxCNX keeps live access to one provider account at a quarter of the provider’s limit, so the sync of the mailbox never waits. Retry after `Retry-After` seconds
+     * `provider_budget_exhausted`: InboxCNX keeps live access to one provider account at a quarter of the provider’s limit, so the sync of the mailbox never waits. Retry after `Retry-After` seconds. `rate_limited`: too many requests, retry after `Retry-After` seconds
      */
     429: {
         error: {
-            code: 'provider_budget_exhausted' | (string & {});
+            code: 'provider_budget_exhausted' | 'rate_limited' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -4975,11 +7020,24 @@ export type ListMessagesErrors = {
         };
     };
     /**
-     * `query_too_slow`: the query exceeded the read timeout. `provider_rate_limited`: the provider throttles the mailbox. `provider_unavailable`: the provider did not answer. Retry after `Retry-After` seconds
+     * `internal_error`: an error on the InboxCNX side
+     */
+    500: {
+        error: {
+            code: 'internal_error' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `query_too_slow`: the query exceeded the read timeout. `provider_rate_limited`: the provider throttles the mailbox. `provider_unavailable`: the provider did not answer. Retry after `Retry-After` seconds. `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
      */
     503: {
         error: {
-            code: 'provider_rate_limited' | 'provider_unavailable' | 'query_too_slow' | (string & {});
+            code: 'provider_rate_limited' | 'provider_unavailable' | 'query_too_slow' | 'dependency_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -5067,7 +7125,31 @@ export type QueryMessagesErrors = {
      */
     400: {
         error: {
-            code: 'filter_condition_count_exceeded' | 'filter_depth_exceeded' | 'invalid_cursor' | 'invalid_request' | 'provider_filter_unsupported' | 'provider_label_required' | 'relevance_requires_q' | (string & {});
+            code: 'filter_condition_count_exceeded' | 'filter_depth_exceeded' | 'invalid_cursor' | 'invalid_request' | 'provider_filter_unsupported' | 'provider_label_required' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+            /**
+             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             */
+            issues?: Array<{
+                path: Array<string | number>;
+                message: string;
+            }>;
+            /**
+             * With `provider_filter_unsupported`: The filter the provider cannot answer.
+             */
+            field?: string;
+        };
+    };
+    /**
+     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     */
+    401: {
+        error: {
+            code: 'missing_authorization' | 'invalid_api_key' | 'revoked' | 'expired' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -5086,14 +7168,43 @@ export type QueryMessagesErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+            /**
+             * With `access_not_requested`: The access that is missing.
+             */
+            access?: 'read_mail' | 'change_mail' | 'send_mail' | (string & {});
         };
     };
     /**
-     * `access_not_granted`: the end user has not granted `read_mail` to the access token’s mailbox; a reconnect asks for it. With `source=provider`: `mailbox_revoked`: the mailbox is revoked, so its provider is not asked. `connection_unreadable`: the mailbox cannot be reached and may need a reconnect
+     * `mailbox_revoked`: the credential is bound to a revoked mailbox. `access_not_granted`: the end user has not granted `read_mail` to the mailbox, a reconnect asks for it. With `source=provider`: `mailbox_revoked`: the mailbox is revoked, so its provider is not asked. `connection_unreadable`: the mailbox cannot be reached and may need a reconnect
      */
     409: {
         error: {
-            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'connection_unreadable' | (string & {});
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'access_not_granted' | 'connection_unreadable' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+            /**
+             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+            /**
+             * With `access_not_granted`: The access that is missing.
+             */
+            access?: 'read_mail' | 'change_mail' | 'send_mail' | (string & {});
+        };
+    };
+    /**
+     * `payload_too_large`: the request body is too large
+     */
+    413: {
+        error: {
+            code: 'payload_too_large' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -5102,7 +7213,7 @@ export type QueryMessagesErrors = {
         };
     };
     /**
-     * `unsupported_media_type`: the `Content-Type` of the body is missing or not JSON
+     * `unsupported_media_type`: the body has another content type than described
      */
     415: {
         error: {
@@ -5115,11 +7226,11 @@ export type QueryMessagesErrors = {
         };
     };
     /**
-     * `provider_budget_exhausted`: InboxCNX keeps live access to one provider account at a quarter of the provider’s limit, so the sync of the mailbox never waits. Retry after `Retry-After` seconds
+     * `provider_budget_exhausted`: InboxCNX keeps live access to one provider account at a quarter of the provider’s limit, so the sync of the mailbox never waits. Retry after `Retry-After` seconds. `rate_limited`: too many requests, retry after `Retry-After` seconds
      */
     429: {
         error: {
-            code: 'provider_budget_exhausted' | (string & {});
+            code: 'provider_budget_exhausted' | 'rate_limited' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -5128,11 +7239,24 @@ export type QueryMessagesErrors = {
         };
     };
     /**
-     * `query_too_slow`: the query exceeded the read timeout. `provider_rate_limited`: the provider throttles the mailbox. `provider_unavailable`: the provider did not answer. Retry after `Retry-After` seconds
+     * `internal_error`: an error on the InboxCNX side
+     */
+    500: {
+        error: {
+            code: 'internal_error' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `query_too_slow`: the query exceeded the read timeout. `provider_rate_limited`: the provider throttles the mailbox. `provider_unavailable`: the provider did not answer. Retry after `Retry-After` seconds. `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
      */
     503: {
         error: {
-            code: 'provider_rate_limited' | 'provider_unavailable' | 'query_too_slow' | (string & {});
+            code: 'provider_rate_limited' | 'provider_unavailable' | 'query_too_slow' | 'dependency_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -5189,6 +7313,39 @@ export type GetMessageSealData = {
 
 export type GetMessageSealErrors = {
     /**
+     * `invalid_request`: a parameter or the body is not as described, see `issues`
+     */
+    400: {
+        error: {
+            code: 'invalid_request' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+            /**
+             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             */
+            issues?: Array<{
+                path: Array<string | number>;
+                message: string;
+            }>;
+        };
+    };
+    /**
+     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     */
+    401: {
+        error: {
+            code: 'missing_authorization' | 'invalid_api_key' | 'revoked' | 'expired' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
      * The credential lacks the `read:messages` scope. `access_not_requested`: the access token’s profile does not request `read_mail`
      */
     403: {
@@ -5199,6 +7356,14 @@ export type GetMessageSealErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+            /**
+             * With `access_not_requested`: The access that is missing.
+             */
+            access?: 'read_mail' | 'change_mail' | 'send_mail' | (string & {});
         };
     };
     /**
@@ -5215,11 +7380,58 @@ export type GetMessageSealErrors = {
         };
     };
     /**
-     * `access_not_granted`: the end user has not granted `read_mail` to the access token’s mailbox; a reconnect asks for it. `message_not_stored`: InboxCNX does not store the message, so it has no seal
+     * `mailbox_revoked`: the credential is bound to a revoked mailbox. `access_not_granted`: the end user has not granted `read_mail` to the mailbox, a reconnect asks for it. `message_not_stored`: InboxCNX does not store the message, so it has no seal
      */
     409: {
         error: {
             code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'access_not_granted' | 'message_not_stored' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+            /**
+             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+            /**
+             * With `access_not_granted`: The access that is missing.
+             */
+            access?: 'read_mail' | 'change_mail' | 'send_mail' | (string & {});
+        };
+    };
+    /**
+     * `rate_limited`: too many requests, retry after `Retry-After` seconds
+     */
+    429: {
+        error: {
+            code: 'rate_limited' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `internal_error`: an error on the InboxCNX side
+     */
+    500: {
+        error: {
+            code: 'internal_error' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
+     */
+    503: {
+        error: {
+            code: 'dependency_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -5294,6 +7506,39 @@ export type GetMessageData = {
 
 export type GetMessageErrors = {
     /**
+     * `invalid_request`: a parameter or the body is not as described, see `issues`
+     */
+    400: {
+        error: {
+            code: 'invalid_request' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+            /**
+             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             */
+            issues?: Array<{
+                path: Array<string | number>;
+                message: string;
+            }>;
+        };
+    };
+    /**
+     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     */
+    401: {
+        error: {
+            code: 'missing_authorization' | 'invalid_api_key' | 'revoked' | 'expired' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
      * The credential lacks the `read:messages` scope. `access_not_requested`: the access token’s profile does not request `read_mail`
      */
     403: {
@@ -5304,14 +7549,22 @@ export type GetMessageErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+            /**
+             * With `access_not_requested`: The access that is missing.
+             */
+            access?: 'read_mail' | 'change_mail' | 'send_mail' | (string & {});
         };
     };
     /**
-     * No such message for the caller’s organization and application, or the provider no longer has an unstored message
+     * `message_not_found`: no such message for the credential, or the provider no longer has it
      */
     404: {
         error: {
-            code: 'message_not_found' | 'provider_message_not_found' | (string & {});
+            code: 'message_not_found' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -5320,24 +7573,32 @@ export type GetMessageErrors = {
         };
     };
     /**
-     * `access_not_granted`: the end user has not granted `read_mail` to the access token’s mailbox; a reconnect asks for it. `mailbox_revoked`: the mailbox is revoked, so its provider is not asked. `connection_unreadable`: the mailbox cannot be reached and may need a reconnect
+     * `mailbox_revoked`: the credential is bound to a revoked mailbox. `access_not_granted`: the end user has not granted `read_mail` to the mailbox, a reconnect asks for it. `mailbox_revoked`: the mailbox is revoked, so its provider is not asked. `connection_unreadable`: the mailbox cannot be reached and may need a reconnect
      */
     409: {
         error: {
-            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'connection_unreadable' | (string & {});
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'access_not_granted' | 'connection_unreadable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+            /**
+             * With `access_not_granted`: The access that is missing.
+             */
+            access?: 'read_mail' | 'change_mail' | 'send_mail' | (string & {});
         };
     };
     /**
-     * `provider_budget_exhausted`: InboxCNX keeps live access to one provider account at a quarter of the provider’s limit, so the sync of the mailbox never waits. Retry after `Retry-After` seconds
+     * `provider_budget_exhausted`: InboxCNX keeps live access to one provider account at a quarter of the provider’s limit, so the sync of the mailbox never waits. Retry after `Retry-After` seconds. `rate_limited`: too many requests, retry after `Retry-After` seconds
      */
     429: {
         error: {
-            code: 'provider_budget_exhausted' | (string & {});
+            code: 'provider_budget_exhausted' | 'rate_limited' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -5346,11 +7607,24 @@ export type GetMessageErrors = {
         };
     };
     /**
-     * `provider_rate_limited`: the provider throttles the mailbox. `provider_unavailable`: the provider did not answer. Retry after `Retry-After` seconds
+     * `internal_error`: an error on the InboxCNX side
+     */
+    500: {
+        error: {
+            code: 'internal_error' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `provider_rate_limited`: the provider throttles the mailbox. `provider_unavailable`: the provider did not answer. Retry after `Retry-After` seconds. `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
      */
     503: {
         error: {
-            code: 'provider_rate_limited' | 'provider_unavailable' | (string & {});
+            code: 'provider_rate_limited' | 'provider_unavailable' | 'dependency_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -5401,6 +7675,34 @@ export type UpdateMessageErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             */
+            issues?: Array<{
+                path: Array<string | number>;
+                message: string;
+            }>;
+            /**
+             * With `unknown_labels`: The labels the mailbox does not have.
+             */
+            labels?: Array<string>;
+            /**
+             * With `invalid_move_target`: The target that was refused.
+             */
+            move?: string;
+        };
+    };
+    /**
+     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     */
+    401: {
+        error: {
+            code: 'missing_authorization' | 'invalid_api_key' | 'revoked' | 'expired' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
         };
     };
     /**
@@ -5414,6 +7716,14 @@ export type UpdateMessageErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+            /**
+             * With `access_not_requested`: The access that is missing.
+             */
+            access?: 'read_mail' | 'change_mail' | 'send_mail' | (string & {});
         };
     };
     /**
@@ -5440,10 +7750,35 @@ export type UpdateMessageErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+            /**
+             * With `access_not_granted`: The access that is missing.
+             */
+            access?: 'read_mail' | 'change_mail' | 'send_mail' | (string & {});
+            /**
+             * With `message_deleted`: The messages concerned.
+             */
+            ids?: Array<string>;
         };
     };
     /**
-     * `unsupported_media_type`: the `Content-Type` of the body is missing or not JSON
+     * `payload_too_large`: the request body is too large
+     */
+    413: {
+        error: {
+            code: 'payload_too_large' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `unsupported_media_type`: the body has another content type than described
      */
     415: {
         error: {
@@ -5469,11 +7804,11 @@ export type UpdateMessageErrors = {
         };
     };
     /**
-     * `provider_budget_exhausted`: InboxCNX keeps live access to one provider account at a quarter of the provider’s limit, so the sync of the mailbox never waits. Retry after `Retry-After` seconds
+     * `provider_budget_exhausted`: InboxCNX keeps live access to one provider account at a quarter of the provider’s limit, so the sync of the mailbox never waits. Retry after `Retry-After` seconds. `rate_limited`: too many requests, retry after `Retry-After` seconds
      */
     429: {
         error: {
-            code: 'provider_budget_exhausted' | (string & {});
+            code: 'provider_budget_exhausted' | 'rate_limited' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -5482,11 +7817,24 @@ export type UpdateMessageErrors = {
         };
     };
     /**
-     * `provider_unavailable`: the provider is down. `provider_rate_limited`: the provider throttles the mailbox. Retry after `Retry-After` seconds
+     * `internal_error`: an error on the InboxCNX side
+     */
+    500: {
+        error: {
+            code: 'internal_error' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `provider_unavailable`: the provider is down. `provider_rate_limited`: the provider throttles the mailbox. Retry after `Retry-After` seconds. `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
      */
     503: {
         error: {
-            code: 'provider_rate_limited' | 'provider_unavailable' | (string & {});
+            code: 'provider_rate_limited' | 'provider_unavailable' | 'dependency_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -5518,6 +7866,39 @@ export type ImportMessageData = {
 
 export type ImportMessageErrors = {
     /**
+     * `invalid_request`: a parameter or the body is not as described, see `issues`
+     */
+    400: {
+        error: {
+            code: 'invalid_request' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+            /**
+             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             */
+            issues?: Array<{
+                path: Array<string | number>;
+                message: string;
+            }>;
+        };
+    };
+    /**
+     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     */
+    401: {
+        error: {
+            code: 'missing_authorization' | 'invalid_api_key' | 'revoked' | 'expired' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
      * The credential lacks the `write:mailboxes` scope. `access_not_requested`: the access token’s profile does not request `read_mail`
      */
     403: {
@@ -5528,14 +7909,22 @@ export type ImportMessageErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+            /**
+             * With `access_not_requested`: The access that is missing.
+             */
+            access?: 'read_mail' | 'change_mail' | 'send_mail' | (string & {});
         };
     };
     /**
-     * No such message for the caller’s organization and application, or the provider no longer has it
+     * `message_not_found`: no such message for the credential, or the provider no longer has it
      */
     404: {
         error: {
-            code: 'message_not_found' | 'provider_message_not_found' | (string & {});
+            code: 'message_not_found' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -5544,16 +7933,24 @@ export type ImportMessageErrors = {
         };
     };
     /**
-     * `message_already_stored`: InboxCNX stores the message already. `mailbox_halted`: the mailbox is revoked, blocked or paused and takes no mail. `mailbox_revoked`: the mailbox is revoked, so its provider is not asked. `connection_unreadable`: the mailbox cannot be reached and may need a reconnect
+     * `mailbox_revoked`: the credential is bound to a revoked mailbox. `access_not_granted`: the end user has not granted `read_mail` to the mailbox, a reconnect asks for it. `message_already_stored`: InboxCNX stores the message already. `mailbox_halted`: the mailbox is revoked, blocked or paused and takes no mail. `mailbox_revoked`: the mailbox is revoked, so its provider is not asked. `connection_unreadable`: the mailbox cannot be reached and may need a reconnect
      */
     409: {
         error: {
-            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'connection_unreadable' | 'mailbox_halted' | 'message_already_stored' | (string & {});
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'access_not_granted' | 'connection_unreadable' | 'mailbox_halted' | 'message_already_stored' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+            /**
+             * With `access_not_granted`: The access that is missing.
+             */
+            access?: 'read_mail' | 'change_mail' | 'send_mail' | (string & {});
         };
     };
     /**
@@ -5570,11 +7967,11 @@ export type ImportMessageErrors = {
         };
     };
     /**
-     * `provider_budget_exhausted`: InboxCNX keeps live access to one provider account at a quarter of the provider’s limit, so the sync of the mailbox never waits. Retry after `Retry-After` seconds
+     * `provider_budget_exhausted`: InboxCNX keeps live access to one provider account at a quarter of the provider’s limit, so the sync of the mailbox never waits. Retry after `Retry-After` seconds. `rate_limited`: too many requests, retry after `Retry-After` seconds
      */
     429: {
         error: {
-            code: 'provider_budget_exhausted' | (string & {});
+            code: 'provider_budget_exhausted' | 'rate_limited' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -5583,11 +7980,24 @@ export type ImportMessageErrors = {
         };
     };
     /**
-     * `provider_rate_limited`: the provider throttles the mailbox. `provider_unavailable`: the provider did not answer. Retry after `Retry-After` seconds
+     * `internal_error`: an error on the InboxCNX side
+     */
+    500: {
+        error: {
+            code: 'internal_error' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `provider_rate_limited`: the provider throttles the mailbox. `provider_unavailable`: the provider did not answer. Retry after `Retry-After` seconds. `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
      */
     503: {
         error: {
-            code: 'provider_rate_limited' | 'provider_unavailable' | (string & {});
+            code: 'provider_rate_limited' | 'provider_unavailable' | 'dependency_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -5617,6 +8027,39 @@ export type DownloadAttachmentData = {
 
 export type DownloadAttachmentErrors = {
     /**
+     * `invalid_request`: a parameter or the body is not as described, see `issues`
+     */
+    400: {
+        error: {
+            code: 'invalid_request' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+            /**
+             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             */
+            issues?: Array<{
+                path: Array<string | number>;
+                message: string;
+            }>;
+        };
+    };
+    /**
+     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     */
+    401: {
+        error: {
+            code: 'missing_authorization' | 'invalid_api_key' | 'revoked' | 'expired' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
      * The credential lacks the `read:messages` scope, the Application requires a mailbox token (`access_token_required`), or the credential is blocked. `access_not_requested`: the access token’s profile does not request `read_mail`
      */
     403: {
@@ -5627,32 +8070,52 @@ export type DownloadAttachmentErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+            /**
+             * With `access_not_requested`: The access that is missing.
+             */
+            access?: 'read_mail' | 'change_mail' | 'send_mail' | (string & {});
         };
     };
     /**
-     * `blob_not_found`: no such blob for the caller, an id that is not a UUID, or its bytes are gone
+     * `attachment_not_found`: no such attachment for the caller, or its bytes are gone
      */
     404: {
         error: {
-            code: 'blob_not_found' | (string & {});
+            code: 'attachment_not_found' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `attachment_not_found`: The attachments that were not found.
+             */
+            attachmentIds?: Array<string>;
         };
     };
     /**
-     * `access_not_granted`: the end user has not granted `read_mail` to the access token’s mailbox; a reconnect asks for it. For a message InboxCNX does not store: `mailbox_revoked`: the mailbox is revoked, so its provider is not asked. `connection_unreadable`: the mailbox cannot be reached and may need a reconnect
+     * `mailbox_revoked`: the credential is bound to a revoked mailbox. `access_not_granted`: the end user has not granted `read_mail` to the mailbox, a reconnect asks for it. For a message InboxCNX does not store: `mailbox_revoked`: the mailbox is revoked, so its provider is not asked. `connection_unreadable`: the mailbox cannot be reached and may need a reconnect
      */
     409: {
         error: {
-            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'connection_unreadable' | (string & {});
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'access_not_granted' | 'connection_unreadable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+            /**
+             * With `access_not_granted`: The access that is missing.
+             */
+            access?: 'read_mail' | 'change_mail' | 'send_mail' | (string & {});
         };
     };
     /**
@@ -5669,11 +8132,24 @@ export type DownloadAttachmentErrors = {
         };
     };
     /**
-     * `provider_rate_limited`: the provider throttles the mailbox. `provider_unavailable`: the provider did not answer. Retry after `Retry-After` seconds
+     * `internal_error`: an error on the InboxCNX side
+     */
+    500: {
+        error: {
+            code: 'internal_error' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `provider_rate_limited`: the provider throttles the mailbox. `provider_unavailable`: the provider did not answer. Retry after `Retry-After` seconds. `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
      */
     503: {
         error: {
-            code: 'provider_rate_limited' | 'provider_unavailable' | (string & {});
+            code: 'provider_rate_limited' | 'provider_unavailable' | 'dependency_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -5705,6 +8181,39 @@ export type DownloadRawMessageData = {
 
 export type DownloadRawMessageErrors = {
     /**
+     * `invalid_request`: a parameter or the body is not as described, see `issues`
+     */
+    400: {
+        error: {
+            code: 'invalid_request' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+            /**
+             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             */
+            issues?: Array<{
+                path: Array<string | number>;
+                message: string;
+            }>;
+        };
+    };
+    /**
+     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     */
+    401: {
+        error: {
+            code: 'missing_authorization' | 'invalid_api_key' | 'revoked' | 'expired' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
      * The credential lacks the `read:messages` scope, the Application requires a mailbox token (`access_token_required`), or the credential is blocked. `access_not_requested`: the access token’s profile does not request `read_mail`
      */
     403: {
@@ -5715,14 +8224,22 @@ export type DownloadRawMessageErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+            /**
+             * With `access_not_requested`: The access that is missing.
+             */
+            access?: 'read_mail' | 'change_mail' | 'send_mail' | (string & {});
         };
     };
     /**
-     * `blob_not_found`: no such blob for the caller, an id that is not a UUID, or its bytes are gone
+     * `message_not_found`: no such message for the caller. `raw_not_found`: InboxCNX has no raw source of the message. A draft written with the API gets one only when the mailbox’s copy is read
      */
     404: {
         error: {
-            code: 'blob_not_found' | (string & {});
+            code: 'message_not_found' | 'raw_not_found' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -5731,11 +8248,45 @@ export type DownloadRawMessageErrors = {
         };
     };
     /**
-     * `access_not_granted`: the end user has not granted `read_mail` to the access token’s mailbox; a reconnect asks for it. `message_not_stored`: InboxCNX does not store this message, and the seven days after its webhook are over
+     * `mailbox_revoked`: the credential is bound to a revoked mailbox. `access_not_granted`: the end user has not granted `read_mail` to the mailbox, a reconnect asks for it. `message_not_stored`: InboxCNX does not store this message, and the seven days after its webhook are over
      */
     409: {
         error: {
             code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'access_not_granted' | 'message_not_stored' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+            /**
+             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+            /**
+             * With `access_not_granted`: The access that is missing.
+             */
+            access?: 'read_mail' | 'change_mail' | 'send_mail' | (string & {});
+        };
+    };
+    /**
+     * `internal_error`: an error on the InboxCNX side
+     */
+    500: {
+        error: {
+            code: 'internal_error' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
+     */
+    503: {
+        error: {
+            code: 'dependency_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -5767,6 +8318,39 @@ export type VerifyMessageData = {
 
 export type VerifyMessageErrors = {
     /**
+     * `invalid_request`: a parameter or the body is not as described, see `issues`
+     */
+    400: {
+        error: {
+            code: 'invalid_request' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+            /**
+             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             */
+            issues?: Array<{
+                path: Array<string | number>;
+                message: string;
+            }>;
+        };
+    };
+    /**
+     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     */
+    401: {
+        error: {
+            code: 'missing_authorization' | 'invalid_api_key' | 'revoked' | 'expired' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
      * The credential lacks the `read:messages` scope, the Application requires a mailbox token (`access_token_required`), or the credential is blocked. `access_not_requested`: the access token’s profile does not request `read_mail`
      */
     403: {
@@ -5777,10 +8361,18 @@ export type VerifyMessageErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+            /**
+             * With `access_not_requested`: The access that is missing.
+             */
+            access?: 'read_mail' | 'change_mail' | 'send_mail' | (string & {});
         };
     };
     /**
-     * `message_not_found`: no such message, or an id that is not a UUID. `seal_pending`: the mail has no seal yet. A draft is sealed once it is sent.
+     * `message_not_found`: no such message. `seal_pending`: the mail has no seal yet. A draft is sealed once it is sent.
      */
     404: {
         error: {
@@ -5793,7 +8385,7 @@ export type VerifyMessageErrors = {
         };
     };
     /**
-     * `access_not_granted`: the end user has not granted `read_mail` to the access token’s mailbox; a reconnect asks for it. `message_not_stored`: InboxCNX does not store the message, so it has no seal
+     * `mailbox_revoked`: the credential is bound to a revoked mailbox. `access_not_granted`: the end user has not granted `read_mail` to the mailbox, a reconnect asks for it. `message_not_stored`: InboxCNX does not store the message, so it has no seal
      */
     409: {
         error: {
@@ -5803,6 +8395,14 @@ export type VerifyMessageErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+            /**
+             * With `access_not_granted`: The access that is missing.
+             */
+            access?: 'read_mail' | 'change_mail' | 'send_mail' | (string & {});
         };
     };
     /**
@@ -5811,6 +8411,32 @@ export type VerifyMessageErrors = {
     429: {
         error: {
             code: 'rate_limited' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `internal_error`: an error on the InboxCNX side
+     */
+    500: {
+        error: {
+            code: 'internal_error' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
+     */
+    503: {
+        error: {
+            code: 'dependency_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -5880,6 +8506,26 @@ export type UploadAttachmentErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             */
+            issues?: Array<{
+                path: Array<string | number>;
+                message: string;
+            }>;
+        };
+    };
+    /**
+     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     */
+    401: {
+        error: {
+            code: 'missing_authorization' | 'invalid_api_key' | 'revoked' | 'expired' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
         };
     };
     /**
@@ -5893,6 +8539,10 @@ export type UploadAttachmentErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
     };
     /**
@@ -5919,6 +8569,10 @@ export type UploadAttachmentErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
     };
     /**
@@ -5953,6 +8607,32 @@ export type UploadAttachmentErrors = {
     429: {
         error: {
             code: 'upload_quota_exceeded' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `internal_error`: an error on the InboxCNX side
+     */
+    500: {
+        error: {
+            code: 'internal_error' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
+     */
+    503: {
+        error: {
+            code: 'dependency_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -6021,6 +8701,26 @@ export type ListAssetsErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             */
+            issues?: Array<{
+                path: Array<string | number>;
+                message: string;
+            }>;
+        };
+    };
+    /**
+     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     */
+    401: {
+        error: {
+            code: 'missing_authorization' | 'invalid_api_key' | 'revoked' | 'expired' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
         };
     };
     /**
@@ -6029,6 +8729,53 @@ export type ListAssetsErrors = {
     403: {
         error: {
             code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+            /**
+             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+        };
+    };
+    /**
+     * `mailbox_revoked`: the credential is bound to a revoked mailbox. `mailbox_group_deleted`: it is bound to a deleted mailbox group
+     */
+    409: {
+        error: {
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+            /**
+             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+        };
+    };
+    /**
+     * `internal_error`: an error on the InboxCNX side
+     */
+    500: {
+        error: {
+            code: 'internal_error' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
+     */
+    503: {
+        error: {
+            code: 'dependency_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -6097,6 +8844,26 @@ export type UploadAssetErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             */
+            issues?: Array<{
+                path: Array<string | number>;
+                message: string;
+            }>;
+        };
+    };
+    /**
+     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     */
+    401: {
+        error: {
+            code: 'missing_authorization' | 'invalid_api_key' | 'revoked' | 'expired' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
         };
     };
     /**
@@ -6110,6 +8877,10 @@ export type UploadAssetErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
     };
     /**
@@ -6136,6 +8907,10 @@ export type UploadAssetErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
     };
     /**
@@ -6157,6 +8932,32 @@ export type UploadAssetErrors = {
     415: {
         error: {
             code: 'asset_type_unsupported' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `internal_error`: an error on the InboxCNX side
+     */
+    500: {
+        error: {
+            code: 'internal_error' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
+     */
+    503: {
+        error: {
+            code: 'dependency_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -6188,6 +8989,39 @@ export type DeleteAssetData = {
 
 export type DeleteAssetErrors = {
     /**
+     * `invalid_request`: a parameter or the body is not as described, see `issues`
+     */
+    400: {
+        error: {
+            code: 'invalid_request' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+            /**
+             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             */
+            issues?: Array<{
+                path: Array<string | number>;
+                message: string;
+            }>;
+        };
+    };
+    /**
+     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     */
+    401: {
+        error: {
+            code: 'missing_authorization' | 'invalid_api_key' | 'revoked' | 'expired' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
      * `insufficient_scope`: the credential lacks the scope, or is a mailbox or mailbox group credential where it manages assets. Or the credential is blocked
      */
     403: {
@@ -6198,10 +9032,14 @@ export type DeleteAssetErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
     };
     /**
-     * `asset_not_found`: no such asset for the caller, or an id that is not a UUID
+     * `asset_not_found`: no such asset for the caller
      */
     404: {
         error: {
@@ -6214,11 +9052,50 @@ export type DeleteAssetErrors = {
         };
     };
     /**
-     * `asset_in_use` with `usedBy`: a template or signature references the asset. Remove it there, then delete. `usedBy` lists the ones the credential can see as `{ kind, id, name }`, `kind` being `template` or `signature`, plus `mailboxId` on a mailbox’s own signature
+     * `asset_in_use` with `usedBy`: a template or signature references the asset. Remove it there, then delete. `usedBy` lists the ones the credential can see as `{ kind, id, name, mailboxId }`, `kind` being `template` or `signature`. `mailboxId` is set for a mailbox’s own signature, else `null`
      */
     409: {
         error: {
             code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'asset_in_use' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+            /**
+             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+            /**
+             * With `asset_in_use`: The templates and signatures that use the asset. `mailboxId` is set for a signature of one mailbox.
+             */
+            usedBy?: Array<{
+                kind: 'template' | 'signature' | (string & {});
+                id: string;
+                name: string;
+                mailboxId: string | null;
+            }>;
+        };
+    };
+    /**
+     * `internal_error`: an error on the InboxCNX side
+     */
+    500: {
+        error: {
+            code: 'internal_error' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
+     */
+    503: {
+        error: {
+            code: 'dependency_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -6250,6 +9127,39 @@ export type GetAssetData = {
 
 export type GetAssetErrors = {
     /**
+     * `invalid_request`: a parameter or the body is not as described, see `issues`
+     */
+    400: {
+        error: {
+            code: 'invalid_request' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+            /**
+             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             */
+            issues?: Array<{
+                path: Array<string | number>;
+                message: string;
+            }>;
+        };
+    };
+    /**
+     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     */
+    401: {
+        error: {
+            code: 'missing_authorization' | 'invalid_api_key' | 'revoked' | 'expired' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
      * `insufficient_scope`: the credential lacks the scope, or is a mailbox or mailbox group credential where it manages assets. Or the credential is blocked
      */
     403: {
@@ -6260,14 +9170,61 @@ export type GetAssetErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
     };
     /**
-     * `asset_not_found`: no such asset for the caller, or an id that is not a UUID
+     * `asset_not_found`: no such asset for the caller
      */
     404: {
         error: {
             code: 'asset_not_found' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `mailbox_revoked`: the credential is bound to a revoked mailbox. `mailbox_group_deleted`: it is bound to a deleted mailbox group
+     */
+    409: {
+        error: {
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+            /**
+             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+        };
+    };
+    /**
+     * `internal_error`: an error on the InboxCNX side
+     */
+    500: {
+        error: {
+            code: 'internal_error' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
+     */
+    503: {
+        error: {
+            code: 'dependency_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -6299,6 +9256,39 @@ export type DownloadAssetData = {
 
 export type DownloadAssetErrors = {
     /**
+     * `invalid_request`: a parameter or the body is not as described, see `issues`
+     */
+    400: {
+        error: {
+            code: 'invalid_request' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+            /**
+             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             */
+            issues?: Array<{
+                path: Array<string | number>;
+                message: string;
+            }>;
+        };
+    };
+    /**
+     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     */
+    401: {
+        error: {
+            code: 'missing_authorization' | 'invalid_api_key' | 'revoked' | 'expired' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
      * `insufficient_scope`: the credential lacks the scope, or is a mailbox or mailbox group credential where it manages assets. Or the credential is blocked
      */
     403: {
@@ -6309,14 +9299,61 @@ export type DownloadAssetErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
     };
     /**
-     * `asset_not_found`: no such asset for the caller, or an id that is not a UUID
+     * `asset_not_found`: no such asset for the caller
      */
     404: {
         error: {
             code: 'asset_not_found' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `mailbox_revoked`: the credential is bound to a revoked mailbox. `mailbox_group_deleted`: it is bound to a deleted mailbox group
+     */
+    409: {
+        error: {
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+            /**
+             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+        };
+    };
+    /**
+     * `internal_error`: an error on the InboxCNX side
+     */
+    500: {
+        error: {
+            code: 'internal_error' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
+     */
+    503: {
+        error: {
+            code: 'dependency_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -6351,6 +9388,39 @@ export type ReplaceAssetData = {
 
 export type ReplaceAssetErrors = {
     /**
+     * `invalid_request`: a parameter or the body is not as described, see `issues`
+     */
+    400: {
+        error: {
+            code: 'invalid_request' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+            /**
+             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             */
+            issues?: Array<{
+                path: Array<string | number>;
+                message: string;
+            }>;
+        };
+    };
+    /**
+     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     */
+    401: {
+        error: {
+            code: 'missing_authorization' | 'invalid_api_key' | 'revoked' | 'expired' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
      * `insufficient_scope`: the credential lacks the scope, or is a mailbox or mailbox group credential where it manages assets. Or the credential is blocked
      */
     403: {
@@ -6361,10 +9431,14 @@ export type ReplaceAssetErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
     };
     /**
-     * `asset_not_found`: no such asset for the caller, or an id that is not a UUID
+     * `asset_not_found`: no such asset for the caller
      */
     404: {
         error: {
@@ -6374,6 +9448,23 @@ export type ReplaceAssetErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+        };
+    };
+    /**
+     * `mailbox_revoked`: the credential is bound to a revoked mailbox. `mailbox_group_deleted`: it is bound to a deleted mailbox group
+     */
+    409: {
+        error: {
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+            /**
+             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
     };
     /**
@@ -6395,6 +9486,32 @@ export type ReplaceAssetErrors = {
     415: {
         error: {
             code: 'asset_type_unsupported' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `internal_error`: an error on the InboxCNX side
+     */
+    500: {
+        error: {
+            code: 'internal_error' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
+     */
+    503: {
+        error: {
+            code: 'dependency_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -6459,6 +9576,26 @@ export type ListTemplatesErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             */
+            issues?: Array<{
+                path: Array<string | number>;
+                message: string;
+            }>;
+        };
+    };
+    /**
+     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     */
+    401: {
+        error: {
+            code: 'missing_authorization' | 'invalid_api_key' | 'revoked' | 'expired' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
         };
     };
     /**
@@ -6467,6 +9604,66 @@ export type ListTemplatesErrors = {
     403: {
         error: {
             code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+            /**
+             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+        };
+    };
+    /**
+     * `mailbox_revoked`: the credential is bound to a revoked mailbox. `mailbox_group_deleted`: it is bound to a deleted mailbox group
+     */
+    409: {
+        error: {
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+            /**
+             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+        };
+    };
+    /**
+     * `rate_limited`: too many requests, retry after `Retry-After` seconds
+     */
+    429: {
+        error: {
+            code: 'rate_limited' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `internal_error`: an error on the InboxCNX side
+     */
+    500: {
+        error: {
+            code: 'internal_error' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
+     */
+    503: {
+        error: {
+            code: 'dependency_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -6543,6 +9740,26 @@ export type CreateTemplateErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             */
+            issues?: Array<{
+                path: Array<string | number>;
+                message: string;
+            }>;
+        };
+    };
+    /**
+     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     */
+    401: {
+        error: {
+            code: 'missing_authorization' | 'invalid_api_key' | 'revoked' | 'expired' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
         };
     };
     /**
@@ -6556,6 +9773,10 @@ export type CreateTemplateErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
     };
     /**
@@ -6572,7 +9793,37 @@ export type CreateTemplateErrors = {
         };
     };
     /**
-     * `unsupported_media_type`: the `Content-Type` of the body is missing or not JSON
+     * `mailbox_revoked`: the credential is bound to a revoked mailbox. `mailbox_group_deleted`: it is bound to a deleted mailbox group
+     */
+    409: {
+        error: {
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+            /**
+             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+        };
+    };
+    /**
+     * `payload_too_large`: the request body is too large
+     */
+    413: {
+        error: {
+            code: 'payload_too_large' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `unsupported_media_type`: the body has another content type than described
      */
     415: {
         error: {
@@ -6590,6 +9841,56 @@ export type CreateTemplateErrors = {
     422: {
         error: {
             code: 'template_asset_not_found' | 'template_invalid' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+            /**
+             * With `template_invalid`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             */
+            issues?: Array<{
+                path: Array<string | number>;
+                message: string;
+            }>;
+            /**
+             * With `template_asset_not_found`: The asset names that do not exist.
+             */
+            names?: Array<string>;
+        };
+    };
+    /**
+     * `rate_limited`: too many requests, retry after `Retry-After` seconds
+     */
+    429: {
+        error: {
+            code: 'rate_limited' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `internal_error`: an error on the InboxCNX side
+     */
+    500: {
+        error: {
+            code: 'internal_error' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
+     */
+    503: {
+        error: {
+            code: 'dependency_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -6621,6 +9922,39 @@ export type DeleteTemplateData = {
 
 export type DeleteTemplateErrors = {
     /**
+     * `invalid_request`: a parameter or the body is not as described, see `issues`
+     */
+    400: {
+        error: {
+            code: 'invalid_request' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+            /**
+             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             */
+            issues?: Array<{
+                path: Array<string | number>;
+                message: string;
+            }>;
+        };
+    };
+    /**
+     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     */
+    401: {
+        error: {
+            code: 'missing_authorization' | 'invalid_api_key' | 'revoked' | 'expired' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
      * The credential lacks the `write:templates` scope
      */
     403: {
@@ -6631,6 +9965,10 @@ export type DeleteTemplateErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
     };
     /**
@@ -6639,6 +9977,62 @@ export type DeleteTemplateErrors = {
     404: {
         error: {
             code: 'template_not_found' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `mailbox_revoked`: the credential is bound to a revoked mailbox. `mailbox_group_deleted`: it is bound to a deleted mailbox group
+     */
+    409: {
+        error: {
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+            /**
+             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+        };
+    };
+    /**
+     * `rate_limited`: too many requests, retry after `Retry-After` seconds
+     */
+    429: {
+        error: {
+            code: 'rate_limited' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `internal_error`: an error on the InboxCNX side
+     */
+    500: {
+        error: {
+            code: 'internal_error' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
+     */
+    503: {
+        error: {
+            code: 'dependency_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -6670,6 +10064,39 @@ export type GetTemplateData = {
 
 export type GetTemplateErrors = {
     /**
+     * `invalid_request`: a parameter or the body is not as described, see `issues`
+     */
+    400: {
+        error: {
+            code: 'invalid_request' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+            /**
+             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             */
+            issues?: Array<{
+                path: Array<string | number>;
+                message: string;
+            }>;
+        };
+    };
+    /**
+     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     */
+    401: {
+        error: {
+            code: 'missing_authorization' | 'invalid_api_key' | 'revoked' | 'expired' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
      * The credential has neither `send:messages` nor `write:drafts`
      */
     403: {
@@ -6680,6 +10107,10 @@ export type GetTemplateErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
     };
     /**
@@ -6688,6 +10119,62 @@ export type GetTemplateErrors = {
     404: {
         error: {
             code: 'template_not_found' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `mailbox_revoked`: the credential is bound to a revoked mailbox. `mailbox_group_deleted`: it is bound to a deleted mailbox group
+     */
+    409: {
+        error: {
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+            /**
+             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+        };
+    };
+    /**
+     * `rate_limited`: too many requests, retry after `Retry-After` seconds
+     */
+    429: {
+        error: {
+            code: 'rate_limited' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `internal_error`: an error on the InboxCNX side
+     */
+    500: {
+        error: {
+            code: 'internal_error' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
+     */
+    503: {
+        error: {
+            code: 'dependency_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -6748,6 +10235,26 @@ export type UpdateTemplateErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             */
+            issues?: Array<{
+                path: Array<string | number>;
+                message: string;
+            }>;
+        };
+    };
+    /**
+     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     */
+    401: {
+        error: {
+            code: 'missing_authorization' | 'invalid_api_key' | 'revoked' | 'expired' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
         };
     };
     /**
@@ -6761,6 +10268,10 @@ export type UpdateTemplateErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
     };
     /**
@@ -6777,7 +10288,37 @@ export type UpdateTemplateErrors = {
         };
     };
     /**
-     * `unsupported_media_type`: the `Content-Type` of the body is missing or not JSON
+     * `mailbox_revoked`: the credential is bound to a revoked mailbox. `mailbox_group_deleted`: it is bound to a deleted mailbox group
+     */
+    409: {
+        error: {
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+            /**
+             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+        };
+    };
+    /**
+     * `payload_too_large`: the request body is too large
+     */
+    413: {
+        error: {
+            code: 'payload_too_large' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `unsupported_media_type`: the body has another content type than described
      */
     415: {
         error: {
@@ -6795,6 +10336,56 @@ export type UpdateTemplateErrors = {
     422: {
         error: {
             code: 'template_asset_not_found' | 'template_invalid' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+            /**
+             * With `template_invalid`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             */
+            issues?: Array<{
+                path: Array<string | number>;
+                message: string;
+            }>;
+            /**
+             * With `template_asset_not_found`: The asset names that do not exist.
+             */
+            names?: Array<string>;
+        };
+    };
+    /**
+     * `rate_limited`: too many requests, retry after `Retry-After` seconds
+     */
+    429: {
+        error: {
+            code: 'rate_limited' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `internal_error`: an error on the InboxCNX side
+     */
+    500: {
+        error: {
+            code: 'internal_error' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
+     */
+    503: {
+        error: {
+            code: 'dependency_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -6867,6 +10458,26 @@ export type ListSignaturesErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             */
+            issues?: Array<{
+                path: Array<string | number>;
+                message: string;
+            }>;
+        };
+    };
+    /**
+     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     */
+    401: {
+        error: {
+            code: 'missing_authorization' | 'invalid_api_key' | 'revoked' | 'expired' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
         };
     };
     /**
@@ -6875,6 +10486,66 @@ export type ListSignaturesErrors = {
     403: {
         error: {
             code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+            /**
+             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+        };
+    };
+    /**
+     * `mailbox_revoked`: the credential is bound to a revoked mailbox. `mailbox_group_deleted`: it is bound to a deleted mailbox group
+     */
+    409: {
+        error: {
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+            /**
+             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+        };
+    };
+    /**
+     * `rate_limited`: too many requests, retry after `Retry-After` seconds
+     */
+    429: {
+        error: {
+            code: 'rate_limited' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `internal_error`: an error on the InboxCNX side
+     */
+    500: {
+        error: {
+            code: 'internal_error' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
+     */
+    503: {
+        error: {
+            code: 'dependency_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -6951,6 +10622,26 @@ export type CreateSignatureErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             */
+            issues?: Array<{
+                path: Array<string | number>;
+                message: string;
+            }>;
+        };
+    };
+    /**
+     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     */
+    401: {
+        error: {
+            code: 'missing_authorization' | 'invalid_api_key' | 'revoked' | 'expired' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
         };
     };
     /**
@@ -6964,6 +10655,10 @@ export type CreateSignatureErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
     };
     /**
@@ -6980,7 +10675,37 @@ export type CreateSignatureErrors = {
         };
     };
     /**
-     * `unsupported_media_type`: the `Content-Type` of the body is missing or not JSON
+     * `mailbox_revoked`: the credential is bound to a revoked mailbox. `mailbox_group_deleted`: it is bound to a deleted mailbox group
+     */
+    409: {
+        error: {
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+            /**
+             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+        };
+    };
+    /**
+     * `payload_too_large`: the request body is too large
+     */
+    413: {
+        error: {
+            code: 'payload_too_large' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `unsupported_media_type`: the body has another content type than described
      */
     415: {
         error: {
@@ -6998,6 +10723,56 @@ export type CreateSignatureErrors = {
     422: {
         error: {
             code: 'signature_invalid' | 'template_asset_not_found' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+            /**
+             * With `signature_invalid`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             */
+            issues?: Array<{
+                path: Array<string | number>;
+                message: string;
+            }>;
+            /**
+             * With `template_asset_not_found`: The asset names that do not exist.
+             */
+            names?: Array<string>;
+        };
+    };
+    /**
+     * `rate_limited`: too many requests, retry after `Retry-After` seconds
+     */
+    429: {
+        error: {
+            code: 'rate_limited' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `internal_error`: an error on the InboxCNX side
+     */
+    500: {
+        error: {
+            code: 'internal_error' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
+     */
+    503: {
+        error: {
+            code: 'dependency_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -7029,6 +10804,39 @@ export type DeleteSignatureData = {
 
 export type DeleteSignatureErrors = {
     /**
+     * `invalid_request`: a parameter or the body is not as described, see `issues`
+     */
+    400: {
+        error: {
+            code: 'invalid_request' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+            /**
+             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             */
+            issues?: Array<{
+                path: Array<string | number>;
+                message: string;
+            }>;
+        };
+    };
+    /**
+     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     */
+    401: {
+        error: {
+            code: 'missing_authorization' | 'invalid_api_key' | 'revoked' | 'expired' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
      * The credential lacks the `write:templates` scope
      */
     403: {
@@ -7039,6 +10847,10 @@ export type DeleteSignatureErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
     };
     /**
@@ -7047,6 +10859,62 @@ export type DeleteSignatureErrors = {
     404: {
         error: {
             code: 'signature_not_found' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `mailbox_revoked`: the credential is bound to a revoked mailbox. `mailbox_group_deleted`: it is bound to a deleted mailbox group
+     */
+    409: {
+        error: {
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+            /**
+             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+        };
+    };
+    /**
+     * `rate_limited`: too many requests, retry after `Retry-After` seconds
+     */
+    429: {
+        error: {
+            code: 'rate_limited' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `internal_error`: an error on the InboxCNX side
+     */
+    500: {
+        error: {
+            code: 'internal_error' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
+     */
+    503: {
+        error: {
+            code: 'dependency_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -7078,6 +10946,39 @@ export type GetSignatureData = {
 
 export type GetSignatureErrors = {
     /**
+     * `invalid_request`: a parameter or the body is not as described, see `issues`
+     */
+    400: {
+        error: {
+            code: 'invalid_request' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+            /**
+             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             */
+            issues?: Array<{
+                path: Array<string | number>;
+                message: string;
+            }>;
+        };
+    };
+    /**
+     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     */
+    401: {
+        error: {
+            code: 'missing_authorization' | 'invalid_api_key' | 'revoked' | 'expired' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
      * The credential has neither `send:messages` nor `write:drafts`
      */
     403: {
@@ -7088,6 +10989,10 @@ export type GetSignatureErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
     };
     /**
@@ -7096,6 +11001,62 @@ export type GetSignatureErrors = {
     404: {
         error: {
             code: 'signature_not_found' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `mailbox_revoked`: the credential is bound to a revoked mailbox. `mailbox_group_deleted`: it is bound to a deleted mailbox group
+     */
+    409: {
+        error: {
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+            /**
+             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+        };
+    };
+    /**
+     * `rate_limited`: too many requests, retry after `Retry-After` seconds
+     */
+    429: {
+        error: {
+            code: 'rate_limited' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `internal_error`: an error on the InboxCNX side
+     */
+    500: {
+        error: {
+            code: 'internal_error' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
+     */
+    503: {
+        error: {
+            code: 'dependency_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -7155,6 +11116,26 @@ export type UpdateSignatureErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             */
+            issues?: Array<{
+                path: Array<string | number>;
+                message: string;
+            }>;
+        };
+    };
+    /**
+     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     */
+    401: {
+        error: {
+            code: 'missing_authorization' | 'invalid_api_key' | 'revoked' | 'expired' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
         };
     };
     /**
@@ -7168,6 +11149,10 @@ export type UpdateSignatureErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
     };
     /**
@@ -7184,7 +11169,37 @@ export type UpdateSignatureErrors = {
         };
     };
     /**
-     * `unsupported_media_type`: the `Content-Type` of the body is missing or not JSON
+     * `mailbox_revoked`: the credential is bound to a revoked mailbox. `mailbox_group_deleted`: it is bound to a deleted mailbox group
+     */
+    409: {
+        error: {
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+            /**
+             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+        };
+    };
+    /**
+     * `payload_too_large`: the request body is too large
+     */
+    413: {
+        error: {
+            code: 'payload_too_large' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `unsupported_media_type`: the body has another content type than described
      */
     415: {
         error: {
@@ -7202,6 +11217,56 @@ export type UpdateSignatureErrors = {
     422: {
         error: {
             code: 'signature_invalid' | 'template_asset_not_found' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+            /**
+             * With `signature_invalid`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             */
+            issues?: Array<{
+                path: Array<string | number>;
+                message: string;
+            }>;
+            /**
+             * With `template_asset_not_found`: The asset names that do not exist.
+             */
+            names?: Array<string>;
+        };
+    };
+    /**
+     * `rate_limited`: too many requests, retry after `Retry-After` seconds
+     */
+    429: {
+        error: {
+            code: 'rate_limited' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `internal_error`: an error on the InboxCNX side
+     */
+    500: {
+        error: {
+            code: 'internal_error' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
+     */
+    503: {
+        error: {
+            code: 'dependency_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -7236,11 +11301,31 @@ export type GetSendDefaultsData = {
 
 export type GetSendDefaultsErrors = {
     /**
-     * `mailboxId` is not a UUID
+     * `mailboxId` is not a valid id
      */
     400: {
         error: {
             code: 'invalid_request' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+            /**
+             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             */
+            issues?: Array<{
+                path: Array<string | number>;
+                message: string;
+            }>;
+        };
+    };
+    /**
+     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     */
+    401: {
+        error: {
+            code: 'missing_authorization' | 'invalid_api_key' | 'revoked' | 'expired' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -7259,6 +11344,10 @@ export type GetSendDefaultsErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
     };
     /**
@@ -7267,6 +11356,62 @@ export type GetSendDefaultsErrors = {
     404: {
         error: {
             code: 'mailbox_not_found' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `mailbox_revoked`: the credential is bound to a revoked mailbox. `mailbox_group_deleted`: it is bound to a deleted mailbox group
+     */
+    409: {
+        error: {
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+            /**
+             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+        };
+    };
+    /**
+     * `rate_limited`: too many requests, retry after `Retry-After` seconds
+     */
+    429: {
+        error: {
+            code: 'rate_limited' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `internal_error`: an error on the InboxCNX side
+     */
+    500: {
+        error: {
+            code: 'internal_error' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
+     */
+    503: {
+        error: {
+            code: 'dependency_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -7319,6 +11464,26 @@ export type ListTenantSendDefaultsErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             */
+            issues?: Array<{
+                path: Array<string | number>;
+                message: string;
+            }>;
+        };
+    };
+    /**
+     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     */
+    401: {
+        error: {
+            code: 'missing_authorization' | 'invalid_api_key' | 'revoked' | 'expired' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
         };
     };
     /**
@@ -7327,6 +11492,66 @@ export type ListTenantSendDefaultsErrors = {
     403: {
         error: {
             code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+            /**
+             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+        };
+    };
+    /**
+     * `mailbox_revoked`: the credential is bound to a revoked mailbox. `mailbox_group_deleted`: it is bound to a deleted mailbox group
+     */
+    409: {
+        error: {
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+            /**
+             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+        };
+    };
+    /**
+     * `rate_limited`: too many requests, retry after `Retry-After` seconds
+     */
+    429: {
+        error: {
+            code: 'rate_limited' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `internal_error`: an error on the InboxCNX side
+     */
+    500: {
+        error: {
+            code: 'internal_error' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
+     */
+    503: {
+        error: {
+            code: 'dependency_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -7398,6 +11623,26 @@ export type SetApplicationSendDefaultsErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             */
+            issues?: Array<{
+                path: Array<string | number>;
+                message: string;
+            }>;
+        };
+    };
+    /**
+     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     */
+    401: {
+        error: {
+            code: 'missing_authorization' | 'invalid_api_key' | 'revoked' | 'expired' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
         };
     };
     /**
@@ -7411,6 +11656,10 @@ export type SetApplicationSendDefaultsErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
     };
     /**
@@ -7427,11 +11676,80 @@ export type SetApplicationSendDefaultsErrors = {
         };
     };
     /**
-     * `unsupported_media_type`: the `Content-Type` of the body is missing or not JSON
+     * `mailbox_revoked`: the credential is bound to a revoked mailbox. `mailbox_group_deleted`: it is bound to a deleted mailbox group
+     */
+    409: {
+        error: {
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+            /**
+             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+        };
+    };
+    /**
+     * `payload_too_large`: the request body is too large
+     */
+    413: {
+        error: {
+            code: 'payload_too_large' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `unsupported_media_type`: the body has another content type than described
      */
     415: {
         error: {
             code: 'unsupported_media_type' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `rate_limited`: too many requests, retry after `Retry-After` seconds
+     */
+    429: {
+        error: {
+            code: 'rate_limited' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `internal_error`: an error on the InboxCNX side
+     */
+    500: {
+        error: {
+            code: 'internal_error' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
+     */
+    503: {
+        error: {
+            code: 'dependency_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -7490,6 +11808,26 @@ export type SetTenantSendDefaultsErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             */
+            issues?: Array<{
+                path: Array<string | number>;
+                message: string;
+            }>;
+        };
+    };
+    /**
+     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     */
+    401: {
+        error: {
+            code: 'missing_authorization' | 'invalid_api_key' | 'revoked' | 'expired' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
         };
     };
     /**
@@ -7503,6 +11841,10 @@ export type SetTenantSendDefaultsErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
     };
     /**
@@ -7519,11 +11861,80 @@ export type SetTenantSendDefaultsErrors = {
         };
     };
     /**
-     * `unsupported_media_type`: the `Content-Type` of the body is missing or not JSON
+     * `mailbox_revoked`: the credential is bound to a revoked mailbox. `mailbox_group_deleted`: it is bound to a deleted mailbox group
+     */
+    409: {
+        error: {
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+            /**
+             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+        };
+    };
+    /**
+     * `payload_too_large`: the request body is too large
+     */
+    413: {
+        error: {
+            code: 'payload_too_large' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `unsupported_media_type`: the body has another content type than described
      */
     415: {
         error: {
             code: 'unsupported_media_type' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `rate_limited`: too many requests, retry after `Retry-After` seconds
+     */
+    429: {
+        error: {
+            code: 'rate_limited' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `internal_error`: an error on the InboxCNX side
+     */
+    500: {
+        error: {
+            code: 'internal_error' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
+     */
+    503: {
+        error: {
+            code: 'dependency_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -7579,6 +11990,26 @@ export type SetMailboxSendDefaultsErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             */
+            issues?: Array<{
+                path: Array<string | number>;
+                message: string;
+            }>;
+        };
+    };
+    /**
+     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     */
+    401: {
+        error: {
+            code: 'missing_authorization' | 'invalid_api_key' | 'revoked' | 'expired' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
         };
     };
     /**
@@ -7592,6 +12023,10 @@ export type SetMailboxSendDefaultsErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
     };
     /**
@@ -7608,7 +12043,37 @@ export type SetMailboxSendDefaultsErrors = {
         };
     };
     /**
-     * `unsupported_media_type`: the `Content-Type` of the body is missing or not JSON
+     * `mailbox_revoked`: the credential is bound to a revoked mailbox. `mailbox_group_deleted`: it is bound to a deleted mailbox group
+     */
+    409: {
+        error: {
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+            /**
+             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+        };
+    };
+    /**
+     * `payload_too_large`: the request body is too large
+     */
+    413: {
+        error: {
+            code: 'payload_too_large' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `unsupported_media_type`: the body has another content type than described
      */
     415: {
         error: {
@@ -7626,6 +12091,45 @@ export type SetMailboxSendDefaultsErrors = {
     422: {
         error: {
             code: 'from_name_unsupported' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `rate_limited`: too many requests, retry after `Retry-After` seconds
+     */
+    429: {
+        error: {
+            code: 'rate_limited' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `internal_error`: an error on the InboxCNX side
+     */
+    500: {
+        error: {
+            code: 'internal_error' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
+     */
+    503: {
+        error: {
+            code: 'dependency_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -7755,6 +12259,26 @@ export type PreviewSendErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             */
+            issues?: Array<{
+                path: Array<string | number>;
+                message: string;
+            }>;
+        };
+    };
+    /**
+     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     */
+    401: {
+        error: {
+            code: 'missing_authorization' | 'invalid_api_key' | 'revoked' | 'expired' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
         };
     };
     /**
@@ -7768,6 +12292,14 @@ export type PreviewSendErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+            /**
+             * With `access_not_requested`: The access that is missing.
+             */
+            access?: 'read_mail' | 'change_mail' | 'send_mail' | (string & {});
         };
     };
     /**
@@ -7784,7 +12316,7 @@ export type PreviewSendErrors = {
         };
     };
     /**
-     * `mailbox_revoked`: the mailbox is revoked, so its provider is not asked. `connection_unreadable`: the mailbox cannot be reached and may need a reconnect. Only when `quote` is set and InboxCNX does not store the mail of `reply`
+     * `mailbox_revoked`, `mailbox_group_deleted`: the credential is bound to a revoked mailbox or a deleted mailbox group. `access_not_granted`: with an access token or a key of one mailbox, also without `quote`. Only when `quote` is set and InboxCNX does not store the mail of `reply`: `mailbox_revoked`: the mailbox is revoked, so its provider is not asked. `connection_unreadable`: the mailbox cannot be reached and may need a reconnect
      */
     409: {
         error: {
@@ -7794,6 +12326,14 @@ export type PreviewSendErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+            /**
+             * With `access_not_granted`: The access that is missing.
+             */
+            access?: 'read_mail' | 'change_mail' | 'send_mail' | (string & {});
         };
     };
     /**
@@ -7810,7 +12350,7 @@ export type PreviewSendErrors = {
         };
     };
     /**
-     * `unsupported_media_type`: the `Content-Type` of the body is missing or not JSON
+     * `unsupported_media_type`: the body has another content type than described
      */
     415: {
         error: {
@@ -7833,14 +12373,37 @@ export type PreviewSendErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `template_invalid`, `signature_invalid`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             */
+            issues?: Array<{
+                path: Array<string | number>;
+                message: string;
+            }>;
+            /**
+             * With `template_placeholder_missing`: The open requirements, or the placeholders without a value, as written in the template.
+             */
+            missing?: Array<string>;
+            /**
+             * With `template_asset_not_found`: The asset names that do not exist.
+             */
+            names?: Array<string>;
+            /**
+             * With `template_placeholder_invalid`: Why the value cannot be used.
+             */
+            reason?: 'line_break' | 'subject_too_long' | 'from_name_too_long' | (string & {});
+            /**
+             * With `template_placeholder_invalid`: The placeholder at fault, `null` when it is the text around it.
+             */
+            placeholder?: string | null;
         };
     };
     /**
-     * `provider_budget_exhausted`: InboxCNX keeps live access to one provider account at a quarter of the provider’s limit, so the sync of the mailbox never waits. Retry after `Retry-After` seconds
+     * `provider_budget_exhausted`: InboxCNX keeps live access to one provider account at a quarter of the provider’s limit, so the sync of the mailbox never waits. Retry after `Retry-After` seconds. `rate_limited`: too many requests, retry after `Retry-After` seconds
      */
     429: {
         error: {
-            code: 'provider_budget_exhausted' | (string & {});
+            code: 'provider_budget_exhausted' | 'rate_limited' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -7849,11 +12412,24 @@ export type PreviewSendErrors = {
         };
     };
     /**
-     * `provider_rate_limited`: the provider throttles the mailbox. `provider_unavailable`: the provider did not answer. Retry after `Retry-After` seconds
+     * `internal_error`: an error on the InboxCNX side
+     */
+    500: {
+        error: {
+            code: 'internal_error' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `provider_rate_limited`: the provider throttles the mailbox. `provider_unavailable`: the provider did not answer. Retry after `Retry-After` seconds. `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
      */
     503: {
         error: {
-            code: 'provider_rate_limited' | 'provider_unavailable' | (string & {});
+            code: 'provider_rate_limited' | 'provider_unavailable' | 'dependency_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -7900,6 +12476,26 @@ export type RemoveMessageLockErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             */
+            issues?: Array<{
+                path: Array<string | number>;
+                message: string;
+            }>;
+        };
+    };
+    /**
+     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     */
+    401: {
+        error: {
+            code: 'missing_authorization' | 'invalid_api_key' | 'revoked' | 'expired' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
         };
     };
     /**
@@ -7913,6 +12509,10 @@ export type RemoveMessageLockErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
     };
     /**
@@ -7934,6 +12534,49 @@ export type RemoveMessageLockErrors = {
     409: {
         error: {
             code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'lock_compliance' | 'message_not_stored' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+            /**
+             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+        };
+    };
+    /**
+     * `rate_limited`: too many requests, retry after `Retry-After` seconds
+     */
+    429: {
+        error: {
+            code: 'rate_limited' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `internal_error`: an error on the InboxCNX side
+     */
+    500: {
+        error: {
+            code: 'internal_error' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
+     */
+    503: {
+        error: {
+            code: 'dependency_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -7988,6 +12631,26 @@ export type SetMessageLockErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             */
+            issues?: Array<{
+                path: Array<string | number>;
+                message: string;
+            }>;
+        };
+    };
+    /**
+     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     */
+    401: {
+        error: {
+            code: 'missing_authorization' | 'invalid_api_key' | 'revoked' | 'expired' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
         };
     };
     /**
@@ -8001,6 +12664,10 @@ export type SetMessageLockErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
     };
     /**
@@ -8027,10 +12694,27 @@ export type SetMessageLockErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
     };
     /**
-     * `unsupported_media_type`: the `Content-Type` of the body is missing or not JSON
+     * `payload_too_large`: the request body is too large
+     */
+    413: {
+        error: {
+            code: 'payload_too_large' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `unsupported_media_type`: the body has another content type than described
      */
     415: {
         error: {
@@ -8048,6 +12732,45 @@ export type SetMessageLockErrors = {
     422: {
         error: {
             code: 'lock_exceeds_consent' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `rate_limited`: too many requests, retry after `Retry-After` seconds
+     */
+    429: {
+        error: {
+            code: 'rate_limited' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `internal_error`: an error on the InboxCNX side
+     */
+    500: {
+        error: {
+            code: 'internal_error' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
+     */
+    503: {
+        error: {
+            code: 'dependency_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -8095,6 +12818,26 @@ export type SetMessageLegalHoldErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             */
+            issues?: Array<{
+                path: Array<string | number>;
+                message: string;
+            }>;
+        };
+    };
+    /**
+     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     */
+    401: {
+        error: {
+            code: 'missing_authorization' | 'invalid_api_key' | 'revoked' | 'expired' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
         };
     };
     /**
@@ -8108,6 +12851,10 @@ export type SetMessageLegalHoldErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
     };
     /**
@@ -8134,14 +12881,70 @@ export type SetMessageLegalHoldErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
     };
     /**
-     * `unsupported_media_type`: the `Content-Type` of the body is missing or not JSON
+     * `payload_too_large`: the request body is too large
+     */
+    413: {
+        error: {
+            code: 'payload_too_large' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `unsupported_media_type`: the body has another content type than described
      */
     415: {
         error: {
             code: 'unsupported_media_type' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `rate_limited`: too many requests, retry after `Retry-After` seconds
+     */
+    429: {
+        error: {
+            code: 'rate_limited' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `internal_error`: an error on the InboxCNX side
+     */
+    500: {
+        error: {
+            code: 'internal_error' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
+     */
+    503: {
+        error: {
+            code: 'dependency_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -8189,6 +12992,26 @@ export type SetMailboxLegalHoldErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             */
+            issues?: Array<{
+                path: Array<string | number>;
+                message: string;
+            }>;
+        };
+    };
+    /**
+     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     */
+    401: {
+        error: {
+            code: 'missing_authorization' | 'invalid_api_key' | 'revoked' | 'expired' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
         };
     };
     /**
@@ -8202,6 +13025,10 @@ export type SetMailboxLegalHoldErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
     };
     /**
@@ -8228,14 +13055,70 @@ export type SetMailboxLegalHoldErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
     };
     /**
-     * `unsupported_media_type`: the `Content-Type` of the body is missing or not JSON
+     * `payload_too_large`: the request body is too large
+     */
+    413: {
+        error: {
+            code: 'payload_too_large' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `unsupported_media_type`: the body has another content type than described
      */
     415: {
         error: {
             code: 'unsupported_media_type' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `rate_limited`: too many requests, retry after `Retry-After` seconds
+     */
+    429: {
+        error: {
+            code: 'rate_limited' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `internal_error`: an error on the InboxCNX side
+     */
+    500: {
+        error: {
+            code: 'internal_error' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
+     */
+    503: {
+        error: {
+            code: 'dependency_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -8294,6 +13177,26 @@ export type LockMailboxErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             */
+            issues?: Array<{
+                path: Array<string | number>;
+                message: string;
+            }>;
+        };
+    };
+    /**
+     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     */
+    401: {
+        error: {
+            code: 'missing_authorization' | 'invalid_api_key' | 'revoked' | 'expired' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
         };
     };
     /**
@@ -8307,6 +13210,10 @@ export type LockMailboxErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
     };
     /**
@@ -8333,10 +13240,27 @@ export type LockMailboxErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
     };
     /**
-     * `unsupported_media_type`: the `Content-Type` of the body is missing or not JSON
+     * `payload_too_large`: the request body is too large
+     */
+    413: {
+        error: {
+            code: 'payload_too_large' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `unsupported_media_type`: the body has another content type than described
      */
     415: {
         error: {
@@ -8354,6 +13278,45 @@ export type LockMailboxErrors = {
     422: {
         error: {
             code: 'lock_exceeds_consent' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `rate_limited`: too many requests, retry after `Retry-After` seconds
+     */
+    429: {
+        error: {
+            code: 'rate_limited' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `internal_error`: an error on the InboxCNX side
+     */
+    500: {
+        error: {
+            code: 'internal_error' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
+     */
+    503: {
+        error: {
+            code: 'dependency_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -8420,6 +13383,26 @@ export type ListLockEventsErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             */
+            issues?: Array<{
+                path: Array<string | number>;
+                message: string;
+            }>;
+        };
+    };
+    /**
+     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     */
+    401: {
+        error: {
+            code: 'missing_authorization' | 'invalid_api_key' | 'revoked' | 'expired' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
         };
     };
     /**
@@ -8428,6 +13411,66 @@ export type ListLockEventsErrors = {
     403: {
         error: {
             code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+            /**
+             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+        };
+    };
+    /**
+     * `mailbox_revoked`: the credential is bound to a revoked mailbox. `mailbox_group_deleted`: it is bound to a deleted mailbox group
+     */
+    409: {
+        error: {
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+            /**
+             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+        };
+    };
+    /**
+     * `rate_limited`: too many requests, retry after `Retry-After` seconds
+     */
+    429: {
+        error: {
+            code: 'rate_limited' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `internal_error`: an error on the InboxCNX side
+     */
+    500: {
+        error: {
+            code: 'internal_error' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
+     */
+    503: {
+        error: {
+            code: 'dependency_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -8476,6 +13519,39 @@ export type GetLockEventSealData = {
 
 export type GetLockEventSealErrors = {
     /**
+     * `invalid_request`: a parameter or the body is not as described, see `issues`
+     */
+    400: {
+        error: {
+            code: 'invalid_request' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+            /**
+             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             */
+            issues?: Array<{
+                path: Array<string | number>;
+                message: string;
+            }>;
+        };
+    };
+    /**
+     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     */
+    401: {
+        error: {
+            code: 'missing_authorization' | 'invalid_api_key' | 'revoked' | 'expired' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
      * The credential lacks the `read:messages` scope
      */
     403: {
@@ -8486,6 +13562,10 @@ export type GetLockEventSealErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
     };
     /**
@@ -8494,6 +13574,62 @@ export type GetLockEventSealErrors = {
     404: {
         error: {
             code: 'lock_event_not_found' | 'seal_pending' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `mailbox_revoked`: the credential is bound to a revoked mailbox. `mailbox_group_deleted`: it is bound to a deleted mailbox group
+     */
+    409: {
+        error: {
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+            /**
+             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+        };
+    };
+    /**
+     * `rate_limited`: too many requests, retry after `Retry-After` seconds
+     */
+    429: {
+        error: {
+            code: 'rate_limited' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `internal_error`: an error on the InboxCNX side
+     */
+    500: {
+        error: {
+            code: 'internal_error' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
+     */
+    503: {
+        error: {
+            code: 'dependency_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -8563,6 +13699,39 @@ export type VerifyLockEventData = {
 
 export type VerifyLockEventErrors = {
     /**
+     * `invalid_request`: a parameter or the body is not as described, see `issues`
+     */
+    400: {
+        error: {
+            code: 'invalid_request' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+            /**
+             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             */
+            issues?: Array<{
+                path: Array<string | number>;
+                message: string;
+            }>;
+        };
+    };
+    /**
+     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     */
+    401: {
+        error: {
+            code: 'missing_authorization' | 'invalid_api_key' | 'revoked' | 'expired' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
      * The credential lacks the `read:messages` scope
      */
     403: {
@@ -8573,6 +13742,10 @@ export type VerifyLockEventErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
     };
     /**
@@ -8581,6 +13754,62 @@ export type VerifyLockEventErrors = {
     404: {
         error: {
             code: 'lock_event_not_found' | 'seal_pending' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `mailbox_revoked`: the credential is bound to a revoked mailbox. `mailbox_group_deleted`: it is bound to a deleted mailbox group
+     */
+    409: {
+        error: {
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+            /**
+             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+        };
+    };
+    /**
+     * `rate_limited`: too many requests, retry after `Retry-After` seconds
+     */
+    429: {
+        error: {
+            code: 'rate_limited' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `internal_error`: an error on the InboxCNX side
+     */
+    500: {
+        error: {
+            code: 'internal_error' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
+     */
+    503: {
+        error: {
+            code: 'dependency_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -8647,6 +13876,34 @@ export type BatchUpdateMessagesErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             */
+            issues?: Array<{
+                path: Array<string | number>;
+                message: string;
+            }>;
+            /**
+             * With `unknown_labels`: The labels the mailbox does not have.
+             */
+            labels?: Array<string>;
+            /**
+             * With `invalid_move_target`: The target that was refused.
+             */
+            move?: string;
+        };
+    };
+    /**
+     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     */
+    401: {
+        error: {
+            code: 'missing_authorization' | 'invalid_api_key' | 'revoked' | 'expired' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
         };
     };
     /**
@@ -8660,6 +13917,14 @@ export type BatchUpdateMessagesErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+            /**
+             * With `access_not_requested`: The access that is missing.
+             */
+            access?: 'read_mail' | 'change_mail' | 'send_mail' | (string & {});
         };
     };
     /**
@@ -8673,6 +13938,10 @@ export type BatchUpdateMessagesErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `messages_not_found`: The messages concerned.
+             */
+            ids?: Array<string>;
         };
     };
     /**
@@ -8686,10 +13955,35 @@ export type BatchUpdateMessagesErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+            /**
+             * With `access_not_granted`: The access that is missing.
+             */
+            access?: 'read_mail' | 'change_mail' | 'send_mail' | (string & {});
+            /**
+             * With `message_deleted`: The messages concerned.
+             */
+            ids?: Array<string>;
         };
     };
     /**
-     * `unsupported_media_type`: the `Content-Type` of the body is missing or not JSON
+     * `payload_too_large`: the request body is too large
+     */
+    413: {
+        error: {
+            code: 'payload_too_large' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `unsupported_media_type`: the body has another content type than described
      */
     415: {
         error: {
@@ -8715,11 +14009,11 @@ export type BatchUpdateMessagesErrors = {
         };
     };
     /**
-     * `provider_budget_exhausted`: InboxCNX keeps live access to one provider account at a quarter of the provider’s limit, so the sync of the mailbox never waits. Retry after `Retry-After` seconds
+     * `provider_budget_exhausted`: InboxCNX keeps live access to one provider account at a quarter of the provider’s limit, so the sync of the mailbox never waits. Retry after `Retry-After` seconds. `rate_limited`: too many requests, retry after `Retry-After` seconds
      */
     429: {
         error: {
-            code: 'provider_budget_exhausted' | (string & {});
+            code: 'provider_budget_exhausted' | 'rate_limited' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -8728,11 +14022,24 @@ export type BatchUpdateMessagesErrors = {
         };
     };
     /**
-     * `provider_unavailable`: the provider is down. `provider_rate_limited`: the provider throttles the mailbox. Retry after `Retry-After` seconds
+     * `internal_error`: an error on the InboxCNX side
+     */
+    500: {
+        error: {
+            code: 'internal_error' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `provider_unavailable`: the provider is down. `provider_rate_limited`: the provider throttles the mailbox. Retry after `Retry-After` seconds. `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
      */
     503: {
         error: {
-            code: 'provider_rate_limited' | 'provider_unavailable' | (string & {});
+            code: 'provider_rate_limited' | 'provider_unavailable' | 'dependency_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -8780,6 +14087,26 @@ export type BatchTrashMessagesErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             */
+            issues?: Array<{
+                path: Array<string | number>;
+                message: string;
+            }>;
+        };
+    };
+    /**
+     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     */
+    401: {
+        error: {
+            code: 'missing_authorization' | 'invalid_api_key' | 'revoked' | 'expired' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
         };
     };
     /**
@@ -8793,6 +14120,14 @@ export type BatchTrashMessagesErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+            /**
+             * With `access_not_requested`: The access that is missing.
+             */
+            access?: 'read_mail' | 'change_mail' | 'send_mail' | (string & {});
         };
     };
     /**
@@ -8806,6 +14141,10 @@ export type BatchTrashMessagesErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `messages_not_found`: The messages concerned.
+             */
+            ids?: Array<string>;
         };
     };
     /**
@@ -8819,10 +14158,35 @@ export type BatchTrashMessagesErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+            /**
+             * With `access_not_granted`: The access that is missing.
+             */
+            access?: 'read_mail' | 'change_mail' | 'send_mail' | (string & {});
+            /**
+             * With `message_deleted`: The messages concerned.
+             */
+            ids?: Array<string>;
         };
     };
     /**
-     * `unsupported_media_type`: the `Content-Type` of the body is missing or not JSON
+     * `payload_too_large`: the request body is too large
+     */
+    413: {
+        error: {
+            code: 'payload_too_large' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `unsupported_media_type`: the body has another content type than described
      */
     415: {
         error: {
@@ -8848,11 +14212,11 @@ export type BatchTrashMessagesErrors = {
         };
     };
     /**
-     * `provider_budget_exhausted`: InboxCNX keeps live access to one provider account at a quarter of the provider’s limit, so the sync of the mailbox never waits. Retry after `Retry-After` seconds
+     * `provider_budget_exhausted`: InboxCNX keeps live access to one provider account at a quarter of the provider’s limit, so the sync of the mailbox never waits. Retry after `Retry-After` seconds. `rate_limited`: too many requests, retry after `Retry-After` seconds
      */
     429: {
         error: {
-            code: 'provider_budget_exhausted' | (string & {});
+            code: 'provider_budget_exhausted' | 'rate_limited' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -8861,11 +14225,24 @@ export type BatchTrashMessagesErrors = {
         };
     };
     /**
-     * `provider_unavailable`: the provider is down. `provider_rate_limited`: the provider throttles the mailbox. Retry after `Retry-After` seconds
+     * `internal_error`: an error on the InboxCNX side
+     */
+    500: {
+        error: {
+            code: 'internal_error' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `provider_unavailable`: the provider is down. `provider_rate_limited`: the provider throttles the mailbox. Retry after `Retry-After` seconds. `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
      */
     503: {
         error: {
-            code: 'provider_rate_limited' | 'provider_unavailable' | (string & {});
+            code: 'provider_rate_limited' | 'provider_unavailable' | 'dependency_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -8913,6 +14290,26 @@ export type BatchUntrashMessagesErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             */
+            issues?: Array<{
+                path: Array<string | number>;
+                message: string;
+            }>;
+        };
+    };
+    /**
+     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     */
+    401: {
+        error: {
+            code: 'missing_authorization' | 'invalid_api_key' | 'revoked' | 'expired' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
         };
     };
     /**
@@ -8926,6 +14323,14 @@ export type BatchUntrashMessagesErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+            /**
+             * With `access_not_requested`: The access that is missing.
+             */
+            access?: 'read_mail' | 'change_mail' | 'send_mail' | (string & {});
         };
     };
     /**
@@ -8939,6 +14344,10 @@ export type BatchUntrashMessagesErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `messages_not_found`: The messages concerned.
+             */
+            ids?: Array<string>;
         };
     };
     /**
@@ -8952,10 +14361,35 @@ export type BatchUntrashMessagesErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+            /**
+             * With `access_not_granted`: The access that is missing.
+             */
+            access?: 'read_mail' | 'change_mail' | 'send_mail' | (string & {});
+            /**
+             * With `message_deleted`: The messages concerned.
+             */
+            ids?: Array<string>;
         };
     };
     /**
-     * `unsupported_media_type`: the `Content-Type` of the body is missing or not JSON
+     * `payload_too_large`: the request body is too large
+     */
+    413: {
+        error: {
+            code: 'payload_too_large' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `unsupported_media_type`: the body has another content type than described
      */
     415: {
         error: {
@@ -8981,11 +14415,11 @@ export type BatchUntrashMessagesErrors = {
         };
     };
     /**
-     * `provider_budget_exhausted`: InboxCNX keeps live access to one provider account at a quarter of the provider’s limit, so the sync of the mailbox never waits. Retry after `Retry-After` seconds
+     * `provider_budget_exhausted`: InboxCNX keeps live access to one provider account at a quarter of the provider’s limit, so the sync of the mailbox never waits. Retry after `Retry-After` seconds. `rate_limited`: too many requests, retry after `Retry-After` seconds
      */
     429: {
         error: {
-            code: 'provider_budget_exhausted' | (string & {});
+            code: 'provider_budget_exhausted' | 'rate_limited' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -8994,11 +14428,24 @@ export type BatchUntrashMessagesErrors = {
         };
     };
     /**
-     * `provider_unavailable`: the provider is down. `provider_rate_limited`: the provider throttles the mailbox. Retry after `Retry-After` seconds
+     * `internal_error`: an error on the InboxCNX side
+     */
+    500: {
+        error: {
+            code: 'internal_error' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `provider_unavailable`: the provider is down. `provider_rate_limited`: the provider throttles the mailbox. Retry after `Retry-After` seconds. `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
      */
     503: {
         error: {
-            code: 'provider_rate_limited' | 'provider_unavailable' | (string & {});
+            code: 'provider_rate_limited' | 'provider_unavailable' | 'dependency_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -9046,6 +14493,26 @@ export type BatchReportSpamMessagesErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             */
+            issues?: Array<{
+                path: Array<string | number>;
+                message: string;
+            }>;
+        };
+    };
+    /**
+     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     */
+    401: {
+        error: {
+            code: 'missing_authorization' | 'invalid_api_key' | 'revoked' | 'expired' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
         };
     };
     /**
@@ -9059,6 +14526,14 @@ export type BatchReportSpamMessagesErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+            /**
+             * With `access_not_requested`: The access that is missing.
+             */
+            access?: 'read_mail' | 'change_mail' | 'send_mail' | (string & {});
         };
     };
     /**
@@ -9072,6 +14547,10 @@ export type BatchReportSpamMessagesErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `messages_not_found`: The messages concerned.
+             */
+            ids?: Array<string>;
         };
     };
     /**
@@ -9085,10 +14564,35 @@ export type BatchReportSpamMessagesErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+            /**
+             * With `access_not_granted`: The access that is missing.
+             */
+            access?: 'read_mail' | 'change_mail' | 'send_mail' | (string & {});
+            /**
+             * With `message_deleted`: The messages concerned.
+             */
+            ids?: Array<string>;
         };
     };
     /**
-     * `unsupported_media_type`: the `Content-Type` of the body is missing or not JSON
+     * `payload_too_large`: the request body is too large
+     */
+    413: {
+        error: {
+            code: 'payload_too_large' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `unsupported_media_type`: the body has another content type than described
      */
     415: {
         error: {
@@ -9114,11 +14618,11 @@ export type BatchReportSpamMessagesErrors = {
         };
     };
     /**
-     * `provider_budget_exhausted`: InboxCNX keeps live access to one provider account at a quarter of the provider’s limit, so the sync of the mailbox never waits. Retry after `Retry-After` seconds
+     * `provider_budget_exhausted`: InboxCNX keeps live access to one provider account at a quarter of the provider’s limit, so the sync of the mailbox never waits. Retry after `Retry-After` seconds. `rate_limited`: too many requests, retry after `Retry-After` seconds
      */
     429: {
         error: {
-            code: 'provider_budget_exhausted' | (string & {});
+            code: 'provider_budget_exhausted' | 'rate_limited' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -9127,11 +14631,24 @@ export type BatchReportSpamMessagesErrors = {
         };
     };
     /**
-     * `provider_unavailable`: the provider is down. `provider_rate_limited`: the provider throttles the mailbox. Retry after `Retry-After` seconds
+     * `internal_error`: an error on the InboxCNX side
+     */
+    500: {
+        error: {
+            code: 'internal_error' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `provider_unavailable`: the provider is down. `provider_rate_limited`: the provider throttles the mailbox. Retry after `Retry-After` seconds. `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
      */
     503: {
         error: {
-            code: 'provider_rate_limited' | 'provider_unavailable' | (string & {});
+            code: 'provider_rate_limited' | 'provider_unavailable' | 'dependency_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -9179,6 +14696,26 @@ export type BatchMarkNotSpamMessagesErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             */
+            issues?: Array<{
+                path: Array<string | number>;
+                message: string;
+            }>;
+        };
+    };
+    /**
+     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     */
+    401: {
+        error: {
+            code: 'missing_authorization' | 'invalid_api_key' | 'revoked' | 'expired' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
         };
     };
     /**
@@ -9192,6 +14729,14 @@ export type BatchMarkNotSpamMessagesErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+            /**
+             * With `access_not_requested`: The access that is missing.
+             */
+            access?: 'read_mail' | 'change_mail' | 'send_mail' | (string & {});
         };
     };
     /**
@@ -9205,6 +14750,10 @@ export type BatchMarkNotSpamMessagesErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `messages_not_found`: The messages concerned.
+             */
+            ids?: Array<string>;
         };
     };
     /**
@@ -9218,10 +14767,35 @@ export type BatchMarkNotSpamMessagesErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+            /**
+             * With `access_not_granted`: The access that is missing.
+             */
+            access?: 'read_mail' | 'change_mail' | 'send_mail' | (string & {});
+            /**
+             * With `message_deleted`: The messages concerned.
+             */
+            ids?: Array<string>;
         };
     };
     /**
-     * `unsupported_media_type`: the `Content-Type` of the body is missing or not JSON
+     * `payload_too_large`: the request body is too large
+     */
+    413: {
+        error: {
+            code: 'payload_too_large' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `unsupported_media_type`: the body has another content type than described
      */
     415: {
         error: {
@@ -9247,11 +14821,11 @@ export type BatchMarkNotSpamMessagesErrors = {
         };
     };
     /**
-     * `provider_budget_exhausted`: InboxCNX keeps live access to one provider account at a quarter of the provider’s limit, so the sync of the mailbox never waits. Retry after `Retry-After` seconds
+     * `provider_budget_exhausted`: InboxCNX keeps live access to one provider account at a quarter of the provider’s limit, so the sync of the mailbox never waits. Retry after `Retry-After` seconds. `rate_limited`: too many requests, retry after `Retry-After` seconds
      */
     429: {
         error: {
-            code: 'provider_budget_exhausted' | (string & {});
+            code: 'provider_budget_exhausted' | 'rate_limited' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -9260,11 +14834,24 @@ export type BatchMarkNotSpamMessagesErrors = {
         };
     };
     /**
-     * `provider_unavailable`: the provider is down. `provider_rate_limited`: the provider throttles the mailbox. Retry after `Retry-After` seconds
+     * `internal_error`: an error on the InboxCNX side
+     */
+    500: {
+        error: {
+            code: 'internal_error' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `provider_unavailable`: the provider is down. `provider_rate_limited`: the provider throttles the mailbox. Retry after `Retry-After` seconds. `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
      */
     503: {
         error: {
-            code: 'provider_rate_limited' | 'provider_unavailable' | (string & {});
+            code: 'provider_rate_limited' | 'provider_unavailable' | 'dependency_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -9302,11 +14889,31 @@ export type TrashMessageData = {
 
 export type TrashMessageErrors = {
     /**
-     * The id is not a UUID
+     * `invalid_request`: a parameter or the body is not as described, see `issues`
      */
     400: {
         error: {
             code: 'invalid_request' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+            /**
+             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             */
+            issues?: Array<{
+                path: Array<string | number>;
+                message: string;
+            }>;
+        };
+    };
+    /**
+     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     */
+    401: {
+        error: {
+            code: 'missing_authorization' | 'invalid_api_key' | 'revoked' | 'expired' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -9325,6 +14932,14 @@ export type TrashMessageErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+            /**
+             * With `access_not_requested`: The access that is missing.
+             */
+            access?: 'read_mail' | 'change_mail' | 'send_mail' | (string & {});
         };
     };
     /**
@@ -9351,6 +14966,18 @@ export type TrashMessageErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+            /**
+             * With `access_not_granted`: The access that is missing.
+             */
+            access?: 'read_mail' | 'change_mail' | 'send_mail' | (string & {});
+            /**
+             * With `message_deleted`: The messages concerned.
+             */
+            ids?: Array<string>;
         };
     };
     /**
@@ -9367,11 +14994,11 @@ export type TrashMessageErrors = {
         };
     };
     /**
-     * `provider_budget_exhausted`: InboxCNX keeps live access to one provider account at a quarter of the provider’s limit, so the sync of the mailbox never waits. Retry after `Retry-After` seconds
+     * `provider_budget_exhausted`: InboxCNX keeps live access to one provider account at a quarter of the provider’s limit, so the sync of the mailbox never waits. Retry after `Retry-After` seconds. `rate_limited`: too many requests, retry after `Retry-After` seconds
      */
     429: {
         error: {
-            code: 'provider_budget_exhausted' | (string & {});
+            code: 'provider_budget_exhausted' | 'rate_limited' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -9380,11 +15007,24 @@ export type TrashMessageErrors = {
         };
     };
     /**
-     * `provider_unavailable`: the provider is down. `provider_rate_limited`: the provider throttles the mailbox. Retry after `Retry-After` seconds
+     * `internal_error`: an error on the InboxCNX side
+     */
+    500: {
+        error: {
+            code: 'internal_error' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `provider_unavailable`: the provider is down. `provider_rate_limited`: the provider throttles the mailbox. Retry after `Retry-After` seconds. `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
      */
     503: {
         error: {
-            code: 'provider_rate_limited' | 'provider_unavailable' | (string & {});
+            code: 'provider_rate_limited' | 'provider_unavailable' | 'dependency_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -9416,11 +15056,31 @@ export type UntrashMessageData = {
 
 export type UntrashMessageErrors = {
     /**
-     * The id is not a UUID
+     * `invalid_request`: a parameter or the body is not as described, see `issues`
      */
     400: {
         error: {
             code: 'invalid_request' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+            /**
+             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             */
+            issues?: Array<{
+                path: Array<string | number>;
+                message: string;
+            }>;
+        };
+    };
+    /**
+     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     */
+    401: {
+        error: {
+            code: 'missing_authorization' | 'invalid_api_key' | 'revoked' | 'expired' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -9439,6 +15099,14 @@ export type UntrashMessageErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+            /**
+             * With `access_not_requested`: The access that is missing.
+             */
+            access?: 'read_mail' | 'change_mail' | 'send_mail' | (string & {});
         };
     };
     /**
@@ -9465,6 +15133,18 @@ export type UntrashMessageErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+            /**
+             * With `access_not_granted`: The access that is missing.
+             */
+            access?: 'read_mail' | 'change_mail' | 'send_mail' | (string & {});
+            /**
+             * With `message_deleted`: The messages concerned.
+             */
+            ids?: Array<string>;
         };
     };
     /**
@@ -9481,11 +15161,11 @@ export type UntrashMessageErrors = {
         };
     };
     /**
-     * `provider_budget_exhausted`: InboxCNX keeps live access to one provider account at a quarter of the provider’s limit, so the sync of the mailbox never waits. Retry after `Retry-After` seconds
+     * `provider_budget_exhausted`: InboxCNX keeps live access to one provider account at a quarter of the provider’s limit, so the sync of the mailbox never waits. Retry after `Retry-After` seconds. `rate_limited`: too many requests, retry after `Retry-After` seconds
      */
     429: {
         error: {
-            code: 'provider_budget_exhausted' | (string & {});
+            code: 'provider_budget_exhausted' | 'rate_limited' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -9494,11 +15174,24 @@ export type UntrashMessageErrors = {
         };
     };
     /**
-     * `provider_unavailable`: the provider is down. `provider_rate_limited`: the provider throttles the mailbox. Retry after `Retry-After` seconds
+     * `internal_error`: an error on the InboxCNX side
+     */
+    500: {
+        error: {
+            code: 'internal_error' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `provider_unavailable`: the provider is down. `provider_rate_limited`: the provider throttles the mailbox. Retry after `Retry-After` seconds. `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
      */
     503: {
         error: {
-            code: 'provider_rate_limited' | 'provider_unavailable' | (string & {});
+            code: 'provider_rate_limited' | 'provider_unavailable' | 'dependency_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -9530,11 +15223,31 @@ export type ReportSpamMessageData = {
 
 export type ReportSpamMessageErrors = {
     /**
-     * The id is not a UUID
+     * `invalid_request`: a parameter or the body is not as described, see `issues`
      */
     400: {
         error: {
             code: 'invalid_request' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+            /**
+             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             */
+            issues?: Array<{
+                path: Array<string | number>;
+                message: string;
+            }>;
+        };
+    };
+    /**
+     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     */
+    401: {
+        error: {
+            code: 'missing_authorization' | 'invalid_api_key' | 'revoked' | 'expired' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -9553,6 +15266,14 @@ export type ReportSpamMessageErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+            /**
+             * With `access_not_requested`: The access that is missing.
+             */
+            access?: 'read_mail' | 'change_mail' | 'send_mail' | (string & {});
         };
     };
     /**
@@ -9579,6 +15300,18 @@ export type ReportSpamMessageErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+            /**
+             * With `access_not_granted`: The access that is missing.
+             */
+            access?: 'read_mail' | 'change_mail' | 'send_mail' | (string & {});
+            /**
+             * With `message_deleted`: The messages concerned.
+             */
+            ids?: Array<string>;
         };
     };
     /**
@@ -9595,11 +15328,11 @@ export type ReportSpamMessageErrors = {
         };
     };
     /**
-     * `provider_budget_exhausted`: InboxCNX keeps live access to one provider account at a quarter of the provider’s limit, so the sync of the mailbox never waits. Retry after `Retry-After` seconds
+     * `provider_budget_exhausted`: InboxCNX keeps live access to one provider account at a quarter of the provider’s limit, so the sync of the mailbox never waits. Retry after `Retry-After` seconds. `rate_limited`: too many requests, retry after `Retry-After` seconds
      */
     429: {
         error: {
-            code: 'provider_budget_exhausted' | (string & {});
+            code: 'provider_budget_exhausted' | 'rate_limited' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -9608,11 +15341,24 @@ export type ReportSpamMessageErrors = {
         };
     };
     /**
-     * `provider_unavailable`: the provider is down. `provider_rate_limited`: the provider throttles the mailbox. Retry after `Retry-After` seconds
+     * `internal_error`: an error on the InboxCNX side
+     */
+    500: {
+        error: {
+            code: 'internal_error' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `provider_unavailable`: the provider is down. `provider_rate_limited`: the provider throttles the mailbox. Retry after `Retry-After` seconds. `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
      */
     503: {
         error: {
-            code: 'provider_rate_limited' | 'provider_unavailable' | (string & {});
+            code: 'provider_rate_limited' | 'provider_unavailable' | 'dependency_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -9644,11 +15390,31 @@ export type MarkNotSpamMessageData = {
 
 export type MarkNotSpamMessageErrors = {
     /**
-     * The id is not a UUID
+     * `invalid_request`: a parameter or the body is not as described, see `issues`
      */
     400: {
         error: {
             code: 'invalid_request' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+            /**
+             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             */
+            issues?: Array<{
+                path: Array<string | number>;
+                message: string;
+            }>;
+        };
+    };
+    /**
+     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     */
+    401: {
+        error: {
+            code: 'missing_authorization' | 'invalid_api_key' | 'revoked' | 'expired' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -9667,6 +15433,14 @@ export type MarkNotSpamMessageErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+            /**
+             * With `access_not_requested`: The access that is missing.
+             */
+            access?: 'read_mail' | 'change_mail' | 'send_mail' | (string & {});
         };
     };
     /**
@@ -9693,6 +15467,18 @@ export type MarkNotSpamMessageErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+            /**
+             * With `access_not_granted`: The access that is missing.
+             */
+            access?: 'read_mail' | 'change_mail' | 'send_mail' | (string & {});
+            /**
+             * With `message_deleted`: The messages concerned.
+             */
+            ids?: Array<string>;
         };
     };
     /**
@@ -9709,11 +15495,11 @@ export type MarkNotSpamMessageErrors = {
         };
     };
     /**
-     * `provider_budget_exhausted`: InboxCNX keeps live access to one provider account at a quarter of the provider’s limit, so the sync of the mailbox never waits. Retry after `Retry-After` seconds
+     * `provider_budget_exhausted`: InboxCNX keeps live access to one provider account at a quarter of the provider’s limit, so the sync of the mailbox never waits. Retry after `Retry-After` seconds. `rate_limited`: too many requests, retry after `Retry-After` seconds
      */
     429: {
         error: {
-            code: 'provider_budget_exhausted' | (string & {});
+            code: 'provider_budget_exhausted' | 'rate_limited' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -9722,11 +15508,24 @@ export type MarkNotSpamMessageErrors = {
         };
     };
     /**
-     * `provider_unavailable`: the provider is down. `provider_rate_limited`: the provider throttles the mailbox. Retry after `Retry-After` seconds
+     * `internal_error`: an error on the InboxCNX side
+     */
+    500: {
+        error: {
+            code: 'internal_error' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `provider_unavailable`: the provider is down. `provider_rate_limited`: the provider throttles the mailbox. Retry after `Retry-After` seconds. `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
      */
     503: {
         error: {
-            code: 'provider_rate_limited' | 'provider_unavailable' | (string & {});
+            code: 'provider_rate_limited' | 'provider_unavailable' | 'dependency_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -9861,6 +15660,26 @@ export type SendMessageErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             */
+            issues?: Array<{
+                path: Array<string | number>;
+                message: string;
+            }>;
+        };
+    };
+    /**
+     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     */
+    401: {
+        error: {
+            code: 'missing_authorization' | 'invalid_api_key' | 'revoked' | 'expired' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
         };
     };
     /**
@@ -9874,6 +15693,14 @@ export type SendMessageErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+            /**
+             * With `access_not_requested`: The access that is missing.
+             */
+            access?: 'read_mail' | 'change_mail' | 'send_mail' | (string & {});
         };
     };
     /**
@@ -9887,6 +15714,14 @@ export type SendMessageErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `upload_not_found`: The uploads that are unknown or expired.
+             */
+            uploadIds?: Array<string>;
+            /**
+             * With `attachment_not_found`: The attachments that were not found.
+             */
+            attachmentIds?: Array<string>;
         };
     };
     /**
@@ -9900,23 +15735,35 @@ export type SendMessageErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `mailbox_revoked`, `mailbox_group_deleted`, `sending_paused`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+            /**
+             * With `access_not_granted`: The access that is missing.
+             */
+            access?: 'read_mail' | 'change_mail' | 'send_mail' | (string & {});
         };
     };
     /**
-     * `message_too_large`: the attachments exceed the provider’s limit, or the body exceeds what one request carries
+     * `message_too_large`: the mail is over the provider’s limit, see `maxSizeAttachmentsPerEmail`. `payload_too_large`: the request body is too large
      */
     413: {
         error: {
-            code: 'message_too_large' | (string & {});
+            code: 'message_too_large' | 'payload_too_large' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `message_too_large`: The provider’s limit in bytes for all attachments of one mail, `null` when it is not known.
+             */
+            maxSizeAttachmentsPerEmail?: number | null;
         };
     };
     /**
-     * `unsupported_media_type`: the `Content-Type` of the body is missing or not JSON
+     * `unsupported_media_type`: the body has another content type than described
      */
     415: {
         error: {
@@ -9939,14 +15786,59 @@ export type SendMessageErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `template_placeholder_missing`: The open requirements, or the placeholders without a value, as written in the template.
+             */
+            missing?: Array<string>;
+            /**
+             * With `too_many_recipients`: The most recipients one mail may have.
+             */
+            max?: number;
+            /**
+             * With `template_placeholder_invalid`: Why the value cannot be used.
+             */
+            reason?: 'line_break' | 'subject_too_long' | 'from_name_too_long' | (string & {});
+            /**
+             * With `template_placeholder_invalid`: The placeholder at fault, `null` when it is the text around it.
+             */
+            placeholder?: string | null;
         };
     };
     /**
-     * `send_rate_limited`: the InboxCNX send limit for the mailbox, named in `level`. `mailbox_cap_reached`: the profile’s monthly sent limit (`cap: "sent"`). `provider_send_limit`: the provider’s own sending limit for the mailbox. Retry after `Retry-After` seconds where given. `provider_budget_exhausted`: InboxCNX keeps live access to one provider account at a quarter of the provider’s limit, so the sync of the mailbox never waits. Retry after `Retry-After` seconds
+     * `send_rate_limited`: the InboxCNX send limit for the mailbox, named in `level`. `mailbox_cap_reached`: the profile’s monthly sent limit (`cap: "sent"`). `provider_send_limit`: the provider’s own sending limit for the mailbox. Retry after `Retry-After` seconds where given. `provider_budget_exhausted`: InboxCNX keeps live access to one provider account at a quarter of the provider’s limit, so the sync of the mailbox never waits. Retry after `Retry-After` seconds. `rate_limited`: too many requests, retry after `Retry-After` seconds
      */
     429: {
         error: {
-            code: 'mailbox_cap_reached' | 'provider_budget_exhausted' | 'provider_send_limit' | 'send_rate_limited' | (string & {});
+            code: 'mailbox_cap_reached' | 'provider_budget_exhausted' | 'provider_send_limit' | 'send_rate_limited' | 'rate_limited' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+            /**
+             * With `send_rate_limited`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+            /**
+             * With `mailbox_cap_reached`: Which monthly limit is reached.
+             */
+            cap?: 'sent' | (string & {});
+            /**
+             * With `mailbox_cap_reached`: The limit.
+             */
+            limit?: number;
+            /**
+             * With `mailbox_cap_reached`: The month the limit counts for, `YYYY-MM` in UTC.
+             */
+            period?: string;
+        };
+    };
+    /**
+     * `internal_error`: an error on the InboxCNX side
+     */
+    500: {
+        error: {
+            code: 'internal_error' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -9955,11 +15847,11 @@ export type SendMessageErrors = {
         };
     };
     /**
-     * `provider_unavailable`: the provider did not answer. `provider_rate_limited`: another operation on this M365 mailbox is running. A retry with the same `Idempotency-Key` is safe: it never sends twice
+     * `provider_unavailable`: the provider did not answer. `provider_rate_limited`: another operation on this M365 mailbox is running. A retry with the same `Idempotency-Key` is safe: it never sends twice. `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
      */
     503: {
         error: {
-            code: 'provider_rate_limited' | 'provider_unavailable' | (string & {});
+            code: 'provider_rate_limited' | 'provider_unavailable' | 'dependency_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -10107,6 +15999,26 @@ export type CreateDraftErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             */
+            issues?: Array<{
+                path: Array<string | number>;
+                message: string;
+            }>;
+        };
+    };
+    /**
+     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     */
+    401: {
+        error: {
+            code: 'missing_authorization' | 'invalid_api_key' | 'revoked' | 'expired' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
         };
     };
     /**
@@ -10120,6 +16032,14 @@ export type CreateDraftErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+            /**
+             * With `access_not_requested`: The access that is missing.
+             */
+            access?: 'read_mail' | 'change_mail' | 'send_mail' | (string & {});
         };
     };
     /**
@@ -10133,36 +16053,64 @@ export type CreateDraftErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `upload_not_found`: The uploads that are unknown or expired.
+             */
+            uploadIds?: Array<string>;
+            /**
+             * With `attachment_not_found`: The attachments that were not found.
+             */
+            attachmentIds?: Array<string>;
         };
     };
     /**
-     * `mailbox_revoked`. `drafts_not_subscribed`: the mailbox’s subscribed roles leave out `drafts`. `storage_disabled`: the mailbox stores no mail. `mailbox_legal_hold`: a legal hold on the mailbox freezes its mail. `access_not_granted`: the end user has not granted `change_mail`. `connection_unreadable`: the mailbox may need a reconnect. `drafts_folder_missing`: the IMAP mailbox has no Drafts folder. `draft_changed_at_provider`: the end user changed the draft in the mail client; the change arrives as `draft.updated`. `draft_etag_mismatch`: the draft changed since `etag`, the current one is in `etag`. `message_not_stored`: the draft would keep the attachments of a mail InboxCNX does not store. Import the mail first, set `forward.includeAttachments: false`, or send it directly, which takes the attachments from the provider
+     * `mailbox_revoked`. `drafts_not_subscribed`: the mailbox’s subscribed roles leave out `drafts`. `mailbox_stores_no_mail`: the mailbox stores no mail. `mailbox_legal_hold`: a legal hold on the mailbox freezes its mail. `access_not_granted`: the end user has not granted `change_mail`. `connection_unreadable`: the mailbox may need a reconnect. `drafts_folder_missing`: the IMAP mailbox has no Drafts folder. `draft_changed_at_provider`: the end user changed the draft in the mail client; the change arrives as `draft.updated`. `draft_etag_mismatch`: the draft changed since `etag`, the current one is in `etag`. `message_not_stored`: the draft would keep the attachments of a mail InboxCNX does not store. Import the mail first, set `forward.includeAttachments: false`, or send it directly, which takes the attachments from the provider
      */
     409: {
         error: {
-            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'access_not_granted' | 'connection_unreadable' | 'draft_changed_at_provider' | 'draft_etag_mismatch' | 'drafts_folder_missing' | 'drafts_not_subscribed' | 'mailbox_legal_hold' | 'message_not_stored' | 'storage_disabled' | (string & {});
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'access_not_granted' | 'connection_unreadable' | 'draft_changed_at_provider' | 'draft_etag_mismatch' | 'drafts_folder_missing' | 'drafts_not_subscribed' | 'mailbox_legal_hold' | 'mailbox_stores_no_mail' | 'message_not_stored' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+            /**
+             * With `access_not_granted`: The access that is missing.
+             */
+            access?: 'read_mail' | 'change_mail' | 'send_mail' | (string & {});
+            /**
+             * With `draft_etag_mismatch`: The current `etag` of the draft.
+             */
+            etag?: string;
+            /**
+             * With `mailbox_legal_hold`: How many mailboxes are concerned. With `mailbox_legal_hold` only when a profile is changed.
+             */
+            mailboxCount?: number;
         };
     };
     /**
-     * `message_too_large`
+     * `message_too_large`: the mail is over the provider’s limit, see `maxSizeAttachmentsPerEmail`. `payload_too_large`: the request body is too large
      */
     413: {
         error: {
-            code: 'message_too_large' | (string & {});
+            code: 'message_too_large' | 'payload_too_large' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `message_too_large`: The provider’s limit in bytes for all attachments of one mail, `null` when it is not known.
+             */
+            maxSizeAttachmentsPerEmail?: number | null;
         };
     };
     /**
-     * `unsupported_media_type`: the `Content-Type` of the body is missing or not JSON
+     * `unsupported_media_type`: the body has another content type than described
      */
     415: {
         error: {
@@ -10185,14 +16133,30 @@ export type CreateDraftErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `template_placeholder_missing`: The open requirements, or the placeholders without a value, as written in the template.
+             */
+            missing?: Array<string>;
+            /**
+             * With `too_many_recipients`: The most recipients one mail may have.
+             */
+            max?: number;
+            /**
+             * With `template_placeholder_invalid`: Why the value cannot be used.
+             */
+            reason?: 'line_break' | 'subject_too_long' | 'from_name_too_long' | (string & {});
+            /**
+             * With `template_placeholder_invalid`: The placeholder at fault, `null` when it is the text around it.
+             */
+            placeholder?: string | null;
         };
     };
     /**
-     * `provider_budget_exhausted`: InboxCNX keeps live access to one provider account at a quarter of the provider’s limit, so the sync of the mailbox never waits. Retry after `Retry-After` seconds
+     * `provider_budget_exhausted`: InboxCNX keeps live access to one provider account at a quarter of the provider’s limit, so the sync of the mailbox never waits. Retry after `Retry-After` seconds. `rate_limited`: too many requests, retry after `Retry-After` seconds
      */
     429: {
         error: {
-            code: 'provider_budget_exhausted' | (string & {});
+            code: 'provider_budget_exhausted' | 'rate_limited' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -10201,11 +16165,24 @@ export type CreateDraftErrors = {
         };
     };
     /**
-     * `provider_unavailable`: the provider did not answer. `provider_rate_limited`: the provider throttles the mailbox
+     * `internal_error`: an error on the InboxCNX side
+     */
+    500: {
+        error: {
+            code: 'internal_error' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `provider_unavailable`: the provider did not answer. `provider_rate_limited`: the provider throttles the mailbox. `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
      */
     503: {
         error: {
-            code: 'provider_rate_limited' | 'provider_unavailable' | (string & {});
+            code: 'provider_rate_limited' | 'provider_unavailable' | 'dependency_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -10242,6 +16219,39 @@ export type DeleteDraftData = {
 
 export type DeleteDraftErrors = {
     /**
+     * `invalid_request`: a parameter or the body is not as described, see `issues`
+     */
+    400: {
+        error: {
+            code: 'invalid_request' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+            /**
+             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             */
+            issues?: Array<{
+                path: Array<string | number>;
+                message: string;
+            }>;
+        };
+    };
+    /**
+     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     */
+    401: {
+        error: {
+            code: 'missing_authorization' | 'invalid_api_key' | 'revoked' | 'expired' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
      * `access_not_requested`: the mailbox’s profile does not request `change_mail` (mirrored drafts) or `read_mail` (reply or forward). `access_token_required`: a Whitelabel application writes with an access token. The credential lacks `write:drafts`, or the organization, application or mailbox is blocked, suspended or terminated
      */
     403: {
@@ -10252,6 +16262,14 @@ export type DeleteDraftErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+            /**
+             * With `access_not_requested`: The access that is missing.
+             */
+            access?: 'read_mail' | 'change_mail' | 'send_mail' | (string & {});
         };
     };
     /**
@@ -10268,11 +16286,40 @@ export type DeleteDraftErrors = {
         };
     };
     /**
-     * `mailbox_revoked`. `drafts_not_subscribed`: the mailbox’s subscribed roles leave out `drafts`. `storage_disabled`: the mailbox stores no mail. `mailbox_legal_hold`: a legal hold on the mailbox freezes its mail. `access_not_granted`: the end user has not granted `change_mail`. `connection_unreadable`: the mailbox may need a reconnect. `drafts_folder_missing`: the IMAP mailbox has no Drafts folder. `draft_changed_at_provider`: the end user changed the draft in the mail client; the change arrives as `draft.updated`. `draft_etag_mismatch`: the draft changed since `etag`, the current one is in `etag`. `message_not_stored`: the draft would keep the attachments of a mail InboxCNX does not store. Import the mail first, set `forward.includeAttachments: false`, or send it directly, which takes the attachments from the provider
+     * `mailbox_revoked`. `drafts_not_subscribed`: the mailbox’s subscribed roles leave out `drafts`. `mailbox_stores_no_mail`: the mailbox stores no mail. `mailbox_legal_hold`: a legal hold on the mailbox freezes its mail. `access_not_granted`: the end user has not granted `change_mail`. `connection_unreadable`: the mailbox may need a reconnect. `drafts_folder_missing`: the IMAP mailbox has no Drafts folder. `draft_changed_at_provider`: the end user changed the draft in the mail client; the change arrives as `draft.updated`. `draft_etag_mismatch`: the draft changed since `etag`, the current one is in `etag`. `message_not_stored`: the draft would keep the attachments of a mail InboxCNX does not store. Import the mail first, set `forward.includeAttachments: false`, or send it directly, which takes the attachments from the provider
      */
     409: {
         error: {
-            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'access_not_granted' | 'connection_unreadable' | 'draft_changed_at_provider' | 'draft_etag_mismatch' | 'drafts_folder_missing' | 'drafts_not_subscribed' | 'mailbox_legal_hold' | 'message_not_stored' | 'storage_disabled' | (string & {});
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'access_not_granted' | 'connection_unreadable' | 'draft_changed_at_provider' | 'draft_etag_mismatch' | 'drafts_folder_missing' | 'drafts_not_subscribed' | 'mailbox_legal_hold' | 'mailbox_stores_no_mail' | 'message_not_stored' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+            /**
+             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+            /**
+             * With `access_not_granted`: The access that is missing.
+             */
+            access?: 'read_mail' | 'change_mail' | 'send_mail' | (string & {});
+            /**
+             * With `draft_etag_mismatch`: The current `etag` of the draft.
+             */
+            etag?: string;
+            /**
+             * With `mailbox_legal_hold`: How many mailboxes are concerned. With `mailbox_legal_hold` only when a profile is changed.
+             */
+            mailboxCount?: number;
+        };
+    };
+    /**
+     * `rate_limited`: too many requests, retry after `Retry-After` seconds
+     */
+    429: {
+        error: {
+            code: 'rate_limited' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -10281,11 +16328,24 @@ export type DeleteDraftErrors = {
         };
     };
     /**
-     * `provider_unavailable`: the provider did not answer. `provider_rate_limited`: the provider throttles the mailbox
+     * `internal_error`: an error on the InboxCNX side
+     */
+    500: {
+        error: {
+            code: 'internal_error' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `provider_unavailable`: the provider did not answer. `provider_rate_limited`: the provider throttles the mailbox. `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
      */
     503: {
         error: {
-            code: 'provider_rate_limited' | 'provider_unavailable' | (string & {});
+            code: 'provider_rate_limited' | 'provider_unavailable' | 'dependency_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -10407,6 +16467,26 @@ export type UpdateDraftErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             */
+            issues?: Array<{
+                path: Array<string | number>;
+                message: string;
+            }>;
+        };
+    };
+    /**
+     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     */
+    401: {
+        error: {
+            code: 'missing_authorization' | 'invalid_api_key' | 'revoked' | 'expired' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
         };
     };
     /**
@@ -10420,49 +16500,85 @@ export type UpdateDraftErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+            /**
+             * With `access_not_requested`: The access that is missing.
+             */
+            access?: 'read_mail' | 'change_mail' | 'send_mail' | (string & {});
         };
     };
     /**
-     * `draft_not_found`. `upload_not_found`, `attachment_not_found`, `template_not_found`, `signature_not_found`
+     * `draft_not_found`. `reply_target_not_found`, `upload_not_found`, `attachment_not_found`, `template_not_found`, `signature_not_found`
      */
     404: {
         error: {
-            code: 'attachment_not_found' | 'draft_not_found' | 'signature_not_found' | 'template_not_found' | 'upload_not_found' | (string & {});
+            code: 'attachment_not_found' | 'draft_not_found' | 'reply_target_not_found' | 'signature_not_found' | 'template_not_found' | 'upload_not_found' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `upload_not_found`: The uploads that are unknown or expired.
+             */
+            uploadIds?: Array<string>;
+            /**
+             * With `attachment_not_found`: The attachments that were not found.
+             */
+            attachmentIds?: Array<string>;
         };
     };
     /**
-     * `mailbox_revoked`. `drafts_not_subscribed`: the mailbox’s subscribed roles leave out `drafts`. `storage_disabled`: the mailbox stores no mail. `mailbox_legal_hold`: a legal hold on the mailbox freezes its mail. `access_not_granted`: the end user has not granted `change_mail`. `connection_unreadable`: the mailbox may need a reconnect. `drafts_folder_missing`: the IMAP mailbox has no Drafts folder. `draft_changed_at_provider`: the end user changed the draft in the mail client; the change arrives as `draft.updated`. `draft_etag_mismatch`: the draft changed since `etag`, the current one is in `etag`. `message_not_stored`: the draft would keep the attachments of a mail InboxCNX does not store. Import the mail first, set `forward.includeAttachments: false`, or send it directly, which takes the attachments from the provider
+     * `mailbox_revoked`. `drafts_not_subscribed`: the mailbox’s subscribed roles leave out `drafts`. `mailbox_stores_no_mail`: the mailbox stores no mail. `mailbox_legal_hold`: a legal hold on the mailbox freezes its mail. `access_not_granted`: the end user has not granted `change_mail`. `connection_unreadable`: the mailbox may need a reconnect. `drafts_folder_missing`: the IMAP mailbox has no Drafts folder. `draft_changed_at_provider`: the end user changed the draft in the mail client; the change arrives as `draft.updated`. `draft_etag_mismatch`: the draft changed since `etag`, the current one is in `etag`. `message_not_stored`: the draft would keep the attachments of a mail InboxCNX does not store. Import the mail first, set `forward.includeAttachments: false`, or send it directly, which takes the attachments from the provider
      */
     409: {
         error: {
-            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'access_not_granted' | 'connection_unreadable' | 'draft_changed_at_provider' | 'draft_etag_mismatch' | 'drafts_folder_missing' | 'drafts_not_subscribed' | 'mailbox_legal_hold' | 'message_not_stored' | 'storage_disabled' | (string & {});
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | 'access_not_granted' | 'connection_unreadable' | 'draft_changed_at_provider' | 'draft_etag_mismatch' | 'drafts_folder_missing' | 'drafts_not_subscribed' | 'mailbox_legal_hold' | 'mailbox_stores_no_mail' | 'message_not_stored' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+            /**
+             * With `access_not_granted`: The access that is missing.
+             */
+            access?: 'read_mail' | 'change_mail' | 'send_mail' | (string & {});
+            /**
+             * With `draft_etag_mismatch`: The current `etag` of the draft.
+             */
+            etag?: string;
+            /**
+             * With `mailbox_legal_hold`: How many mailboxes are concerned. With `mailbox_legal_hold` only when a profile is changed.
+             */
+            mailboxCount?: number;
         };
     };
     /**
-     * `message_too_large`
+     * `message_too_large`: the mail is over the provider’s limit, see `maxSizeAttachmentsPerEmail`. `payload_too_large`: the request body is too large
      */
     413: {
         error: {
-            code: 'message_too_large' | (string & {});
+            code: 'message_too_large' | 'payload_too_large' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `message_too_large`: The provider’s limit in bytes for all attachments of one mail, `null` when it is not known.
+             */
+            maxSizeAttachmentsPerEmail?: number | null;
         };
     };
     /**
-     * `unsupported_media_type`: the `Content-Type` of the body is missing or not JSON
+     * `unsupported_media_type`: the body has another content type than described
      */
     415: {
         error: {
@@ -10485,14 +16601,30 @@ export type UpdateDraftErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `template_placeholder_missing`: The open requirements, or the placeholders without a value, as written in the template.
+             */
+            missing?: Array<string>;
+            /**
+             * With `too_many_recipients`: The most recipients one mail may have.
+             */
+            max?: number;
+            /**
+             * With `template_placeholder_invalid`: Why the value cannot be used.
+             */
+            reason?: 'line_break' | 'subject_too_long' | 'from_name_too_long' | (string & {});
+            /**
+             * With `template_placeholder_invalid`: The placeholder at fault, `null` when it is the text around it.
+             */
+            placeholder?: string | null;
         };
     };
     /**
-     * `provider_budget_exhausted`: InboxCNX keeps live access to one provider account at a quarter of the provider’s limit, so the sync of the mailbox never waits. Retry after `Retry-After` seconds
+     * `provider_budget_exhausted`: InboxCNX keeps live access to one provider account at a quarter of the provider’s limit, so the sync of the mailbox never waits. Retry after `Retry-After` seconds. `rate_limited`: too many requests, retry after `Retry-After` seconds
      */
     429: {
         error: {
-            code: 'provider_budget_exhausted' | (string & {});
+            code: 'provider_budget_exhausted' | 'rate_limited' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -10501,11 +16633,24 @@ export type UpdateDraftErrors = {
         };
     };
     /**
-     * `provider_unavailable`: the provider did not answer. `provider_rate_limited`: the provider throttles the mailbox
+     * `internal_error`: an error on the InboxCNX side
+     */
+    500: {
+        error: {
+            code: 'internal_error' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `provider_unavailable`: the provider did not answer. `provider_rate_limited`: the provider throttles the mailbox. `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
      */
     503: {
         error: {
-            code: 'provider_rate_limited' | 'provider_unavailable' | (string & {});
+            code: 'provider_rate_limited' | 'provider_unavailable' | 'dependency_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -10558,19 +16703,47 @@ export type SendDraftErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             */
+            issues?: Array<{
+                path: Array<string | number>;
+                message: string;
+            }>;
         };
     };
     /**
-     * `sending_not_approved`. `access_not_requested`: the profile does not request `send_mail`. The credential lacks `write:drafts` or `send:messages`
+     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
      */
-    403: {
+    401: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_not_requested' | 'sending_not_approved' | (string & {});
+            code: 'missing_authorization' | 'invalid_api_key' | 'revoked' | 'expired' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+        };
+    };
+    /**
+     * `access_token_required`: a Whitelabel application sends with an access token. `sending_not_approved`. `access_not_requested`: the profile does not request `send_mail`. The credential lacks `write:drafts` or `send:messages`
+     */
+    403: {
+        error: {
+            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'access_not_requested' | 'access_token_required' | 'sending_not_approved' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+            /**
+             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+            /**
+             * With `access_not_requested`: The access that is missing.
+             */
+            access?: 'read_mail' | 'change_mail' | 'send_mail' | (string & {});
         };
     };
     /**
@@ -10584,6 +16757,14 @@ export type SendDraftErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `upload_not_found`: The uploads that are unknown or expired.
+             */
+            uploadIds?: Array<string>;
+            /**
+             * With `attachment_not_found`: The attachments that were not found.
+             */
+            attachmentIds?: Array<string>;
         };
     };
     /**
@@ -10597,23 +16778,43 @@ export type SendDraftErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `mailbox_revoked`, `mailbox_group_deleted`, `sending_paused`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+            /**
+             * With `access_not_granted`: The access that is missing.
+             */
+            access?: 'read_mail' | 'change_mail' | 'send_mail' | (string & {});
+            /**
+             * With `draft_etag_mismatch`: The current `etag` of the draft.
+             */
+            etag?: string;
+            /**
+             * With `mailbox_legal_hold`: How many mailboxes are concerned. With `mailbox_legal_hold` only when a profile is changed.
+             */
+            mailboxCount?: number;
         };
     };
     /**
-     * `message_too_large`
+     * `message_too_large`: the mail is over the provider’s limit, see `maxSizeAttachmentsPerEmail`. `payload_too_large`: the request body is too large
      */
     413: {
         error: {
-            code: 'message_too_large' | (string & {});
+            code: 'message_too_large' | 'payload_too_large' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `message_too_large`: The provider’s limit in bytes for all attachments of one mail, `null` when it is not known.
+             */
+            maxSizeAttachmentsPerEmail?: number | null;
         };
     };
     /**
-     * `unsupported_media_type`: the `Content-Type` of the body is missing or not JSON
+     * `unsupported_media_type`: the body has another content type than described
      */
     415: {
         error: {
@@ -10636,14 +16837,47 @@ export type SendDraftErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `too_many_recipients`: The most recipients one mail may have.
+             */
+            max?: number;
         };
     };
     /**
-     * `send_rate_limited`. `mailbox_cap_reached`. `provider_send_limit`
+     * `send_rate_limited`. `mailbox_cap_reached`. `provider_send_limit`. `rate_limited`: too many requests, retry after `Retry-After` seconds
      */
     429: {
         error: {
-            code: 'mailbox_cap_reached' | 'provider_send_limit' | 'send_rate_limited' | (string & {});
+            code: 'mailbox_cap_reached' | 'provider_send_limit' | 'send_rate_limited' | 'rate_limited' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+            /**
+             * With `send_rate_limited`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+            /**
+             * With `mailbox_cap_reached`: Which monthly limit is reached.
+             */
+            cap?: 'sent' | (string & {});
+            /**
+             * With `mailbox_cap_reached`: The limit.
+             */
+            limit?: number;
+            /**
+             * With `mailbox_cap_reached`: The month the limit counts for, `YYYY-MM` in UTC.
+             */
+            period?: string;
+        };
+    };
+    /**
+     * `internal_error`: an error on the InboxCNX side
+     */
+    500: {
+        error: {
+            code: 'internal_error' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -10652,11 +16886,11 @@ export type SendDraftErrors = {
         };
     };
     /**
-     * `provider_unavailable`. `provider_rate_limited`
+     * `provider_unavailable`. `provider_rate_limited`. `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
      */
     503: {
         error: {
-            code: 'provider_rate_limited' | 'provider_unavailable' | (string & {});
+            code: 'provider_rate_limited' | 'provider_unavailable' | 'dependency_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -10824,6 +17058,26 @@ export type ListThreadsErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             */
+            issues?: Array<{
+                path: Array<string | number>;
+                message: string;
+            }>;
+        };
+    };
+    /**
+     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     */
+    401: {
+        error: {
+            code: 'missing_authorization' | 'invalid_api_key' | 'revoked' | 'expired' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
         };
     };
     /**
@@ -10837,10 +17091,18 @@ export type ListThreadsErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+            /**
+             * With `access_not_requested`: The access that is missing.
+             */
+            access?: 'read_mail' | 'change_mail' | 'send_mail' | (string & {});
         };
     };
     /**
-     * `access_not_granted`: the end user has not granted `read_mail` to the access token’s mailbox; a reconnect asks for it
+     * `mailbox_revoked`: the credential is bound to a revoked mailbox. `access_not_granted`: the end user has not granted `read_mail` to the mailbox, a reconnect asks for it
      */
     409: {
         error: {
@@ -10850,14 +17112,48 @@ export type ListThreadsErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+            /**
+             * With `access_not_granted`: The access that is missing.
+             */
+            access?: 'read_mail' | 'change_mail' | 'send_mail' | (string & {});
         };
     };
     /**
-     * The query exceeded the read timeout
+     * `rate_limited`: too many requests, retry after `Retry-After` seconds
+     */
+    429: {
+        error: {
+            code: 'rate_limited' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `internal_error`: an error on the InboxCNX side
+     */
+    500: {
+        error: {
+            code: 'internal_error' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * The query exceeded the read timeout. `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
      */
     503: {
         error: {
-            code: 'query_too_slow' | (string & {});
+            code: 'query_too_slow' | 'dependency_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -10986,6 +17282,26 @@ export type QueryThreadsErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             */
+            issues?: Array<{
+                path: Array<string | number>;
+                message: string;
+            }>;
+        };
+    };
+    /**
+     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     */
+    401: {
+        error: {
+            code: 'missing_authorization' | 'invalid_api_key' | 'revoked' | 'expired' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
         };
     };
     /**
@@ -10999,10 +17315,18 @@ export type QueryThreadsErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+            /**
+             * With `access_not_requested`: The access that is missing.
+             */
+            access?: 'read_mail' | 'change_mail' | 'send_mail' | (string & {});
         };
     };
     /**
-     * `access_not_granted`: the end user has not granted `read_mail` to the access token’s mailbox; a reconnect asks for it
+     * `mailbox_revoked`: the credential is bound to a revoked mailbox. `access_not_granted`: the end user has not granted `read_mail` to the mailbox, a reconnect asks for it
      */
     409: {
         error: {
@@ -11012,10 +17336,31 @@ export type QueryThreadsErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+            /**
+             * With `access_not_granted`: The access that is missing.
+             */
+            access?: 'read_mail' | 'change_mail' | 'send_mail' | (string & {});
         };
     };
     /**
-     * `unsupported_media_type`: the `Content-Type` of the body is missing or not JSON
+     * `payload_too_large`: the request body is too large
+     */
+    413: {
+        error: {
+            code: 'payload_too_large' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `unsupported_media_type`: the body has another content type than described
      */
     415: {
         error: {
@@ -11028,11 +17373,37 @@ export type QueryThreadsErrors = {
         };
     };
     /**
-     * The query exceeded the read timeout
+     * `rate_limited`: too many requests, retry after `Retry-After` seconds
+     */
+    429: {
+        error: {
+            code: 'rate_limited' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `internal_error`: an error on the InboxCNX side
+     */
+    500: {
+        error: {
+            code: 'internal_error' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * The query exceeded the read timeout. `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
      */
     503: {
         error: {
-            code: 'query_too_slow' | (string & {});
+            code: 'query_too_slow' | 'dependency_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -11151,6 +17522,26 @@ export type ListSimilarThreadsErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             */
+            issues?: Array<{
+                path: Array<string | number>;
+                message: string;
+            }>;
+        };
+    };
+    /**
+     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     */
+    401: {
+        error: {
+            code: 'missing_authorization' | 'invalid_api_key' | 'revoked' | 'expired' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
         };
     };
     /**
@@ -11164,6 +17555,14 @@ export type ListSimilarThreadsErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+            /**
+             * With `access_not_requested`: The access that is missing.
+             */
+            access?: 'read_mail' | 'change_mail' | 'send_mail' | (string & {});
         };
     };
     /**
@@ -11180,7 +17579,7 @@ export type ListSimilarThreadsErrors = {
         };
     };
     /**
-     * `access_not_granted`: the end user has not granted `read_mail` to the access token’s mailbox; a reconnect asks for it
+     * `mailbox_revoked`: the credential is bound to a revoked mailbox. `access_not_granted`: the end user has not granted `read_mail` to the mailbox, a reconnect asks for it
      */
     409: {
         error: {
@@ -11190,14 +17589,48 @@ export type ListSimilarThreadsErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+            /**
+             * With `access_not_granted`: The access that is missing.
+             */
+            access?: 'read_mail' | 'change_mail' | 'send_mail' | (string & {});
         };
     };
     /**
-     * The query exceeded the read timeout
+     * `rate_limited`: too many requests, retry after `Retry-After` seconds
+     */
+    429: {
+        error: {
+            code: 'rate_limited' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `internal_error`: an error on the InboxCNX side
+     */
+    500: {
+        error: {
+            code: 'internal_error' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * The query exceeded the read timeout. `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
      */
     503: {
         error: {
-            code: 'query_too_slow' | (string & {});
+            code: 'query_too_slow' | 'dependency_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -11234,6 +17667,39 @@ export type GetThreadData = {
 
 export type GetThreadErrors = {
     /**
+     * `invalid_request`: a parameter or the body is not as described, see `issues`
+     */
+    400: {
+        error: {
+            code: 'invalid_request' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+            /**
+             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             */
+            issues?: Array<{
+                path: Array<string | number>;
+                message: string;
+            }>;
+        };
+    };
+    /**
+     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     */
+    401: {
+        error: {
+            code: 'missing_authorization' | 'invalid_api_key' | 'revoked' | 'expired' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
      * The credential lacks the `read:messages` scope. `access_not_requested`: the access token’s profile does not request `read_mail`
      */
     403: {
@@ -11244,6 +17710,14 @@ export type GetThreadErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+            /**
+             * With `access_not_requested`: The access that is missing.
+             */
+            access?: 'read_mail' | 'change_mail' | 'send_mail' | (string & {});
         };
     };
     /**
@@ -11260,7 +17734,7 @@ export type GetThreadErrors = {
         };
     };
     /**
-     * `access_not_granted`: the end user has not granted `read_mail` to the access token’s mailbox; a reconnect asks for it
+     * `mailbox_revoked`: the credential is bound to a revoked mailbox. `access_not_granted`: the end user has not granted `read_mail` to the mailbox, a reconnect asks for it
      */
     409: {
         error: {
@@ -11270,14 +17744,48 @@ export type GetThreadErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+            /**
+             * With `access_not_granted`: The access that is missing.
+             */
+            access?: 'read_mail' | 'change_mail' | 'send_mail' | (string & {});
         };
     };
     /**
-     * The query exceeded the read timeout
+     * `rate_limited`: too many requests, retry after `Retry-After` seconds
+     */
+    429: {
+        error: {
+            code: 'rate_limited' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `internal_error`: an error on the InboxCNX side
+     */
+    500: {
+        error: {
+            code: 'internal_error' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * The query exceeded the read timeout. `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
      */
     503: {
         error: {
-            code: 'query_too_slow' | (string & {});
+            code: 'query_too_slow' | 'dependency_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -11393,6 +17901,26 @@ export type QueryAddressesErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             */
+            issues?: Array<{
+                path: Array<string | number>;
+                message: string;
+            }>;
+        };
+    };
+    /**
+     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     */
+    401: {
+        error: {
+            code: 'missing_authorization' | 'invalid_api_key' | 'revoked' | 'expired' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
         };
     };
     /**
@@ -11406,10 +17934,18 @@ export type QueryAddressesErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+            /**
+             * With `access_not_requested`: The access that is missing.
+             */
+            access?: 'read_mail' | 'change_mail' | 'send_mail' | (string & {});
         };
     };
     /**
-     * `access_not_granted`: the end user has not granted `read_mail` to the access token’s mailbox; a reconnect asks for it
+     * `mailbox_revoked`: the credential is bound to a revoked mailbox. `access_not_granted`: the end user has not granted `read_mail` to the mailbox, a reconnect asks for it
      */
     409: {
         error: {
@@ -11419,10 +17955,31 @@ export type QueryAddressesErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+            /**
+             * With `access_not_granted`: The access that is missing.
+             */
+            access?: 'read_mail' | 'change_mail' | 'send_mail' | (string & {});
         };
     };
     /**
-     * `unsupported_media_type`: the `Content-Type` of the body is missing or not JSON
+     * `payload_too_large`: the request body is too large
+     */
+    413: {
+        error: {
+            code: 'payload_too_large' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `unsupported_media_type`: the body has another content type than described
      */
     415: {
         error: {
@@ -11435,11 +17992,37 @@ export type QueryAddressesErrors = {
         };
     };
     /**
-     * The query exceeded the read timeout
+     * `rate_limited`: too many requests, retry after `Retry-After` seconds
+     */
+    429: {
+        error: {
+            code: 'rate_limited' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `internal_error`: an error on the InboxCNX side
+     */
+    500: {
+        error: {
+            code: 'internal_error' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * The query exceeded the read timeout. `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
      */
     503: {
         error: {
-            code: 'query_too_slow' | (string & {});
+            code: 'query_too_slow' | 'dependency_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -11498,6 +18081,26 @@ export type PatchMessageEnrichmentErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             */
+            issues?: Array<{
+                path: Array<string | number>;
+                message: string;
+            }>;
+        };
+    };
+    /**
+     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     */
+    401: {
+        error: {
+            code: 'missing_authorization' | 'invalid_api_key' | 'revoked' | 'expired' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
         };
     };
     /**
@@ -11511,6 +18114,14 @@ export type PatchMessageEnrichmentErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+            /**
+             * With `access_not_requested`: The access that is missing.
+             */
+            access?: 'read_mail' | 'change_mail' | 'send_mail' | (string & {});
         };
     };
     /**
@@ -11537,6 +18148,14 @@ export type PatchMessageEnrichmentErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+            /**
+             * With `access_not_granted`: The access that is missing.
+             */
+            access?: 'read_mail' | 'change_mail' | 'send_mail' | (string & {});
         };
     };
     /**
@@ -11553,7 +18172,7 @@ export type PatchMessageEnrichmentErrors = {
         };
     };
     /**
-     * `unsupported_media_type`: the `Content-Type` of the body is missing or not JSON
+     * `unsupported_media_type`: the body has another content type than described
      */
     415: {
         error: {
@@ -11571,6 +18190,49 @@ export type PatchMessageEnrichmentErrors = {
     422: {
         error: {
             code: 'invalid_enrichment' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+            /**
+             * With `invalid_enrichment`: The rule the result breaks.
+             */
+            rule?: string;
+        };
+    };
+    /**
+     * `rate_limited`: too many requests, retry after `Retry-After` seconds
+     */
+    429: {
+        error: {
+            code: 'rate_limited' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `internal_error`: an error on the InboxCNX side
+     */
+    500: {
+        error: {
+            code: 'internal_error' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
+     */
+    503: {
+        error: {
+            code: 'dependency_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -11615,6 +18277,26 @@ export type PatchThreadEnrichmentErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             */
+            issues?: Array<{
+                path: Array<string | number>;
+                message: string;
+            }>;
+        };
+    };
+    /**
+     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     */
+    401: {
+        error: {
+            code: 'missing_authorization' | 'invalid_api_key' | 'revoked' | 'expired' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
         };
     };
     /**
@@ -11628,6 +18310,14 @@ export type PatchThreadEnrichmentErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+            /**
+             * With `access_not_requested`: The access that is missing.
+             */
+            access?: 'read_mail' | 'change_mail' | 'send_mail' | (string & {});
         };
     };
     /**
@@ -11654,6 +18344,14 @@ export type PatchThreadEnrichmentErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+            /**
+             * With `access_not_granted`: The access that is missing.
+             */
+            access?: 'read_mail' | 'change_mail' | 'send_mail' | (string & {});
         };
     };
     /**
@@ -11670,7 +18368,7 @@ export type PatchThreadEnrichmentErrors = {
         };
     };
     /**
-     * `unsupported_media_type`: the `Content-Type` of the body is missing or not JSON
+     * `unsupported_media_type`: the body has another content type than described
      */
     415: {
         error: {
@@ -11688,6 +18386,49 @@ export type PatchThreadEnrichmentErrors = {
     422: {
         error: {
             code: 'invalid_enrichment' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+            /**
+             * With `invalid_enrichment`: The rule the result breaks.
+             */
+            rule?: string;
+        };
+    };
+    /**
+     * `rate_limited`: too many requests, retry after `Retry-After` seconds
+     */
+    429: {
+        error: {
+            code: 'rate_limited' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `internal_error`: an error on the InboxCNX side
+     */
+    500: {
+        error: {
+            code: 'internal_error' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
+     */
+    503: {
+        error: {
+            code: 'dependency_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -11762,6 +18503,26 @@ export type ListMailboxesErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             */
+            issues?: Array<{
+                path: Array<string | number>;
+                message: string;
+            }>;
+        };
+    };
+    /**
+     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     */
+    401: {
+        error: {
+            code: 'missing_authorization' | 'invalid_api_key' | 'revoked' | 'expired' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
         };
     };
     /**
@@ -11770,6 +18531,66 @@ export type ListMailboxesErrors = {
     403: {
         error: {
             code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'mailbox_scoped_credential' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+            /**
+             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+        };
+    };
+    /**
+     * `mailbox_revoked`: the credential is bound to a revoked mailbox. `mailbox_group_deleted`: it is bound to a deleted mailbox group
+     */
+    409: {
+        error: {
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+            /**
+             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+        };
+    };
+    /**
+     * `rate_limited`: too many requests, retry after `Retry-After` seconds
+     */
+    429: {
+        error: {
+            code: 'rate_limited' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `internal_error`: an error on the InboxCNX side
+     */
+    500: {
+        error: {
+            code: 'internal_error' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
+     */
+    503: {
+        error: {
+            code: 'dependency_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -11881,6 +18702,26 @@ export type ConnectMailboxErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             */
+            issues?: Array<{
+                path: Array<string | number>;
+                message: string;
+            }>;
+        };
+    };
+    /**
+     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     */
+    401: {
+        error: {
+            code: 'missing_authorization' | 'invalid_api_key' | 'revoked' | 'expired' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
         };
     };
     /**
@@ -11894,6 +18735,14 @@ export type ConnectMailboxErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+            /**
+             * With `connect_requirements_missing`: The open requirements, or the placeholders without a value, as written in the template.
+             */
+            missing?: Array<string>;
         };
     };
     /**
@@ -11920,10 +18769,27 @@ export type ConnectMailboxErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
     };
     /**
-     * `unsupported_media_type`: the `Content-Type` of the body is missing or not JSON
+     * `payload_too_large`: the request body is too large
+     */
+    413: {
+        error: {
+            code: 'payload_too_large' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `unsupported_media_type`: the body has another content type than described
      */
     415: {
         error: {
@@ -11941,6 +18807,45 @@ export type ConnectMailboxErrors = {
     422: {
         error: {
             code: 'mail_domain_not_found' | 'provider_not_detected' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `rate_limited`: too many requests, retry after `Retry-After` seconds
+     */
+    429: {
+        error: {
+            code: 'rate_limited' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `internal_error`: an error on the InboxCNX side
+     */
+    500: {
+        error: {
+            code: 'internal_error' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
+     */
+    503: {
+        error: {
+            code: 'dependency_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -11995,6 +18900,26 @@ export type RevokeMailboxErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             */
+            issues?: Array<{
+                path: Array<string | number>;
+                message: string;
+            }>;
+        };
+    };
+    /**
+     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     */
+    401: {
+        error: {
+            code: 'missing_authorization' | 'invalid_api_key' | 'revoked' | 'expired' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
         };
     };
     /**
@@ -12008,6 +18933,10 @@ export type RevokeMailboxErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
     };
     /**
@@ -12016,6 +18945,62 @@ export type RevokeMailboxErrors = {
     404: {
         error: {
             code: 'mailbox_not_found' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `mailbox_revoked`: the credential is bound to a revoked mailbox. `mailbox_group_deleted`: it is bound to a deleted mailbox group
+     */
+    409: {
+        error: {
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+            /**
+             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+        };
+    };
+    /**
+     * `rate_limited`: too many requests, retry after `Retry-After` seconds
+     */
+    429: {
+        error: {
+            code: 'rate_limited' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `internal_error`: an error on the InboxCNX side
+     */
+    500: {
+        error: {
+            code: 'internal_error' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
+     */
+    503: {
+        error: {
+            code: 'dependency_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -12065,6 +19050,26 @@ export type GetMailboxErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             */
+            issues?: Array<{
+                path: Array<string | number>;
+                message: string;
+            }>;
+        };
+    };
+    /**
+     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     */
+    401: {
+        error: {
+            code: 'missing_authorization' | 'invalid_api_key' | 'revoked' | 'expired' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
         };
     };
     /**
@@ -12078,6 +19083,10 @@ export type GetMailboxErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
     };
     /**
@@ -12086,6 +19095,62 @@ export type GetMailboxErrors = {
     404: {
         error: {
             code: 'mailbox_not_found' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `mailbox_revoked`: the credential is bound to a revoked mailbox. `mailbox_group_deleted`: it is bound to a deleted mailbox group
+     */
+    409: {
+        error: {
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+            /**
+             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+        };
+    };
+    /**
+     * `rate_limited`: too many requests, retry after `Retry-After` seconds
+     */
+    429: {
+        error: {
+            code: 'rate_limited' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `internal_error`: an error on the InboxCNX side
+     */
+    500: {
+        error: {
+            code: 'internal_error' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
+     */
+    503: {
+        error: {
+            code: 'dependency_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -12145,6 +19210,30 @@ export type UpdateMailboxErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             */
+            issues?: Array<{
+                path: Array<string | number>;
+                message: string;
+            }>;
+            /**
+             * With `unknown_labels`: The labels the mailbox does not have.
+             */
+            labels?: Array<string>;
+        };
+    };
+    /**
+     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     */
+    401: {
+        error: {
+            code: 'missing_authorization' | 'invalid_api_key' | 'revoked' | 'expired' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
         };
     };
     /**
@@ -12158,6 +19247,10 @@ export type UpdateMailboxErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
     };
     /**
@@ -12184,10 +19277,31 @@ export type UpdateMailboxErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+            /**
+             * With `mailbox_legal_hold`: How many mailboxes are concerned. With `mailbox_legal_hold` only when a profile is changed.
+             */
+            mailboxCount?: number;
         };
     };
     /**
-     * `unsupported_media_type`: the `Content-Type` of the body is missing or not JSON
+     * `payload_too_large`: the request body is too large
+     */
+    413: {
+        error: {
+            code: 'payload_too_large' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `unsupported_media_type`: the body has another content type than described
      */
     415: {
         error: {
@@ -12200,11 +19314,37 @@ export type UpdateMailboxErrors = {
         };
     };
     /**
-     * `provider_rate_limited`: the provider throttles the mailbox. Retry after `Retry-After` seconds
+     * `rate_limited`: too many requests, retry after `Retry-After` seconds
+     */
+    429: {
+        error: {
+            code: 'rate_limited' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `internal_error`: an error on the InboxCNX side
+     */
+    500: {
+        error: {
+            code: 'internal_error' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `provider_rate_limited`: the provider throttles the mailbox. Retry after `Retry-After` seconds. `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
      */
     503: {
         error: {
-            code: 'provider_rate_limited' | (string & {});
+            code: 'provider_rate_limited' | 'dependency_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -12283,6 +19423,26 @@ export type CreateAccessTokenErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             */
+            issues?: Array<{
+                path: Array<string | number>;
+                message: string;
+            }>;
+        };
+    };
+    /**
+     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     */
+    401: {
+        error: {
+            code: 'missing_authorization' | 'invalid_api_key' | 'revoked' | 'expired' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
         };
     };
     /**
@@ -12296,6 +19456,10 @@ export type CreateAccessTokenErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
     };
     /**
@@ -12322,14 +19486,70 @@ export type CreateAccessTokenErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
     };
     /**
-     * `unsupported_media_type`: the `Content-Type` of the body is missing or not JSON
+     * `payload_too_large`: the request body is too large
+     */
+    413: {
+        error: {
+            code: 'payload_too_large' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `unsupported_media_type`: the body has another content type than described
      */
     415: {
         error: {
             code: 'unsupported_media_type' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `rate_limited`: too many requests, retry after `Retry-After` seconds
+     */
+    429: {
+        error: {
+            code: 'rate_limited' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `internal_error`: an error on the InboxCNX side
+     */
+    500: {
+        error: {
+            code: 'internal_error' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
+     */
+    503: {
+        error: {
+            code: 'dependency_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -12368,6 +19588,39 @@ export type ListMailboxLabelsData = {
 
 export type ListMailboxLabelsErrors = {
     /**
+     * `invalid_request`: a parameter or the body is not as described, see `issues`
+     */
+    400: {
+        error: {
+            code: 'invalid_request' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+            /**
+             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             */
+            issues?: Array<{
+                path: Array<string | number>;
+                message: string;
+            }>;
+        };
+    };
+    /**
+     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     */
+    401: {
+        error: {
+            code: 'missing_authorization' | 'invalid_api_key' | 'revoked' | 'expired' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
      * The credential lacks the `read:messages` scope
      */
     403: {
@@ -12378,6 +19631,10 @@ export type ListMailboxLabelsErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
     };
     /**
@@ -12404,14 +19661,44 @@ export type ListMailboxLabelsErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
     };
     /**
-     * `provider_rate_limited`: the provider throttles the mailbox. Retry after `Retry-After` seconds
+     * `rate_limited`: too many requests, retry after `Retry-After` seconds
+     */
+    429: {
+        error: {
+            code: 'rate_limited' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `internal_error`: an error on the InboxCNX side
+     */
+    500: {
+        error: {
+            code: 'internal_error' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `provider_rate_limited`: the provider throttles the mailbox. Retry after `Retry-After` seconds. `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
      */
     503: {
         error: {
-            code: 'provider_rate_limited' | (string & {});
+            code: 'provider_rate_limited' | 'dependency_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -12484,6 +19771,39 @@ export type CancelBackfillData = {
 
 export type CancelBackfillErrors = {
     /**
+     * `invalid_request`: a parameter or the body is not as described, see `issues`
+     */
+    400: {
+        error: {
+            code: 'invalid_request' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+            /**
+             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             */
+            issues?: Array<{
+                path: Array<string | number>;
+                message: string;
+            }>;
+        };
+    };
+    /**
+     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     */
+    401: {
+        error: {
+            code: 'missing_authorization' | 'invalid_api_key' | 'revoked' | 'expired' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
      * The credential lacks the `write:mailboxes` scope
      */
     403: {
@@ -12494,6 +19814,10 @@ export type CancelBackfillErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
     };
     /**
@@ -12502,6 +19826,62 @@ export type CancelBackfillErrors = {
     404: {
         error: {
             code: 'backfill_not_found' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `mailbox_revoked`: the credential is bound to a revoked mailbox. `mailbox_group_deleted`: it is bound to a deleted mailbox group
+     */
+    409: {
+        error: {
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+            /**
+             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+        };
+    };
+    /**
+     * `rate_limited`: too many requests, retry after `Retry-After` seconds
+     */
+    429: {
+        error: {
+            code: 'rate_limited' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `internal_error`: an error on the InboxCNX side
+     */
+    500: {
+        error: {
+            code: 'internal_error' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
+     */
+    503: {
+        error: {
+            code: 'dependency_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -12533,6 +19913,39 @@ export type GetBackfillData = {
 
 export type GetBackfillErrors = {
     /**
+     * `invalid_request`: a parameter or the body is not as described, see `issues`
+     */
+    400: {
+        error: {
+            code: 'invalid_request' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+            /**
+             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             */
+            issues?: Array<{
+                path: Array<string | number>;
+                message: string;
+            }>;
+        };
+    };
+    /**
+     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     */
+    401: {
+        error: {
+            code: 'missing_authorization' | 'invalid_api_key' | 'revoked' | 'expired' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
      * The credential lacks the `write:mailboxes` scope
      */
     403: {
@@ -12543,6 +19956,10 @@ export type GetBackfillErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
     };
     /**
@@ -12551,6 +19968,62 @@ export type GetBackfillErrors = {
     404: {
         error: {
             code: 'backfill_not_found' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `mailbox_revoked`: the credential is bound to a revoked mailbox. `mailbox_group_deleted`: it is bound to a deleted mailbox group
+     */
+    409: {
+        error: {
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+            /**
+             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+        };
+    };
+    /**
+     * `rate_limited`: too many requests, retry after `Retry-After` seconds
+     */
+    429: {
+        error: {
+            code: 'rate_limited' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `internal_error`: an error on the InboxCNX side
+     */
+    500: {
+        error: {
+            code: 'internal_error' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
+     */
+    503: {
+        error: {
+            code: 'dependency_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -12631,6 +20104,26 @@ export type StartBackfillErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             */
+            issues?: Array<{
+                path: Array<string | number>;
+                message: string;
+            }>;
+        };
+    };
+    /**
+     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     */
+    401: {
+        error: {
+            code: 'missing_authorization' | 'invalid_api_key' | 'revoked' | 'expired' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
         };
     };
     /**
@@ -12644,6 +20137,14 @@ export type StartBackfillErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+            /**
+             * With `access_not_requested`: The access that is missing.
+             */
+            access?: 'read_mail' | 'change_mail' | 'send_mail' | (string & {});
         };
     };
     /**
@@ -12670,14 +20171,61 @@ export type StartBackfillErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+            /**
+             * With `access_not_granted`: The access that is missing.
+             */
+            access?: 'read_mail' | 'change_mail' | 'send_mail' | (string & {});
         };
     };
     /**
-     * `unsupported_media_type`: the `Content-Type` of the body is missing or not JSON
+     * `payload_too_large`: the request body is too large
+     */
+    413: {
+        error: {
+            code: 'payload_too_large' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `unsupported_media_type`: the body has another content type than described
      */
     415: {
         error: {
             code: 'unsupported_media_type' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `rate_limited`: too many requests, retry after `Retry-After` seconds
+     */
+    429: {
+        error: {
+            code: 'rate_limited' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `internal_error`: an error on the InboxCNX side
+     */
+    500: {
+        error: {
+            code: 'internal_error' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -12691,6 +20239,19 @@ export type StartBackfillErrors = {
     501: {
         error: {
             code: 'not_implemented' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
+     */
+    503: {
+        error: {
+            code: 'dependency_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -12771,6 +20332,26 @@ export type EstimateBackfillErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             */
+            issues?: Array<{
+                path: Array<string | number>;
+                message: string;
+            }>;
+        };
+    };
+    /**
+     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     */
+    401: {
+        error: {
+            code: 'missing_authorization' | 'invalid_api_key' | 'revoked' | 'expired' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
         };
     };
     /**
@@ -12784,6 +20365,14 @@ export type EstimateBackfillErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+            /**
+             * With `access_not_requested`: The access that is missing.
+             */
+            access?: 'read_mail' | 'change_mail' | 'send_mail' | (string & {});
         };
     };
     /**
@@ -12810,6 +20399,40 @@ export type EstimateBackfillErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+            /**
+             * With `access_not_granted`: The access that is missing.
+             */
+            access?: 'read_mail' | 'change_mail' | 'send_mail' | (string & {});
+        };
+    };
+    /**
+     * `rate_limited`: too many requests, retry after `Retry-After` seconds
+     */
+    429: {
+        error: {
+            code: 'rate_limited' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `internal_error`: an error on the InboxCNX side
+     */
+    500: {
+        error: {
+            code: 'internal_error' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
         };
     };
     /**
@@ -12826,24 +20449,11 @@ export type EstimateBackfillErrors = {
         };
     };
     /**
-     * The provider did not answer
-     */
-    502: {
-        error: {
-            code: 'estimate_unavailable' | (string & {});
-            message: string;
-            /**
-             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
-             */
-            requestId?: string;
-        };
-    };
-    /**
-     * `provider_rate_limited`: another request to the mailbox is running, or its connection is still being set up; retry after `Retry-After`
+     * `provider_rate_limited`: the provider throttles the mailbox, or another request to it is running. `provider_unavailable`: the provider or its login did not answer, or the connection is still being set up. Retry after `Retry-After` seconds. `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
      */
     503: {
         error: {
-            code: 'provider_rate_limited' | (string & {});
+            code: 'provider_rate_limited' | 'provider_unavailable' | 'dependency_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -12906,6 +20516,26 @@ export type ListBackfillsErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             */
+            issues?: Array<{
+                path: Array<string | number>;
+                message: string;
+            }>;
+        };
+    };
+    /**
+     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     */
+    401: {
+        error: {
+            code: 'missing_authorization' | 'invalid_api_key' | 'revoked' | 'expired' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
         };
     };
     /**
@@ -12914,6 +20544,66 @@ export type ListBackfillsErrors = {
     403: {
         error: {
             code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+            /**
+             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+        };
+    };
+    /**
+     * `mailbox_revoked`: the credential is bound to a revoked mailbox. `mailbox_group_deleted`: it is bound to a deleted mailbox group
+     */
+    409: {
+        error: {
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+            /**
+             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+        };
+    };
+    /**
+     * `rate_limited`: too many requests, retry after `Retry-After` seconds
+     */
+    429: {
+        error: {
+            code: 'rate_limited' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `internal_error`: an error on the InboxCNX side
+     */
+    500: {
+        error: {
+            code: 'internal_error' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
+     */
+    503: {
+        error: {
+            code: 'dependency_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -12989,11 +20679,104 @@ export type GetStatusData = {
 
 export type GetStatusErrors = {
     /**
-     * The credential is mailbox-scoped and may not read organization-wide health
+     * `invalid_request`: a parameter or the body is not as described, see `issues`
+     */
+    400: {
+        error: {
+            code: 'invalid_request' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+            /**
+             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             */
+            issues?: Array<{
+                path: Array<string | number>;
+                message: string;
+            }>;
+        };
+    };
+    /**
+     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     */
+    401: {
+        error: {
+            code: 'missing_authorization' | 'invalid_api_key' | 'revoked' | 'expired' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `mailbox_scoped_credential`: a credential bound to a mailbox cannot read organization-wide health. The credential is refused: its address or origin is not allowed, or its organization, application or mailbox is blocked, suspended or terminated
      */
     403: {
         error: {
-            code: 'insufficient_scope' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | 'mailbox_scoped_credential' | (string & {});
+            code: 'mailbox_scoped_credential' | 'ip_not_allowed' | 'origin_not_allowed' | 'blocked' | 'organization_suspended' | 'organization_terminated' | 'application_terminated' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+            /**
+             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+        };
+    };
+    /**
+     * `mailbox_revoked`: the credential is bound to a revoked mailbox. `mailbox_group_deleted`: it is bound to a deleted mailbox group
+     */
+    409: {
+        error: {
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+            /**
+             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+        };
+    };
+    /**
+     * `rate_limited`: too many requests, retry after `Retry-After` seconds
+     */
+    429: {
+        error: {
+            code: 'rate_limited' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `internal_error`: an error on the InboxCNX side
+     */
+    500: {
+        error: {
+            code: 'internal_error' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
+     */
+    503: {
+        error: {
+            code: 'dependency_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -13083,6 +20866,26 @@ export type GetUsageErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             */
+            issues?: Array<{
+                path: Array<string | number>;
+                message: string;
+            }>;
+        };
+    };
+    /**
+     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     */
+    401: {
+        error: {
+            code: 'missing_authorization' | 'invalid_api_key' | 'revoked' | 'expired' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
         };
     };
     /**
@@ -13096,14 +20899,61 @@ export type GetUsageErrors = {
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
              */
             requestId?: string;
+            /**
+             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
     };
     /**
-     * Usage could not be read, or is not configured
+     * `mailbox_revoked`: the credential is bound to a revoked mailbox. `mailbox_group_deleted`: it is bound to a deleted mailbox group
+     */
+    409: {
+        error: {
+            code: 'mailbox_revoked' | 'mailbox_group_deleted' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+            /**
+             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             */
+            level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
+        };
+    };
+    /**
+     * `rate_limited`: too many requests, retry after `Retry-After` seconds
+     */
+    429: {
+        error: {
+            code: 'rate_limited' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * `internal_error`: an error on the InboxCNX side
+     */
+    500: {
+        error: {
+            code: 'internal_error' | (string & {});
+            message: string;
+            /**
+             * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
+             */
+            requestId?: string;
+        };
+    };
+    /**
+     * Usage could not be read, or is not configured. `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
      */
     503: {
         error: {
-            code: 'usage_unavailable' | (string & {});
+            code: 'usage_unavailable' | 'dependency_unavailable' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
