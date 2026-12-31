@@ -7,6 +7,9 @@ export type ClientOptions = {
 export type Webhooks = MessageReceivedWebhookRequest | MessageUpdatedWebhookRequest | MessageDeletedWebhookRequest | MessagePurgedWebhookRequest | MessageEnrichWebhookRequest | DraftCreatedWebhookRequest | DraftUpdatedWebhookRequest | DraftSentWebhookRequest | DraftDeletedWebhookRequest | UsagePeriodClosedWebhookRequest | MailboxRevokedWebhookRequest | MailboxErrorWebhookRequest | MailboxRestoredWebhookRequest | MailboxRevocationScheduledWebhookRequest | MailboxCapReachedWebhookRequest | MailboxCreatedWebhookRequest | MailboxBackfillCompletedWebhookRequest | SealRootCreatedWebhookRequest;
 
 export type MessageReceivedEvent = {
+    /**
+     * Opaque, stable across retries, use it to deduplicate.
+     */
     id: string;
     createdAt: string;
     applicationId: string;
@@ -79,6 +82,9 @@ export type MessageReceivedEvent = {
              * The formats of the mail, each `null` when it has no such part. A webhook always carries `text` and `html`, `GET /v1/messages/{id}` the formats `bodyFormat` asks for; a format not asked for is absent. `truncated` is always present.
              */
             body: {
+                /**
+                 * The text part as sent, or the text of the HTML when the mail has no text part. Absent when `bodyFormat` does not ask for it.
+                 */
                 text?: string | null;
                 /**
                  * The HTML part as sent. An embedded image stays a `cid:` link; the attachment with that `cid` serves it through its `downloadUrl`.
@@ -116,7 +122,7 @@ export type MessageReceivedEvent = {
                 webhookDeliveredAt: string | null;
             } | null;
             /**
-             * When the provider state in `keywords` and `labels` was read. It orders webhooks and API answers: take a state only if its `stateAt` is newer than the one you hold. `null` for a mail stored before this was recorded.
+             * When the provider state in `keywords` and `labels` was read. It orders webhooks and API answers: take a state only if its `stateAt` is newer than the one you hold. `null` for a mail stored before this was recorded, or for a message not stored whose state the provider did not list; `keywords` and `labels` are then empty.
              */
             stateAt: string | null;
             /**
@@ -146,7 +152,7 @@ export type MessageEnrichment = {
 } | null;
 
 /**
- * What the built-in steps found, computed when the mail arrived. When a step improves, its result can be computed again from the stored mail.
+ * What the built-in steps found, computed when the mail arrived. Absent when they gave no result. When a step improves, its result can be computed again from the stored mail.
  */
 export type BuiltinEnrichment = {
     /**
@@ -520,7 +526,7 @@ export type BuiltinEnrichment = {
          */
         detected: boolean;
         /**
-         * The header as sent. `auto-generated` is a system notification and does not count as detected.
+         * The header as sent. `auto-generated` is a system notification and does not count as detected, except an out-of-office reply of Exchange.
          */
         autoSubmitted: string | null;
     } | {
@@ -553,6 +559,9 @@ export type EnrichmentProvenance = {
 } | null;
 
 export type MessageUpdatedEvent = {
+    /**
+     * Opaque, stable across retries, use it to deduplicate.
+     */
     id: string;
     createdAt: string;
     applicationId: string;
@@ -581,14 +590,20 @@ export type MessageUpdatedEvent = {
                 custom: Array<string>;
             };
             /**
-             * When the provider state in `keywords` and `labels` was read. It orders webhooks and API answers: take a state only if its `stateAt` is newer than the one you hold. `null` for a mail stored before this was recorded.
+             * When the provider state in `keywords` and `labels` was read. It orders webhooks and API answers: take a state only if its `stateAt` is newer than the one you hold. `null` for a mail stored before this was recorded, or for a message not stored whose state the provider did not list; `keywords` and `labels` are then empty.
              */
             stateAt: string | null;
         };
         previous: {
+            /**
+             * Only when it changed.
+             */
             keywords?: {
                 [key: string]: boolean;
             };
+            /**
+             * Only when it changed.
+             */
             labels?: {
                 system: Array<'inbox' | 'archive' | 'drafts' | 'sent' | 'trash' | 'junk' | 'all' | 'flagged' | 'important' | (string & {})>;
                 custom: Array<string>;
@@ -598,6 +613,9 @@ export type MessageUpdatedEvent = {
 };
 
 export type MessageDeletedEvent = {
+    /**
+     * Opaque, stable across retries, use it to deduplicate.
+     */
     id: string;
     createdAt: string;
     applicationId: string;
@@ -618,6 +636,9 @@ export type MessageDeletedEvent = {
 };
 
 export type MessagePurgedEvent = {
+    /**
+     * Opaque, stable across retries, use it to deduplicate.
+     */
     id: string;
     createdAt: string;
     applicationId: string;
@@ -654,6 +675,9 @@ export type MessageEnrichResponse = {
 };
 
 export type MessageEnrichEvent = {
+    /**
+     * Opaque, stable across retries, use it to deduplicate.
+     */
     id: string;
     createdAt: string;
     applicationId: string;
@@ -718,6 +742,9 @@ export type MessageEnrichEvent = {
              * The formats of the mail, each `null` when it has no such part. A webhook always carries `text` and `html`, `GET /v1/messages/{id}` the formats `bodyFormat` asks for; a format not asked for is absent. `truncated` is always present.
              */
             body: {
+                /**
+                 * The text part as sent, or the text of the HTML when the mail has no text part. Absent when `bodyFormat` does not ask for it.
+                 */
                 text?: string | null;
                 /**
                  * The HTML part as sent. An embedded image stays a `cid:` link; the attachment with that `cid` serves it through its `downloadUrl`.
@@ -755,7 +782,7 @@ export type MessageEnrichEvent = {
                 webhookDeliveredAt: string | null;
             } | null;
             /**
-             * When the provider state in `keywords` and `labels` was read. It orders webhooks and API answers: take a state only if its `stateAt` is newer than the one you hold. `null` for a mail stored before this was recorded.
+             * When the provider state in `keywords` and `labels` was read. It orders webhooks and API answers: take a state only if its `stateAt` is newer than the one you hold. `null` for a mail stored before this was recorded, or for a message not stored whose state the provider did not list; `keywords` and `labels` are then empty.
              */
             stateAt: string | null;
             /**
@@ -847,6 +874,9 @@ export type DraftInput = {
 } | null;
 
 export type DraftCreatedEvent = {
+    /**
+     * Opaque, stable across retries, use it to deduplicate.
+     */
     id: string;
     createdAt: string;
     applicationId: string;
@@ -919,6 +949,9 @@ export type DraftCreatedEvent = {
              * The formats of the mail, each `null` when it has no such part. A webhook always carries `text` and `html`, `GET /v1/messages/{id}` the formats `bodyFormat` asks for; a format not asked for is absent. `truncated` is always present.
              */
             body: {
+                /**
+                 * The text part as sent, or the text of the HTML when the mail has no text part. Absent when `bodyFormat` does not ask for it.
+                 */
                 text?: string | null;
                 /**
                  * The HTML part as sent. An embedded image stays a `cid:` link; the attachment with that `cid` serves it through its `downloadUrl`.
@@ -956,7 +989,7 @@ export type DraftCreatedEvent = {
                 webhookDeliveredAt: string | null;
             } | null;
             /**
-             * When the provider state in `keywords` and `labels` was read. It orders webhooks and API answers: take a state only if its `stateAt` is newer than the one you hold. `null` for a mail stored before this was recorded.
+             * When the provider state in `keywords` and `labels` was read. It orders webhooks and API answers: take a state only if its `stateAt` is newer than the one you hold. `null` for a mail stored before this was recorded, or for a message not stored whose state the provider did not list; `keywords` and `labels` are then empty.
              */
             stateAt: string | null;
             /**
@@ -976,6 +1009,9 @@ export type DraftCreatedEvent = {
 };
 
 export type DraftUpdatedEvent = {
+    /**
+     * Opaque, stable across retries, use it to deduplicate.
+     */
     id: string;
     createdAt: string;
     applicationId: string;
@@ -1048,6 +1084,9 @@ export type DraftUpdatedEvent = {
              * The formats of the mail, each `null` when it has no such part. A webhook always carries `text` and `html`, `GET /v1/messages/{id}` the formats `bodyFormat` asks for; a format not asked for is absent. `truncated` is always present.
              */
             body: {
+                /**
+                 * The text part as sent, or the text of the HTML when the mail has no text part. Absent when `bodyFormat` does not ask for it.
+                 */
                 text?: string | null;
                 /**
                  * The HTML part as sent. An embedded image stays a `cid:` link; the attachment with that `cid` serves it through its `downloadUrl`.
@@ -1085,7 +1124,7 @@ export type DraftUpdatedEvent = {
                 webhookDeliveredAt: string | null;
             } | null;
             /**
-             * When the provider state in `keywords` and `labels` was read. It orders webhooks and API answers: take a state only if its `stateAt` is newer than the one you hold. `null` for a mail stored before this was recorded.
+             * When the provider state in `keywords` and `labels` was read. It orders webhooks and API answers: take a state only if its `stateAt` is newer than the one you hold. `null` for a mail stored before this was recorded, or for a message not stored whose state the provider did not list; `keywords` and `labels` are then empty.
              */
             stateAt: string | null;
             /**
@@ -1105,6 +1144,9 @@ export type DraftUpdatedEvent = {
 };
 
 export type DraftSentEvent = {
+    /**
+     * Opaque, stable across retries, use it to deduplicate.
+     */
     id: string;
     createdAt: string;
     applicationId: string;
@@ -1177,6 +1219,9 @@ export type DraftSentEvent = {
              * The formats of the mail, each `null` when it has no such part. A webhook always carries `text` and `html`, `GET /v1/messages/{id}` the formats `bodyFormat` asks for; a format not asked for is absent. `truncated` is always present.
              */
             body: {
+                /**
+                 * The text part as sent, or the text of the HTML when the mail has no text part. Absent when `bodyFormat` does not ask for it.
+                 */
                 text?: string | null;
                 /**
                  * The HTML part as sent. An embedded image stays a `cid:` link; the attachment with that `cid` serves it through its `downloadUrl`.
@@ -1214,7 +1259,7 @@ export type DraftSentEvent = {
                 webhookDeliveredAt: string | null;
             } | null;
             /**
-             * When the provider state in `keywords` and `labels` was read. It orders webhooks and API answers: take a state only if its `stateAt` is newer than the one you hold. `null` for a mail stored before this was recorded.
+             * When the provider state in `keywords` and `labels` was read. It orders webhooks and API answers: take a state only if its `stateAt` is newer than the one you hold. `null` for a mail stored before this was recorded, or for a message not stored whose state the provider did not list; `keywords` and `labels` are then empty.
              */
             stateAt: string | null;
             /**
@@ -1234,6 +1279,9 @@ export type DraftSentEvent = {
 };
 
 export type DraftDeletedEvent = {
+    /**
+     * Opaque, stable across retries, use it to deduplicate.
+     */
     id: string;
     createdAt: string;
     applicationId: string;
@@ -1254,6 +1302,9 @@ export type DraftDeletedEvent = {
 };
 
 export type UsagePeriodClosedEvent = {
+    /**
+     * Opaque, stable across retries, use it to deduplicate.
+     */
     id: string;
     createdAt: string;
     applicationId: string;
@@ -1282,6 +1333,9 @@ export type UsagePeriodClosedEvent = {
 };
 
 export type MailboxRevokedEvent = {
+    /**
+     * Opaque, stable across retries, use it to deduplicate.
+     */
     id: string;
     createdAt: string;
     applicationId: string;
@@ -1300,6 +1354,9 @@ export type MailboxRevokedEvent = {
 };
 
 export type MailboxErrorEvent = {
+    /**
+     * Opaque, stable across retries, use it to deduplicate.
+     */
     id: string;
     createdAt: string;
     applicationId: string;
@@ -1318,6 +1375,9 @@ export type MailboxErrorEvent = {
 };
 
 export type MailboxRestoredEvent = {
+    /**
+     * Opaque, stable across retries, use it to deduplicate.
+     */
     id: string;
     createdAt: string;
     applicationId: string;
@@ -1336,6 +1396,9 @@ export type MailboxRestoredEvent = {
 };
 
 export type MailboxRevocationScheduledEvent = {
+    /**
+     * Opaque, stable across retries, use it to deduplicate.
+     */
     id: string;
     createdAt: string;
     applicationId: string;
@@ -1355,6 +1418,9 @@ export type MailboxRevocationScheduledEvent = {
 };
 
 export type MailboxCapReachedEvent = {
+    /**
+     * Opaque, stable across retries, use it to deduplicate.
+     */
     id: string;
     createdAt: string;
     applicationId: string;
@@ -1371,6 +1437,9 @@ export type MailboxCapReachedEvent = {
 };
 
 export type MailboxCreatedEvent = {
+    /**
+     * Opaque, stable across retries, use it to deduplicate.
+     */
     id: string;
     createdAt: string;
     applicationId: string;
@@ -1388,6 +1457,9 @@ export type MailboxCreatedEvent = {
 };
 
 export type MailboxBackfillCompletedEvent = {
+    /**
+     * Opaque, stable across retries, use it to deduplicate.
+     */
     id: string;
     createdAt: string;
     applicationId: string;
@@ -1408,8 +1480,17 @@ export type MailboxBackfillCompletedEvent = {
          * In `mailbox.backfill_completed` always `done` or `cancelled`.
          */
         status: 'running' | 'done' | 'cancelled' | (string & {});
+        /**
+         * Mail of the range the run has gone through.
+         */
         listed: number;
+        /**
+         * Those of `listed` that were newly handed over. Mail the mailbox had already received is not among them.
+         */
         published: number;
+        /**
+         * The number expected for `listed`: progress is `listed / estimatedMessages`. `null` without an exact count.
+         */
         estimatedMessages: number | null;
         createdAt: string;
         finishedAt: string | null;
@@ -1417,6 +1498,9 @@ export type MailboxBackfillCompletedEvent = {
 };
 
 export type SealRootCreatedEvent = {
+    /**
+     * Opaque, stable across retries, use it to deduplicate.
+     */
     id: string;
     createdAt: string;
     applicationId: string;
@@ -1440,8 +1524,17 @@ export type V1MeResponse = {
     organizationId: string;
     applicationId: string;
     scopes: Array<string>;
+    /**
+     * Only for a credential bound to a mailbox.
+     */
     mailboxId?: string;
+    /**
+     * Only for a credential bound to a mailbox group.
+     */
     mailboxGroupId?: string;
+    /**
+     * Only for a token of a tenant.
+     */
     externalTenantId?: string;
 };
 
@@ -1547,6 +1640,9 @@ export type Message = {
      * The formats of the mail, each `null` when it has no such part. A webhook always carries `text` and `html`, `GET /v1/messages/{id}` the formats `bodyFormat` asks for; a format not asked for is absent. `truncated` is always present.
      */
     body: {
+        /**
+         * The text part as sent, or the text of the HTML when the mail has no text part. Absent when `bodyFormat` does not ask for it.
+         */
         text?: string | null;
         /**
          * The HTML part as sent. An embedded image stays a `cid:` link; the attachment with that `cid` serves it through its `downloadUrl`.
@@ -1588,7 +1684,7 @@ export type Message = {
         webhookDeliveredAt: string | null;
     } | null;
     /**
-     * When the provider state in `keywords` and `labels` was read. It orders webhooks and API answers: take a state only if its `stateAt` is newer than the one you hold. `null` for a mail stored before this was recorded.
+     * When the provider state in `keywords` and `labels` was read. It orders webhooks and API answers: take a state only if its `stateAt` is newer than the one you hold. `null` for a mail stored before this was recorded, or for a message not stored whose state the provider did not list; `keywords` and `labels` are then empty.
      */
     stateAt: string | null;
     /**
@@ -1683,7 +1779,7 @@ export type MessageSummary = {
     enrichment: MessageEnrichment;
     enrichmentProvenance: EnrichmentProvenance;
     /**
-     * When the provider state in `keywords` and `labels` was read. It orders webhooks and API answers: take a state only if its `stateAt` is newer than the one you hold. `null` for a mail stored before this was recorded.
+     * When the provider state in `keywords` and `labels` was read. It orders webhooks and API answers: take a state only if its `stateAt` is newer than the one you hold. `null` for a mail stored before this was recorded, or for a message not stored whose state the provider did not list; `keywords` and `labels` are then empty.
      */
     stateAt: string | null;
     /**
@@ -2073,7 +2169,7 @@ export type MessageState = {
         custom: Array<string>;
     };
     /**
-     * When the provider state in `keywords` and `labels` was read. It orders webhooks and API answers: take a state only if its `stateAt` is newer than the one you hold. `null` for a mail stored before this was recorded.
+     * When the provider state in `keywords` and `labels` was read. It orders webhooks and API answers: take a state only if its `stateAt` is newer than the one you hold. `null` for a mail stored before this was recorded, or for a message not stored whose state the provider did not list; `keywords` and `labels` are then empty.
      */
     stateAt: string | null;
 };
@@ -2452,13 +2548,16 @@ export type Mailbox = {
          * - `sync_delayed` (`degraded` or `down`): the provider is reachable, but the periodic sync of the mailbox has not completed for a while.
          * - `push_unavailable` (`degraded`): the provider does not notify InboxCNX of changes, so they arrive with the periodic sync, within 30 minutes.
          *
-         * `since` is when the state began, where known. The field is `null` for a revoked or retained mailbox and for a deleted connection, which are no longer read.
+         * `since` is when the state began, where known. For `sync_delayed` the last completed sync: later changes may be missing. The field is `null` for a revoked or retained mailbox and for a deleted connection, which are no longer read.
          */
         health: {
             state: 'ok' | 'degraded' | 'down' | 'error' | (string & {});
             reason: 'reauth_required' | 'admin_consent_required' | 'mailbox_unavailable' | 'subscription_expiring' | 'subscription_expired' | 'sync_delayed' | 'push_unavailable' | (string & {}) | null;
             since: string | null;
         } | null;
+        /**
+         * When InboxCNX last picked up changes. A quiet mailbox can keep an old value, use `health` to detect a problem.
+         */
         lastSyncedAt: string | null;
         capabilities: ConnectionCapabilities;
     };
@@ -3194,6 +3293,9 @@ export type ListWebhookEndpointsResponses = {
             mailboxId: string | null;
             mailboxGroupId: string | null;
             mailboxGroupAsOf: string | null;
+            /**
+             * Only in the answer that creates the endpoint or rotates its secret.
+             */
             secret?: string;
         }>;
         /**
@@ -3234,7 +3336,7 @@ export type CreateWebhookEndpointData = {
 
 export type CreateWebhookEndpointErrors = {
     /**
-     * Invalid body, or `invalid_webhook_target`: the URL must be `https` and must not point at a private address or an internal hostname. `one_binding_only`: set `mailboxId` or `mailboxGroupId`, not both. `event_type_not_bindable`: a bound endpoint takes neither `message.enrich` nor `usage.period.closed`
+     * Invalid body, or `invalid_webhook_target`: the URL must be `https` and must not point at a private address or an internal hostname. `one_binding_only`: set `mailboxId` or `mailboxGroupId`, not both. `event_type_not_bindable`: a bound endpoint takes none of `message.enrich`, `usage.period.closed` and `seal.root.created`
      */
     400: {
         error: {
@@ -3396,6 +3498,9 @@ export type CreateWebhookEndpointResponses = {
         mailboxId: string | null;
         mailboxGroupId: string | null;
         mailboxGroupAsOf: string | null;
+        /**
+         * Only in the answer that creates the endpoint or rotates its secret.
+         */
         secret?: string;
     };
 };
@@ -3831,6 +3936,9 @@ export type GetWebhookEndpointResponses = {
         mailboxId: string | null;
         mailboxGroupId: string | null;
         mailboxGroupAsOf: string | null;
+        /**
+         * Only in the answer that creates the endpoint or rotates its secret.
+         */
         secret?: string;
     };
 };
@@ -3852,7 +3960,7 @@ export type UpdateWebhookEndpointData = {
 
 export type UpdateWebhookEndpointErrors = {
     /**
-     * Invalid body, or `invalid_webhook_target`: the URL must be `https` and must not point at a private address or an internal hostname. `event_type_not_bindable`: a bound endpoint takes neither `message.enrich` nor `usage.period.closed`
+     * Invalid body, or `invalid_webhook_target`: the URL must be `https` and must not point at a private address or an internal hostname. `event_type_not_bindable`: a bound endpoint takes none of `message.enrich`, `usage.period.closed` and `seal.root.created`
      */
     400: {
         error: {
@@ -4014,6 +4122,9 @@ export type UpdateWebhookEndpointResponses = {
         mailboxId: string | null;
         mailboxGroupId: string | null;
         mailboxGroupAsOf: string | null;
+        /**
+         * Only in the answer that creates the endpoint or rotates its secret.
+         */
         secret?: string;
     };
 };
@@ -4198,6 +4309,9 @@ export type RotateWebhookSecretResponses = {
         mailboxId: string | null;
         mailboxGroupId: string | null;
         mailboxGroupAsOf: string | null;
+        /**
+         * Only in the answer that creates the endpoint or rotates its secret.
+         */
         secret?: string;
     };
 };
@@ -4630,7 +4744,7 @@ export type ReplayDeliveryErrors = {
         };
     };
     /**
-     * No such delivery for the caller’s organization; the delivery history is kept for 30 days
+     * No such delivery for the caller’s organization, or its mailbox is blocked or revoked; the delivery history is kept for 30 days
      */
     404: {
         error: {
@@ -5076,21 +5190,39 @@ export type ListProfilesResponses = {
             maxStoredBytesPerMonth: number | null;
             maxSentRecipientsPerMonth: number | null;
             enrichSteps: {
+                /**
+                 * Present when the step is on.
+                 */
                 newsletter?: {
                     [key: string]: unknown;
                 };
+                /**
+                 * Present when the step is on.
+                 */
                 autoreply?: {
                     [key: string]: unknown;
                 };
+                /**
+                 * Present when the step is on.
+                 */
                 bounce?: {
                     [key: string]: unknown;
                 };
+                /**
+                 * Present when the step is on.
+                 */
                 calendar?: {
                     [key: string]: unknown;
                 };
+                /**
+                 * Present when the step is on.
+                 */
                 einvoice?: {
                     [key: string]: unknown;
                 };
+                /**
+                 * Present when the step is on.
+                 */
                 structure?: {
                     [key: string]: unknown;
                 };
@@ -5146,21 +5278,39 @@ export type CreateProfileData = {
         maxStoredBytesPerMonth?: number | null;
         maxSentRecipientsPerMonth?: number | null;
         enrichSteps?: {
+            /**
+             * Present when the step is on.
+             */
             newsletter?: {
                 [key: string]: never;
             };
+            /**
+             * Present when the step is on.
+             */
             autoreply?: {
                 [key: string]: never;
             };
+            /**
+             * Present when the step is on.
+             */
             bounce?: {
                 [key: string]: never;
             };
+            /**
+             * Present when the step is on.
+             */
             calendar?: {
                 [key: string]: never;
             };
+            /**
+             * Present when the step is on.
+             */
             einvoice?: {
                 [key: string]: never;
             };
+            /**
+             * Present when the step is on.
+             */
             structure?: {
                 [key: string]: never;
             };
@@ -5348,21 +5498,39 @@ export type CreateProfileResponses = {
         maxStoredBytesPerMonth: number | null;
         maxSentRecipientsPerMonth: number | null;
         enrichSteps: {
+            /**
+             * Present when the step is on.
+             */
             newsletter?: {
                 [key: string]: unknown;
             };
+            /**
+             * Present when the step is on.
+             */
             autoreply?: {
                 [key: string]: unknown;
             };
+            /**
+             * Present when the step is on.
+             */
             bounce?: {
                 [key: string]: unknown;
             };
+            /**
+             * Present when the step is on.
+             */
             calendar?: {
                 [key: string]: unknown;
             };
+            /**
+             * Present when the step is on.
+             */
             einvoice?: {
                 [key: string]: unknown;
             };
+            /**
+             * Present when the step is on.
+             */
             structure?: {
                 [key: string]: unknown;
             };
@@ -5684,21 +5852,39 @@ export type GetProfileResponses = {
         maxStoredBytesPerMonth: number | null;
         maxSentRecipientsPerMonth: number | null;
         enrichSteps: {
+            /**
+             * Present when the step is on.
+             */
             newsletter?: {
                 [key: string]: unknown;
             };
+            /**
+             * Present when the step is on.
+             */
             autoreply?: {
                 [key: string]: unknown;
             };
+            /**
+             * Present when the step is on.
+             */
             bounce?: {
                 [key: string]: unknown;
             };
+            /**
+             * Present when the step is on.
+             */
             calendar?: {
                 [key: string]: unknown;
             };
+            /**
+             * Present when the step is on.
+             */
             einvoice?: {
                 [key: string]: unknown;
             };
+            /**
+             * Present when the step is on.
+             */
             structure?: {
                 [key: string]: unknown;
             };
@@ -5737,21 +5923,39 @@ export type UpdateProfileData = {
         maxStoredBytesPerMonth?: number | null;
         maxSentRecipientsPerMonth?: number | null;
         enrichSteps?: {
+            /**
+             * Present when the step is on.
+             */
             newsletter?: {
                 [key: string]: never;
             };
+            /**
+             * Present when the step is on.
+             */
             autoreply?: {
                 [key: string]: never;
             };
+            /**
+             * Present when the step is on.
+             */
             bounce?: {
                 [key: string]: never;
             };
+            /**
+             * Present when the step is on.
+             */
             calendar?: {
                 [key: string]: never;
             };
+            /**
+             * Present when the step is on.
+             */
             einvoice?: {
                 [key: string]: never;
             };
+            /**
+             * Present when the step is on.
+             */
             structure?: {
                 [key: string]: never;
             };
@@ -5959,21 +6163,39 @@ export type UpdateProfileResponses = {
         maxStoredBytesPerMonth: number | null;
         maxSentRecipientsPerMonth: number | null;
         enrichSteps: {
+            /**
+             * Present when the step is on.
+             */
             newsletter?: {
                 [key: string]: unknown;
             };
+            /**
+             * Present when the step is on.
+             */
             autoreply?: {
                 [key: string]: unknown;
             };
+            /**
+             * Present when the step is on.
+             */
             bounce?: {
                 [key: string]: unknown;
             };
+            /**
+             * Present when the step is on.
+             */
             calendar?: {
                 [key: string]: unknown;
             };
+            /**
+             * Present when the step is on.
+             */
             einvoice?: {
                 [key: string]: unknown;
             };
+            /**
+             * Present when the step is on.
+             */
             structure?: {
                 [key: string]: unknown;
             };
@@ -6895,7 +7117,7 @@ export type ListMessagesData = {
             value?: string | number | boolean | null;
         };
         /**
-         * Where the answer comes from. `local` (default): the mail InboxCNX stores. `provider`: the mailbox at the provider, also mail past the retention or older than the backfill. Without `label` it searches all folders but sent, drafts, junk and trash; `label=all` searches every folder. The provider sets the order, usually newest first, and its own text search semantics; there is no `total`. The filter takes `label` (at most once, and not below `OR` or `NOT`; required for an IMAP mailbox), `after`, `before`, `from` and `q`, combined with AND, OR and NOT, and `mailboxId` or `mailboxGroupId` beside them. Any other field, and a `sort` other than the default, is refused with `provider_filter_unsupported`. A hit InboxCNX does not store comes back with `stored: false` and only what the provider’s list carries: Gmail lists ids alone, M365 and IMAP add sender, recipients, subject, date and preview. Several mailboxes are listed one after another, each in its provider’s order, so a page may be empty and still carry a `nextCursor`. A revoked mailbox refuses `provider` with `mailbox_revoked`; held mail the provider no longer has shows only in `local`.
+         * Where the answer comes from. `local` (default): the mail InboxCNX stores. `provider`: the mailbox at the provider, also mail past the retention or older than the backfill. Without `label` it searches all folders but sent, drafts, junk and trash; `label=all` searches every folder. The provider sets the order, usually newest first, and its own text search semantics; there is no `total`. The filter takes `label` (at most once, and not below `OR` or `NOT`; required for an IMAP mailbox), `after`, `before`, `from` and `q`, combined with AND, OR and NOT, and `mailboxId` or `mailboxGroupId` beside them. Any other field, and a `sort` other than the default, is refused with `provider_filter_unsupported`. A hit InboxCNX does not store comes back with `stored: false` and only what the provider’s list carries: Gmail lists ids alone, M365 and IMAP add sender, recipients, subject, date and preview. Several mailboxes are listed one after another, each in its provider’s order, so a page may be empty and still carry a `nextCursor`. With `source=provider` the list only pages forward, `prevCursor` is always `null`. A revoked mailbox refuses `provider` with `mailbox_revoked`; held mail the provider no longer has shows only in `local`.
          */
         source?: 'local' | 'provider';
         /**
@@ -7086,7 +7308,7 @@ export type ListMessagesResponse = ListMessagesResponses[keyof ListMessagesRespo
 export type QueryMessagesData = {
     body?: {
         /**
-         * Where the answer comes from. `local` (default): the mail InboxCNX stores. `provider`: the mailbox at the provider, also mail past the retention or older than the backfill. Without `label` it searches all folders but sent, drafts, junk and trash; `label=all` searches every folder. The provider sets the order, usually newest first, and its own text search semantics; there is no `total`. The filter takes `label` (at most once, and not below `OR` or `NOT`; required for an IMAP mailbox), `after`, `before`, `from` and `q`, combined with AND, OR and NOT, and `mailboxId` or `mailboxGroupId` beside them. Any other field, and a `sort` other than the default, is refused with `provider_filter_unsupported`. A hit InboxCNX does not store comes back with `stored: false` and only what the provider’s list carries: Gmail lists ids alone, M365 and IMAP add sender, recipients, subject, date and preview. Several mailboxes are listed one after another, each in its provider’s order, so a page may be empty and still carry a `nextCursor`. A revoked mailbox refuses `provider` with `mailbox_revoked`; held mail the provider no longer has shows only in `local`.
+         * Where the answer comes from. `local` (default): the mail InboxCNX stores. `provider`: the mailbox at the provider, also mail past the retention or older than the backfill. Without `label` it searches all folders but sent, drafts, junk and trash; `label=all` searches every folder. The provider sets the order, usually newest first, and its own text search semantics; there is no `total`. The filter takes `label` (at most once, and not below `OR` or `NOT`; required for an IMAP mailbox), `after`, `before`, `from` and `q`, combined with AND, OR and NOT, and `mailboxId` or `mailboxGroupId` beside them. Any other field, and a `sort` other than the default, is refused with `provider_filter_unsupported`. A hit InboxCNX does not store comes back with `stored: false` and only what the provider’s list carries: Gmail lists ids alone, M365 and IMAP add sender, recipients, subject, date and preview. Several mailboxes are listed one after another, each in its provider’s order, so a page may be empty and still carry a `nextCursor`. With `source=provider` the list only pages forward, `prevCursor` is always `null`. A revoked mailbox refuses `provider` with `mailbox_revoked`; held mail the provider no longer has shows only in `local`.
          */
         source?: 'local' | 'provider';
         filter?: MessageFilterNode;
@@ -12654,7 +12876,7 @@ export type SetMessageLockErrors = {
         };
     };
     /**
-     * `insufficient_scope`: the credential lacks the scope, or it is neither an API key of the application nor a dashboard user’s token. `application_terminated`: no lock or hold of a terminated application changes, or the change shortens a lock without `bypass:lock`
+     * `insufficient_scope`: the credential lacks `lock:messages`, or the change shortens a lock and it lacks `bypass:lock`, or it is neither an API key of the application nor a dashboard user’s token. `application_terminated`: no lock or hold of a terminated application changes
      */
     403: {
         error: {
@@ -18677,7 +18899,7 @@ export type ConnectMailboxData = {
          * - `mailbox_unsupported`: the account has no mailbox the provider serves through its API.
          * - `consent_declined`: the end user declined a longer retention or more access. The mailbox stays connected as before. When the connection had to be restored, the login follows and ends with `success` and the reason `consent_declined`.
          *
-         * A flow that ends on the provider’s own error page does not return.
+         * Not every flow returns: one that ends on the provider’s own error page, on an expired or already used link or in another browser stays there. Rely on `mailbox.created`.
          */
         returnUrl?: string;
         /**
@@ -19568,8 +19790,17 @@ export type CreateAccessTokenResponses = {
     201: {
         token: string;
         expiresAt: string;
+        /**
+         * Only for a credential bound to a mailbox.
+         */
         mailboxId?: string;
+        /**
+         * Only for a credential bound to a mailbox group.
+         */
         mailboxGroupId?: string;
+        /**
+         * Only for a token of a tenant.
+         */
         externalTenantId?: string;
         scopes: Array<string>;
     };
@@ -19731,13 +19962,16 @@ export type ListMailboxLabelsResponses = {
             effectiveRoles: Array<string>;
         };
         custom: Array<{
+            /**
+             * Opaque.
+             */
             id: string;
             /**
              * The last segment of `path`.
              */
             name: string;
             /**
-             * The full name, nested by `/`, e.g. `Clients/Acme`. A folder below a system folder starts with that folder’s name, e.g. `Inbox/Customers`, and has no `parentId`.
+             * The full name, nested by the separator of the provider. Use `parentId` for the tree. A folder below a system folder starts with that folder’s name and has no `parentId`.
              */
             path: string;
             parentId: string | null;
@@ -20054,12 +20288,44 @@ export type GetBackfillResponses = {
          * In `mailbox.backfill_completed` always `done` or `cancelled`.
          */
         status: 'running' | 'done' | 'cancelled' | (string & {});
-        waitingReason: string | null;
+        /**
+         * Why the run does not move:
+         *
+         * - `connection_gone`: The connection of the mailbox no longer exists.
+         * - `connection_error`: The connection is in error. The owner has to connect the mailbox again.
+         * - `connecting`: The connection is being set up.
+         * - `throttled`: The provider slows the reads down. It goes on by itself.
+         * - `message_limit`: The mailbox reached the monthly mail limit of its profile. Only for `kind: catch_up`.
+         * - `paused`: The mailbox or its application is paused.
+         * - `blocked`: InboxCNX blocked the mailbox, the application or the organization.
+         * - `suspended`: The organization is suspended.
+         * - `terminated`: The application or the organization is terminated.
+         * - `null`: The run is under way, waits for its turn or has ended.
+         */
+        waitingReason: 'connection_gone' | 'connection_error' | 'connecting' | 'throttled' | 'message_limit' | 'paused' | 'blocked' | 'suspended' | 'terminated' | (string & {}) | null;
+        /**
+         * Mail of the range the run has gone through.
+         */
         listed: number;
+        /**
+         * Those of `listed` that were newly handed over. Mail the mailbox had already received is not among them.
+         */
         published: number;
+        /**
+         * The number expected for `listed`: progress is `listed / estimatedMessages`. `null` without an exact count.
+         */
         estimatedMessages: number | null;
+        /**
+         * The highest rate at which the provider is read.
+         */
         messagesPerMinute: number;
+        /**
+         * The measured rate in listed mail per minute. `null` before the first minute has passed.
+         */
         observedPerMinute: number | null;
+        /**
+         * End of the last measured minute. `null` before that.
+         */
         lastProgressAt: string | null;
         createdAt: string;
         finishedAt: string | null;
@@ -20282,12 +20548,44 @@ export type StartBackfillResponses = {
          * In `mailbox.backfill_completed` always `done` or `cancelled`.
          */
         status: 'running' | 'done' | 'cancelled' | (string & {});
-        waitingReason: string | null;
+        /**
+         * Why the run does not move:
+         *
+         * - `connection_gone`: The connection of the mailbox no longer exists.
+         * - `connection_error`: The connection is in error. The owner has to connect the mailbox again.
+         * - `connecting`: The connection is being set up.
+         * - `throttled`: The provider slows the reads down. It goes on by itself.
+         * - `message_limit`: The mailbox reached the monthly mail limit of its profile. Only for `kind: catch_up`.
+         * - `paused`: The mailbox or its application is paused.
+         * - `blocked`: InboxCNX blocked the mailbox, the application or the organization.
+         * - `suspended`: The organization is suspended.
+         * - `terminated`: The application or the organization is terminated.
+         * - `null`: The run is under way, waits for its turn or has ended.
+         */
+        waitingReason: 'connection_gone' | 'connection_error' | 'connecting' | 'throttled' | 'message_limit' | 'paused' | 'blocked' | 'suspended' | 'terminated' | (string & {}) | null;
+        /**
+         * Mail of the range the run has gone through.
+         */
         listed: number;
+        /**
+         * Those of `listed` that were newly handed over. Mail the mailbox had already received is not among them.
+         */
         published: number;
+        /**
+         * The number expected for `listed`: progress is `listed / estimatedMessages`. `null` without an exact count.
+         */
         estimatedMessages: number | null;
+        /**
+         * The highest rate at which the provider is read.
+         */
         messagesPerMinute: number;
+        /**
+         * The measured rate in listed mail per minute. `null` before the first minute has passed.
+         */
         observedPerMinute: number | null;
+        /**
+         * End of the last measured minute. `null` before that.
+         */
         lastProgressAt: string | null;
         createdAt: string;
         finishedAt: string | null;
@@ -20635,12 +20933,44 @@ export type ListBackfillsResponses = {
              * In `mailbox.backfill_completed` always `done` or `cancelled`.
              */
             status: 'running' | 'done' | 'cancelled' | (string & {});
-            waitingReason: string | null;
+            /**
+             * Why the run does not move:
+             *
+             * - `connection_gone`: The connection of the mailbox no longer exists.
+             * - `connection_error`: The connection is in error. The owner has to connect the mailbox again.
+             * - `connecting`: The connection is being set up.
+             * - `throttled`: The provider slows the reads down. It goes on by itself.
+             * - `message_limit`: The mailbox reached the monthly mail limit of its profile. Only for `kind: catch_up`.
+             * - `paused`: The mailbox or its application is paused.
+             * - `blocked`: InboxCNX blocked the mailbox, the application or the organization.
+             * - `suspended`: The organization is suspended.
+             * - `terminated`: The application or the organization is terminated.
+             * - `null`: The run is under way, waits for its turn or has ended.
+             */
+            waitingReason: 'connection_gone' | 'connection_error' | 'connecting' | 'throttled' | 'message_limit' | 'paused' | 'blocked' | 'suspended' | 'terminated' | (string & {}) | null;
+            /**
+             * Mail of the range the run has gone through.
+             */
             listed: number;
+            /**
+             * Those of `listed` that were newly handed over. Mail the mailbox had already received is not among them.
+             */
             published: number;
+            /**
+             * The number expected for `listed`: progress is `listed / estimatedMessages`. `null` without an exact count.
+             */
             estimatedMessages: number | null;
+            /**
+             * The highest rate at which the provider is read.
+             */
             messagesPerMinute: number;
+            /**
+             * The measured rate in listed mail per minute. `null` before the first minute has passed.
+             */
             observedPerMinute: number | null;
+            /**
+             * End of the last measured minute. `null` before that.
+             */
             lastProgressAt: string | null;
             createdAt: string;
             finishedAt: string | null;
@@ -20814,6 +21144,9 @@ export type GetStatusResponses = {
                     error: number;
                 };
             };
+            /**
+             * The newest `lastSyncedAt` of its mailboxes. It does not show that a single one is behind, use `mailboxes.health`.
+             */
             lastSyncedAt: string | null;
             deliveries24h: {
                 total: number;
@@ -20999,10 +21332,22 @@ export type GetUsageResponses = {
             allowanceGbMonths: number;
             overageGbMonths: number;
             mails: number;
+            /**
+             * Always 0 while mails are not billed.
+             */
             allowanceMails: number;
             projectedMails: number;
+            /**
+             * Always 0 while mails are not billed.
+             */
             overageMails: number;
+            /**
+             * Euros with two places, before VAT.
+             */
             storageOverageAmount: string;
+            /**
+             * Always 0 while mails are not billed. Euros with two places, before VAT.
+             */
             mailOverageAmount: string;
         } | null;
         data: Array<{

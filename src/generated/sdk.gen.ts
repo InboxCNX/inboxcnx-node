@@ -90,7 +90,7 @@ export const listWebhookEndpoints = <ThrowOnError extends boolean = false>(optio
 /**
  * Create a webhook endpoint
  *
- * Adds a URL that receives the subscribed webhook events of the caller application, signed with a secret returned only in this response. An application has at most 10 endpoints, and at most one of them subscribes to `message.enrich`. Events of a newly subscribed type that no endpoint has received yet, from the last 7 days, are delivered at once. An endpoint bound to a mailbox (`mailboxId`) receives only that mailbox’s events, one bound to a mailbox group (`mailboxGroupId`) those of the mailboxes the group holds at creation and still holds. A bound endpoint takes neither `message.enrich` nor `usage.period.closed`.
+ * Adds a URL that receives the subscribed webhook events of the caller application, signed with a secret returned only in this response. An application has at most 10 endpoints, and at most one of them subscribes to `message.enrich`. Earlier events are delivered at once only in these cases, from the last 7 days and as long as the content of the event is kept. No endpoint has received it yet: `message.received` of a mail that is not stored and, for an endpoint for the whole application, `usage.period.closed` and `mailbox.revoked`. Only a bound endpoint has received it: an endpoint for the whole application that is new, or newly subscribed to the type, gets it too. For everything else read `GET /v1/messages` and `GET /v1/mailboxes`. An endpoint bound to a mailbox (`mailboxId`) receives only that mailbox’s events, one bound to a mailbox group (`mailboxGroupId`) those of the mailboxes the group holds at creation and still holds. A bound endpoint takes none of `message.enrich`, `usage.period.closed` and `seal.root.created`.
  */
 export const createWebhookEndpoint = <ThrowOnError extends boolean = false>(options: Options<CreateWebhookEndpointData, ThrowOnError>): RequestResult<CreateWebhookEndpointResponses, CreateWebhookEndpointErrors, ThrowOnError> => (options.client ?? client).post<CreateWebhookEndpointResponses, CreateWebhookEndpointErrors, ThrowOnError>({
     security: [{
@@ -154,7 +154,7 @@ export const getWebhookEndpoint = <ThrowOnError extends boolean = false>(options
 /**
  * Update a webhook endpoint
  *
- * Changes a webhook endpoint’s URL, subscribed events or description. Removing an event type cancels the endpoint’s open deliveries of that type. Adding one delivers the events of that type that no endpoint has received yet, from the last 7 days, at once.
+ * Changes a webhook endpoint’s URL, subscribed events or description. Removing an event type cancels the endpoint’s open deliveries of that type. Earlier events are delivered at once only in these cases, from the last 7 days and as long as the content of the event is kept. No endpoint has received it yet: `message.received` of a mail that is not stored and, for an endpoint for the whole application, `usage.period.closed` and `mailbox.revoked`. Only a bound endpoint has received it: an endpoint for the whole application that is new, or newly subscribed to the type, gets it too. For everything else read `GET /v1/messages` and `GET /v1/mailboxes`.
  */
 export const updateWebhookEndpoint = <ThrowOnError extends boolean = false>(options: Options<UpdateWebhookEndpointData, ThrowOnError>): RequestResult<UpdateWebhookEndpointResponses, UpdateWebhookEndpointErrors, ThrowOnError> => (options.client ?? client).patch<UpdateWebhookEndpointResponses, UpdateWebhookEndpointErrors, ThrowOnError>({
     security: [{
@@ -725,7 +725,7 @@ export const listAssets = <ThrowOnError extends boolean = false>(options?: Optio
 /**
  * Upload an asset
  *
- * Uploads an image that templates and signatures reference as `<img src="asset:<name>">`, as the raw bytes of the request body. A send attaches it inline, so the recipient’s mail client loads nothing from the web. PNG, JPEG or GIF, up to 1 MiB. The type is taken from the bytes, so SVG is refused whatever `Content-Type` says. A name is unique per tenant and among the assets of the whole application. A tenant’s template or signature finds `asset:<name>` among its tenant’s assets first, then the application’s. One without a tenant sees only the application’s. A template or signature keeps the asset it found when its `html` was last saved: a later asset under the same name changes nothing until a create or an update that carries `html`. An update without `html` keeps the assets. A tenant token uploads for its own tenant, with or without `externalTenantId`. A mailbox or mailbox group credential cannot manage assets. A tenant token manages only its own tenant’s.
+ * Uploads an image that templates and signatures reference as `<img src="asset:<name>">`, as the raw bytes of the request body. A send attaches it inline, so the recipient’s mail client loads nothing from the web. PNG, JPEG or GIF, up to 1 MiB. The type is taken from the bytes, so SVG is refused whatever `Content-Type` says. A name is unique per tenant and among the assets of the whole application. A tenant’s template or signature finds `asset:<name>` among its tenant’s assets first, then the application’s. One without a tenant sees only the application’s. A template or signature keeps the asset it found when its `source` or `format` was last saved: a later asset under the same name changes nothing until a create, or an update that carries `source` or `format`. An update without them keeps the assets. A tenant token uploads for its own tenant, with or without `externalTenantId`. A mailbox or mailbox group credential cannot manage assets. A tenant token manages only its own tenant’s.
  */
 export const uploadAsset = <ThrowOnError extends boolean = false>(options: Options<UploadAssetData, ThrowOnError>): RequestResult<UploadAssetResponses, UploadAssetErrors, ThrowOnError> => (options.client ?? client).post<UploadAssetResponses, UploadAssetErrors, ThrowOnError>({
     bodySerializer: null,
@@ -1067,7 +1067,7 @@ export const updateSignature = <ThrowOnError extends boolean = false>(options: O
  *
  * Returns the application’s default template, signature and sender name. `GET /v1/send-defaults/tenants` lists those of the tenants.
  *
- * With `mailboxId`, `mailbox` also names what a send from that mailbox applies when it gives no `templateId`, `signatureId` or `fromName`, where each comes from and its `custom.*` placeholders: the `context` keys such a send needs.
+ * With `mailboxId`, `mailbox` also names what a send from that mailbox applies when it gives no `templateId`, `signatureId` or `fromName`, where each comes from and its `custom.*` placeholders. The `context` key is the name without `custom.`.
  */
 export const getSendDefaults = <ThrowOnError extends boolean = false>(options?: Options<GetSendDefaultsData, ThrowOnError>): RequestResult<GetSendDefaultsResponses, GetSendDefaultsErrors, ThrowOnError> => (options?.client ?? client).get<GetSendDefaultsResponses, GetSendDefaultsErrors, ThrowOnError>({
     security: [{
@@ -1278,7 +1278,7 @@ export const setMailboxLegalHold = <ThrowOnError extends boolean = false>(option
 /**
  * Lock the stored mail of a mailbox
  *
- * Locks every stored message of a mailbox until one date, oldest first. It never shortens or weakens a lock: `skipped` counts what it left alone. `exceedsConsent`: the date is past the consent for this message. `alreadyLonger`: locked longer already. `compliance`: locked in `compliance`, and the call asks for `governance`. A call works for up to 20 seconds. Repeat it with the returned `nextCursor` as `cursor` until `done` is true; `locked` and `skipped` count one call each. Mail stored during the calls may be left out: use the profile’s lock or a legal hold for future mail. Drafts are left out.
+ * Locks every stored message of a mailbox until one date, oldest first. It never shortens or weakens a lock: `skipped` counts what it left alone. A message that already has exactly this lock is counted in neither. `exceedsConsent`: the date is past the consent for this message. `alreadyLonger`: locked longer already. `compliance`: locked in `compliance`, and the call asks for `governance`. A call works for up to 20 seconds. Repeat it with the returned `nextCursor` as `cursor` until `done` is true; `locked` and `skipped` count one call each. Mail stored during the calls may be left out: use the profile’s lock or a legal hold for future mail. Drafts are left out.
  */
 export const lockMailbox = <ThrowOnError extends boolean = false>(options: Options<LockMailboxData, ThrowOnError>): RequestResult<LockMailboxResponses, LockMailboxErrors, ThrowOnError> => (options.client ?? client).post<LockMailboxResponses, LockMailboxErrors, ThrowOnError>({
     security: [{
@@ -1549,7 +1549,7 @@ export const markNotSpamMessage = <ThrowOnError extends boolean = false>(options
  *
  * The body is `text`, `html`, both, or `markdown`. InboxCNX converts what is missing: `html` alone gets a text part, `markdown` becomes an HTML and a text part.
  *
- * A reply names its target in `reply`: `id` for a message, or `providerMessageId` from a webhook. Without `subject` it gets `Re: <original subject>`. A forward names a message in `forward.id`: without `subject` it gets `Fwd: <original subject>`. A forward takes all attachments along. To forward only some, set `includeAttachments: false` and name each as `{ attachmentId }`. Your `body` is the whole content; the original's text is not quoted. At most 25 recipients across `to`, `cc` and `bcc`.
+ * A reply names its target in `reply`: `id` for a message, or `providerMessageId` from a webhook. Without `subject` it gets `Re: <original subject>`. A forward names a message in `forward.id`: without `subject` it gets `Fwd: <original subject>`. A forward takes all attachments along. To forward only some, set `includeAttachments: false` and name each as `{ attachmentId }`. Your `body` is the content you add. With `quote`, a reply also carries the original’s text; a forward never does. At most 25 recipients across `to`, `cc` and `bcc`.
  *
  * Attachments: inline as base64 up to 5 MB in total, larger files as `{ uploadId }` from `POST /v1/uploads`, an attachment of the forwarded mail as `{ attachmentId }`. The provider sets the size limit, which the connection declares as `capabilities.mail.maxSizeAttachmentsPerEmail` (`GET /v1/mailboxes/{id}`); for IMAP it comes from the mail server and differs per connection. Without a declared limit the mail server refuses a mail too large with `message_too_large`.
  *
@@ -2018,8 +2018,8 @@ export const createAccessToken = <ThrowOnError extends boolean = false>(options:
  *
  * Provider differences:
  *
- * - M365: a category’s id is its name, `category:<name>`. A subscription follows a renamed category to its new id.
- * - IMAP: a folder’s id is its path, `folder:<path>`, and a keyword’s `keyword:<name>`. Folders and keywords come from the last sync run, not a live read: a new folder shows after the next one.
+ * - M365: renaming a category gives it a new id. A subscription follows it to the new id.
+ * - IMAP: renaming a folder or keyword gives it a new id. Folders and keywords come from the last sync run, not a live read: a new folder shows after the next one.
  */
 export const listMailboxLabels = <ThrowOnError extends boolean = false>(options: Options<ListMailboxLabelsData, ThrowOnError>): RequestResult<ListMailboxLabelsResponses, ListMailboxLabelsErrors, ThrowOnError> => (options.client ?? client).get<ListMailboxLabelsResponses, ListMailboxLabelsErrors, ThrowOnError>({
     security: [{
@@ -2099,7 +2099,7 @@ export const startBackfill = <ThrowOnError extends boolean = false>(options: Opt
  *
  * Counts the mail and the minutes a history backfill of a range would take, so the end user can pick a range before starting one.
  *
- * **Range.** Pass exactly one of `since`, `days` or `all=true`, and optionally `until` (default now) to count a window, e.g. to add up nested ranges without counting twice. `roles` and `labels`, repeated for several values, count only that part of the mailbox’s folders and labels.
+ * **Range.** Pass exactly one of `since`, `days` or `all=true`, and optionally `until` (default now) to count a window, e.g. to add up nested ranges without counting twice. `since` must lie in the past, `until` after `since` and not in the future. `roles` and `labels`, repeated for several values, count only that part of the mailbox’s folders and labels.
  *
  * **Result.**
  *

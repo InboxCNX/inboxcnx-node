@@ -104,6 +104,11 @@ await inboxcnx.messages.sendWithFiles(
 
 A file with a `cid` can be shown in the HTML body as `<img src="cid:…">`.
 
+Each call uploads the files anew, so a second call with the same
+`Idempotency-Key` fails with `idempotency_key_reused`. To repeat a send across
+calls, upload once with `uploadAttachment`, keep the `uploadId`s and call
+`messages.send`.
+
 ### Uploads
 
 A send takes up to 5 MB of attachments inline as base64, all of them together.
@@ -185,7 +190,7 @@ Verify the signature on the raw body, before parsing it:
 ```ts
 import { WebhookError, verifyWebhook } from '@inboxcnx/inboxcnx-node';
 
-app.post('/webhooks/inboxcnx', express.raw({ type: 'application/json' }), (req, res) => {
+app.post('/webhooks/inboxcnx', express.raw({ type: 'application/json', limit: '25mb' }), (req, res) => {
   try {
     const event = verifyWebhook(req.body, req.get('x-inboxcnx-signature'), secret);
     if (event.type === 'message.received') {
@@ -198,6 +203,11 @@ app.post('/webhooks/inboxcnx', express.raw({ type: 'application/json' }), (req, 
   }
 });
 ```
+
+A webhook can carry up to 2 MiB of text, 2 MiB of HTML and 8 MiB of enrichment,
+so set the body limit of your server to 25 MB. Express accepts only 100 kB by
+default. It answers a larger body with `413`, and InboxCNX does not retry that
+delivery.
 
 ### Mail structure
 

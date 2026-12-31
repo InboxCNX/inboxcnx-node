@@ -18,7 +18,8 @@ noun, plural or singular (`listMessages` → `messages.list`, `getMailbox` →
 `mailboxes.get`), else whole (`locks.setMessageLock`). It returns the parsed
 response body and fails with an `ApiError` for any status outside 2xx.
 
-Every request carries `Authorization: Bearer <credential>` and
+Every request to an operation with `security` carries `Authorization`; the
+public `/seal/roots` operations go without. Every request carries
 `User-Agent: inboxcnx-<language>/<version>`.
 
 Every call also takes, overriding the client's values:
@@ -133,7 +134,10 @@ Built on the operations, in the namespace of the operations they use:
   then sends the message with its own attachments plus `{ uploadId }`, and
   `cid` when the file has one. An upload error ends the call before the send.
   A caller's headers go with the send only, so an `Idempotency-Key` does not
-  make an upload retryable.
+  make an upload retryable. Each call uploads the files anew, so a second call
+  with the same `Idempotency-Key` fails with `idempotency_key_reused`. To repeat
+  a send across calls, upload once with `uploadAttachment`, keep the `uploadId`s
+  and call `messages.send`.
 
 On plain data, without a request:
 

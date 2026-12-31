@@ -75,6 +75,11 @@ export const messageHelpers = (api: InboxCNXOperations) => ({
    * never held in memory, so its size makes no difference. `options.headers`
    * go with the send only: an `Idempotency-Key` would make the uploads, which
    * are not idempotent, retryable.
+   *
+   * Each call uploads the files anew, so a second call with the same
+   * `Idempotency-Key` fails with `idempotency_key_reused`. To repeat a send
+   * across calls, upload once with `uploadAttachment`, keep the `uploadId`s
+   * and call `messages.send`.
    */
   async sendWithFiles(
     mailboxId: string,
