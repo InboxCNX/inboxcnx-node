@@ -77,7 +77,7 @@ export async function readmeExamples() {
   folderOf(message, labels);
   isSent(message);
   replaceCidLinks(message.body.html ?? '', message.attachments, (a) => `/attachments/${a.id}`);
-  const event = verifyWebhook(raw, 'h', secret);
+  const event = verifyWebhook(raw, 'h', secret, '2026-12-31');
   if (event.type === 'message.received') event.data.message;
   structureView(message.enrichment?.builtin?.structure, [message]);
   // @ts-expect-error an unknown query parameter, which the API refuses

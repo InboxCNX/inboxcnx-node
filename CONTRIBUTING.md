@@ -56,7 +56,23 @@ for everything `src/index.ts` exports. A check enforces them on every change.
   and a method's doc is its operation's summary and description, both written
   by `scripts/generate.mjs`. Better wording for an operation belongs in the
   API's spec.
+- **Enums in answers are open.** Their type is the known values or any string, so
+  a value the API adds later is no type error and no crash. Code in this library
+  passes on a value it does not know.
 - **A new helper comes with its cases** in `test/cases/` and their description
   in `docs/helpers.md`, so the other libraries can implement the same
   behaviour.
 - Comments in the code say why, not what. English throughout.
+
+## API version
+
+A release speaks exactly one version of the InboxCNX API, a date. The generator takes
+it from the spec into `API_VERSION`, every request sends it as `X-InboxCNX-Version`,
+and there is no option to change it: the types of a release fit no other version.
+
+- **A release for the same API version** changes nothing about webhooks. Whoever
+  updates has nothing to do in the dashboard.
+- **A release for another API version is a breaking release**, even when only a
+  version number of the spec changed: `verifyWebhook` refuses webhooks of any other
+  version. Its changelog entry starts with the step for the reader: raise
+  `apiVersion` of your application to the new date when you deploy the release.

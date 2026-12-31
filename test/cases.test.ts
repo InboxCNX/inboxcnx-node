@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  API_VERSION,
   ApiError,
   can,
   type Download,
@@ -230,6 +231,7 @@ describe('verifyWebhook', () => {
     secret: string;
     body: string;
     header: string | null;
+    version?: string;
     expect: { event?: unknown; error?: boolean };
   };
 
@@ -240,13 +242,14 @@ describe('verifyWebhook', () => {
   for (const c of load<Case>('webhooks.json')) {
     it(c.name, () => {
       vi.useFakeTimers({ toFake: ['Date'], now: c.now * 1000 });
-      const run = () => verifyWebhook(c.body, c.header, c.secret);
+      const version = c.version?.replace('{apiVersion}', API_VERSION);
+      const run = () => verifyWebhook(c.body, c.header, c.secret, version);
       if (c.expect.error) expect(run).toThrow(WebhookError);
       else {
         expect(run()).toEqual(c.expect.event);
-        expect(verifyWebhook(new TextEncoder().encode(c.body), c.header, c.secret)).toEqual(
-          c.expect.event,
-        );
+        expect(
+          verifyWebhook(new TextEncoder().encode(c.body), c.header, c.secret, version),
+        ).toEqual(c.expect.event);
       }
     });
   }

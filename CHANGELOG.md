@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.4.0
+
+The API now has dated versions. This release speaks version `2026-12-31`, exported as `API_VERSION`, and sends it with every request.
+
+Act on this one first:
+
+- `verifyWebhook` takes the `x-inboxcnx-version` header as a fourth argument: `verifyWebhook(body, signature, secret, req.get('x-inboxcnx-version'))`. It throws a `WebhookError` for a webhook in another API version, because `WebhookEvent` describes only one.
+
+There is nothing to change in the dashboard: every application is on `2026-12-31`.
+
+New:
+
+- An application and a webhook endpoint have `apiVersion`. `application.update` and `webhookEndpoints.update` change it.
+
 ## 0.3.0
 
 This version follows the cleaned-up API, which no longer knows the old names below. Version 0.2.0 fails where it sends one, for example on every `messages.sendWithFiles`. A webhook created before the change can still arrive in its old form, also on a retry or replay.

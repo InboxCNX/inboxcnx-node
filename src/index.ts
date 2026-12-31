@@ -6,6 +6,7 @@ export type {
   RequestOptions,
 } from './client.js';
 export { ApiError } from './errors.js';
+export { API_VERSION } from './generated/operations.gen.js';
 export type * from './generated/types.gen.js';
 export { InboxCNX, type InboxCNXApi } from './inboxcnx.js';
 export {

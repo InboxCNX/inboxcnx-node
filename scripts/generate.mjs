@@ -145,6 +145,8 @@ const operationsType = Object.entries(sorted(namespaces)).flatMap(([ns, methods]
   ]),
   '  };',
 ]);
+const apiVersion = spec.info.version;
+if (!apiVersion) throw new Error('the spec names no API version (info.version)');
 const batchIds =
   spec.paths['/v1/messages/batch'].post.requestBody.content['application/json'].schema.properties
     .ids;
@@ -159,6 +161,8 @@ writeFileSync(
     '',
     `export const IDEMPOTENT_OPERATIONS = ${JSON.stringify(idempotent.sort())} as const;`,
     `export const BINARY_OPERATIONS = ${JSON.stringify(binary.sort())} as const;`,
+    '/** The version of the InboxCNX API this library speaks. Every request sends it as `X-InboxCNX-Version`. */',
+    `export const API_VERSION = '${apiVersion}';`,
     `export const MESSAGE_BATCH_MAX_IDS = ${batchIds.maxItems};`,
     '',
     `export const NAMESPACES = ${JSON.stringify(sorted(namespaces), null, 2)} as const;`,

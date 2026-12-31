@@ -2631,6 +2631,12 @@ export type ConnectConnected = {
 
 export type ListSealRootsData = {
     body?: never;
+    headers?: {
+        /**
+         * The API version of this request and its answer, a date. Without it `apiVersion` of the application applies. The answer names the version in the same header.
+         */
+        'X-InboxCNX-Version'?: string;
+    };
     path?: never;
     query?: {
         /**
@@ -2648,11 +2654,11 @@ export type ListSealRootsData = {
 
 export type ListSealRootsErrors = {
     /**
-     * `invalid_request`: an invalid query. `invalid_cursor`: a malformed cursor
+     * `invalid_request`: an invalid query. `invalid_cursor`: a malformed cursor. `unknown_api_version`: `X-InboxCNX-Version` names no version
      */
     400: {
         error: {
-            code: 'invalid_cursor' | 'invalid_request' | (string & {});
+            code: 'invalid_cursor' | 'invalid_request' | 'unknown_api_version' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -2738,6 +2744,12 @@ export type ListSealRootsResponse = ListSealRootsResponses[keyof ListSealRootsRe
 
 export type GetSealRootData = {
     body?: never;
+    headers?: {
+        /**
+         * The API version of this request and its answer, a date. Without it `apiVersion` of the application applies. The answer names the version in the same header.
+         */
+        'X-InboxCNX-Version'?: string;
+    };
     path: {
         index: number;
     };
@@ -2747,11 +2759,11 @@ export type GetSealRootData = {
 
 export type GetSealRootErrors = {
     /**
-     * `invalid_request`: `index` is not a number
+     * `invalid_request`: `index` is not a number. `unknown_api_version`: `X-InboxCNX-Version` names no version
      */
     400: {
         error: {
-            code: 'invalid_request' | (string & {});
+            code: 'invalid_request' | 'unknown_api_version' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -2840,6 +2852,12 @@ export type GetSealRootResponse = GetSealRootResponses[keyof GetSealRootResponse
 
 export type GetMeData = {
     body?: never;
+    headers?: {
+        /**
+         * The API version of this request and its answer, a date. Without it `apiVersion` of the application applies. The answer names the version in the same header.
+         */
+        'X-InboxCNX-Version'?: string;
+    };
     path?: never;
     query?: never;
     url: '/v1/me';
@@ -2847,11 +2865,11 @@ export type GetMeData = {
 
 export type GetMeErrors = {
     /**
-     * `invalid_request`: a parameter or the body is not as described, see `issues`
+     * `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
      */
     400: {
         error: {
-            code: 'invalid_request' | (string & {});
+            code: 'invalid_request' | 'unknown_api_version' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -2969,6 +2987,12 @@ export type DetectProviderData = {
     body: {
         address: string;
     };
+    headers?: {
+        /**
+         * The API version of this request and its answer, a date. Without it `apiVersion` of the application applies. The answer names the version in the same header.
+         */
+        'X-InboxCNX-Version'?: string;
+    };
     path?: never;
     query?: never;
     url: '/v1/providers/detect';
@@ -2976,11 +3000,11 @@ export type DetectProviderData = {
 
 export type DetectProviderErrors = {
     /**
-     * Invalid body
+     * Invalid body. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
      */
     400: {
         error: {
-            code: 'invalid_request' | (string & {});
+            code: 'invalid_request' | 'unknown_api_version' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -3162,6 +3186,12 @@ export type DetectProviderResponse = DetectProviderResponses[keyof DetectProvide
 
 export type ListWebhookEndpointsData = {
     body?: never;
+    headers?: {
+        /**
+         * The API version of this request and its answer, a date. Without it `apiVersion` of the application applies. The answer names the version in the same header.
+         */
+        'X-InboxCNX-Version'?: string;
+    };
     path?: never;
     query?: never;
     url: '/v1/webhook-endpoints';
@@ -3169,11 +3199,11 @@ export type ListWebhookEndpointsData = {
 
 export type ListWebhookEndpointsErrors = {
     /**
-     * `invalid_request`: a parameter or the body is not as described, see `issues`
+     * `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
      */
     400: {
         error: {
-            code: 'invalid_request' | (string & {});
+            code: 'invalid_request' | 'unknown_api_version' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -3294,6 +3324,10 @@ export type ListWebhookEndpointsResponses = {
             mailboxGroupId: string | null;
             mailboxGroupAsOf: string | null;
             /**
+             * The API version of the webhook deliveries to this endpoint, a date. `null` follows `apiVersion` of the application.
+             */
+            apiVersion: string | null;
+            /**
              * Only in the answer that creates the endpoint or rotates its secret.
              */
             secret?: string;
@@ -3321,6 +3355,10 @@ export type CreateWebhookEndpointData = {
         events: Array<'message.received' | 'message.updated' | 'message.deleted' | 'message.purged' | 'message.enrich' | 'draft.created' | 'draft.updated' | 'draft.sent' | 'draft.deleted' | 'mailbox.created' | 'mailbox.error' | 'mailbox.restored' | 'mailbox.cap_reached' | 'mailbox.backfill_completed' | 'mailbox.revocation_scheduled' | 'mailbox.revoked' | 'usage.period.closed' | 'seal.root.created'>;
         description?: string | null;
         /**
+         * The API version of the webhook deliveries to this endpoint, a date. `null` follows `apiVersion` of the application.
+         */
+        apiVersion?: string | null;
+        /**
          * Binds the endpoint to one mailbox: it then receives only that mailbox’s events. Immutable. A bound API key binds to its own mailbox without it.
          */
         mailboxId?: string;
@@ -3328,6 +3366,12 @@ export type CreateWebhookEndpointData = {
          * Binds the endpoint to a mailbox group instead: it then receives the events of the mailboxes the group holds now and still holds. Immutable. A group API key binds to its own group without it.
          */
         mailboxGroupId?: string;
+    };
+    headers?: {
+        /**
+         * The API version of this request and its answer, a date. Without it `apiVersion` of the application applies. The answer names the version in the same header.
+         */
+        'X-InboxCNX-Version'?: string;
     };
     path?: never;
     query?: never;
@@ -3340,7 +3384,7 @@ export type CreateWebhookEndpointErrors = {
      */
     400: {
         error: {
-            code: 'event_type_not_bindable' | 'invalid_request' | 'invalid_webhook_target' | 'one_binding_only' | (string & {});
+            code: 'event_type_not_bindable' | 'invalid_request' | 'invalid_webhook_target' | 'one_binding_only' | 'unknown_api_version' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -3499,6 +3543,10 @@ export type CreateWebhookEndpointResponses = {
         mailboxGroupId: string | null;
         mailboxGroupAsOf: string | null;
         /**
+         * The API version of the webhook deliveries to this endpoint, a date. `null` follows `apiVersion` of the application.
+         */
+        apiVersion: string | null;
+        /**
          * Only in the answer that creates the endpoint or rotates its secret.
          */
         secret?: string;
@@ -3509,6 +3557,12 @@ export type CreateWebhookEndpointResponse = CreateWebhookEndpointResponses[keyof
 
 export type ListWebhookEventTypesData = {
     body?: never;
+    headers?: {
+        /**
+         * The API version of this request and its answer, a date. Without it `apiVersion` of the application applies. The answer names the version in the same header.
+         */
+        'X-InboxCNX-Version'?: string;
+    };
     path?: never;
     query?: never;
     url: '/v1/webhook-event-types';
@@ -3516,11 +3570,11 @@ export type ListWebhookEventTypesData = {
 
 export type ListWebhookEventTypesErrors = {
     /**
-     * `invalid_request`: a parameter or the body is not as described, see `issues`
+     * `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
      */
     400: {
         error: {
-            code: 'invalid_request' | (string & {});
+            code: 'invalid_request' | 'unknown_api_version' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -3649,6 +3703,12 @@ export type ListWebhookEventTypesResponse = ListWebhookEventTypesResponses[keyof
 
 export type DeleteWebhookEndpointData = {
     body?: never;
+    headers?: {
+        /**
+         * The API version of this request and its answer, a date. Without it `apiVersion` of the application applies. The answer names the version in the same header.
+         */
+        'X-InboxCNX-Version'?: string;
+    };
     path: {
         id: string;
     };
@@ -3658,11 +3718,11 @@ export type DeleteWebhookEndpointData = {
 
 export type DeleteWebhookEndpointErrors = {
     /**
-     * `invalid_request`: a parameter or the body is not as described, see `issues`
+     * `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
      */
     400: {
         error: {
-            code: 'invalid_request' | (string & {});
+            code: 'invalid_request' | 'unknown_api_version' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -3791,6 +3851,12 @@ export type DeleteWebhookEndpointResponse = DeleteWebhookEndpointResponses[keyof
 
 export type GetWebhookEndpointData = {
     body?: never;
+    headers?: {
+        /**
+         * The API version of this request and its answer, a date. Without it `apiVersion` of the application applies. The answer names the version in the same header.
+         */
+        'X-InboxCNX-Version'?: string;
+    };
     path: {
         id: string;
     };
@@ -3800,11 +3866,11 @@ export type GetWebhookEndpointData = {
 
 export type GetWebhookEndpointErrors = {
     /**
-     * `invalid_request`: a parameter or the body is not as described, see `issues`
+     * `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
      */
     400: {
         error: {
-            code: 'invalid_request' | (string & {});
+            code: 'invalid_request' | 'unknown_api_version' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -3937,6 +4003,10 @@ export type GetWebhookEndpointResponses = {
         mailboxGroupId: string | null;
         mailboxGroupAsOf: string | null;
         /**
+         * The API version of the webhook deliveries to this endpoint, a date. `null` follows `apiVersion` of the application.
+         */
+        apiVersion: string | null;
+        /**
          * Only in the answer that creates the endpoint or rotates its secret.
          */
         secret?: string;
@@ -3950,6 +4020,16 @@ export type UpdateWebhookEndpointData = {
         url?: string;
         events?: Array<'message.received' | 'message.updated' | 'message.deleted' | 'message.purged' | 'message.enrich' | 'draft.created' | 'draft.updated' | 'draft.sent' | 'draft.deleted' | 'mailbox.created' | 'mailbox.error' | 'mailbox.restored' | 'mailbox.cap_reached' | 'mailbox.backfill_completed' | 'mailbox.revocation_scheduled' | 'mailbox.revoked' | 'usage.period.closed' | 'seal.root.created'>;
         description?: string | null;
+        /**
+         * The API version of the webhook deliveries to this endpoint, a date. `null` follows `apiVersion` of the application.
+         */
+        apiVersion?: string | null;
+    };
+    headers?: {
+        /**
+         * The API version of this request and its answer, a date. Without it `apiVersion` of the application applies. The answer names the version in the same header.
+         */
+        'X-InboxCNX-Version'?: string;
     };
     path: {
         id: string;
@@ -3964,7 +4044,7 @@ export type UpdateWebhookEndpointErrors = {
      */
     400: {
         error: {
-            code: 'event_type_not_bindable' | 'invalid_request' | 'invalid_webhook_target' | (string & {});
+            code: 'event_type_not_bindable' | 'invalid_request' | 'invalid_webhook_target' | 'unknown_api_version' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -4123,6 +4203,10 @@ export type UpdateWebhookEndpointResponses = {
         mailboxGroupId: string | null;
         mailboxGroupAsOf: string | null;
         /**
+         * The API version of the webhook deliveries to this endpoint, a date. `null` follows `apiVersion` of the application.
+         */
+        apiVersion: string | null;
+        /**
          * Only in the answer that creates the endpoint or rotates its secret.
          */
         secret?: string;
@@ -4138,6 +4222,12 @@ export type RotateWebhookSecretData = {
          */
         gracePeriodHours?: number;
     };
+    headers?: {
+        /**
+         * The API version of this request and its answer, a date. Without it `apiVersion` of the application applies. The answer names the version in the same header.
+         */
+        'X-InboxCNX-Version'?: string;
+    };
     path: {
         id: string;
     };
@@ -4147,11 +4237,11 @@ export type RotateWebhookSecretData = {
 
 export type RotateWebhookSecretErrors = {
     /**
-     * Invalid body, or `gracePeriodHours` out of range
+     * Invalid body, or `gracePeriodHours` out of range. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
      */
     400: {
         error: {
-            code: 'invalid_request' | (string & {});
+            code: 'invalid_request' | 'unknown_api_version' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -4310,6 +4400,10 @@ export type RotateWebhookSecretResponses = {
         mailboxGroupId: string | null;
         mailboxGroupAsOf: string | null;
         /**
+         * The API version of the webhook deliveries to this endpoint, a date. `null` follows `apiVersion` of the application.
+         */
+        apiVersion: string | null;
+        /**
          * Only in the answer that creates the endpoint or rotates its secret.
          */
         secret?: string;
@@ -4320,6 +4414,12 @@ export type RotateWebhookSecretResponse = RotateWebhookSecretResponses[keyof Rot
 
 export type ListDeliveriesData = {
     body?: never;
+    headers?: {
+        /**
+         * The API version of this request and its answer, a date. Without it `apiVersion` of the application applies. The answer names the version in the same header.
+         */
+        'X-InboxCNX-Version'?: string;
+    };
     path?: never;
     query?: {
         status?: 'pending' | 'retrying' | 'success' | 'failed' | 'cancelled';
@@ -4345,11 +4445,11 @@ export type ListDeliveriesData = {
 
 export type ListDeliveriesErrors = {
     /**
-     * Invalid query or malformed cursor
+     * Invalid query or malformed cursor. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
      */
     400: {
         error: {
-            code: 'invalid_cursor' | 'invalid_request' | (string & {});
+            code: 'invalid_cursor' | 'invalid_request' | 'unknown_api_version' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -4499,6 +4599,12 @@ export type ListDeliveriesResponse = ListDeliveriesResponses[keyof ListDeliverie
 
 export type GetDeliveryStatsData = {
     body?: never;
+    headers?: {
+        /**
+         * The API version of this request and its answer, a date. Without it `apiVersion` of the application applies. The answer names the version in the same header.
+         */
+        'X-InboxCNX-Version'?: string;
+    };
     path?: never;
     query?: {
         after?: string;
@@ -4511,11 +4617,11 @@ export type GetDeliveryStatsData = {
 
 export type GetDeliveryStatsErrors = {
     /**
-     * A reversed range, or one longer than the maximum
+     * A reversed range, or one longer than the maximum. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
      */
     400: {
         error: {
-            code: 'invalid_range' | 'invalid_request' | (string & {});
+            code: 'invalid_range' | 'invalid_request' | 'unknown_api_version' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -4685,6 +4791,12 @@ export type GetDeliveryStatsResponse = GetDeliveryStatsResponses[keyof GetDelive
 
 export type ReplayDeliveryData = {
     body?: never;
+    headers?: {
+        /**
+         * The API version of this request and its answer, a date. Without it `apiVersion` of the application applies. The answer names the version in the same header.
+         */
+        'X-InboxCNX-Version'?: string;
+    };
     path: {
         id: string;
     };
@@ -4694,11 +4806,11 @@ export type ReplayDeliveryData = {
 
 export type ReplayDeliveryErrors = {
     /**
-     * `invalid_request`: a parameter or the body is not as described, see `issues`
+     * `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
      */
     400: {
         error: {
-            code: 'invalid_request' | (string & {});
+            code: 'invalid_request' | 'unknown_api_version' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -4846,9 +4958,19 @@ export type UpdateApplicationData = {
         subscribedRoles?: Array<'inbox' | 'sent' | 'archive' | 'drafts' | 'junk' | 'trash'>;
         paused?: boolean;
         /**
+         * The API version, a date: the form of every `/v1` request without the header `X-InboxCNX-Version`, and of the webhooks to endpoints without a version of their own.
+         */
+        apiVersion?: string;
+        /**
          * Replaces the URLs `POST /v1/mailboxes` accepts as `returnUrl`. Each must use https (http only on localhost) and carry no query or fragment; at most 10.
          */
         returnUrls?: Array<string>;
+    };
+    headers?: {
+        /**
+         * The API version of this request and its answer, a date. Without it `apiVersion` of the application applies. The answer names the version in the same header.
+         */
+        'X-InboxCNX-Version'?: string;
     };
     path?: never;
     query?: never;
@@ -4861,7 +4983,7 @@ export type UpdateApplicationErrors = {
      */
     400: {
         error: {
-            code: 'invalid_request' | (string & {});
+            code: 'invalid_request' | 'unknown_api_version' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -5023,6 +5145,10 @@ export type UpdateApplicationResponses = {
          * The browser origins whose pages may call `/v1*` with an access token. Set in the dashboard.
          */
         allowedOrigins: Array<string>;
+        /**
+         * The API version, a date: the form of every `/v1` request without the header `X-InboxCNX-Version`, and of the webhooks to endpoints without a version of their own.
+         */
+        apiVersion: string;
         createdAt: string;
         updatedAt: string;
         terminatedAt: string | null;
@@ -5035,6 +5161,12 @@ export type UpdateApplicationResponse = UpdateApplicationResponses[keyof UpdateA
 
 export type ListProfilesData = {
     body?: never;
+    headers?: {
+        /**
+         * The API version of this request and its answer, a date. Without it `apiVersion` of the application applies. The answer names the version in the same header.
+         */
+        'X-InboxCNX-Version'?: string;
+    };
     path?: never;
     query?: {
         /**
@@ -5055,11 +5187,11 @@ export type ListProfilesData = {
 
 export type ListProfilesErrors = {
     /**
-     * Invalid query or malformed cursor
+     * Invalid query or malformed cursor. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
      */
     400: {
         error: {
-            code: 'invalid_cursor' | 'invalid_request' | (string & {});
+            code: 'invalid_cursor' | 'invalid_request' | 'unknown_api_version' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -5318,6 +5450,12 @@ export type CreateProfileData = {
         access?: Array<'read_mail' | 'change_mail' | 'send_mail'>;
         isDefault?: boolean;
     };
+    headers?: {
+        /**
+         * The API version of this request and its answer, a date. Without it `apiVersion` of the application applies. The answer names the version in the same header.
+         */
+        'X-InboxCNX-Version'?: string;
+    };
     path?: never;
     query?: never;
     url: '/v1/profiles';
@@ -5325,11 +5463,11 @@ export type CreateProfileData = {
 
 export type CreateProfileErrors = {
     /**
-     * Invalid body
+     * Invalid body. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
      */
     400: {
         error: {
-            code: 'invalid_request' | (string & {});
+            code: 'invalid_request' | 'unknown_api_version' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -5550,6 +5688,12 @@ export type CreateProfileResponse = CreateProfileResponses[keyof CreateProfileRe
 
 export type DeleteProfileData = {
     body?: never;
+    headers?: {
+        /**
+         * The API version of this request and its answer, a date. Without it `apiVersion` of the application applies. The answer names the version in the same header.
+         */
+        'X-InboxCNX-Version'?: string;
+    };
     path: {
         key: string;
     };
@@ -5559,11 +5703,11 @@ export type DeleteProfileData = {
 
 export type DeleteProfileErrors = {
     /**
-     * `invalid_request`: a parameter or the body is not as described, see `issues`
+     * `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
      */
     400: {
         error: {
-            code: 'invalid_request' | (string & {});
+            code: 'invalid_request' | 'unknown_api_version' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -5696,6 +5840,12 @@ export type DeleteProfileResponse = DeleteProfileResponses[keyof DeleteProfileRe
 
 export type GetProfileData = {
     body?: never;
+    headers?: {
+        /**
+         * The API version of this request and its answer, a date. Without it `apiVersion` of the application applies. The answer names the version in the same header.
+         */
+        'X-InboxCNX-Version'?: string;
+    };
     path: {
         key: string;
     };
@@ -5705,11 +5855,11 @@ export type GetProfileData = {
 
 export type GetProfileErrors = {
     /**
-     * `invalid_request`: a parameter or the body is not as described, see `issues`
+     * `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
      */
     400: {
         error: {
-            code: 'invalid_request' | (string & {});
+            code: 'invalid_request' | 'unknown_api_version' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -5964,6 +6114,12 @@ export type UpdateProfileData = {
         archived?: boolean;
         isDefault?: true;
     };
+    headers?: {
+        /**
+         * The API version of this request and its answer, a date. Without it `apiVersion` of the application applies. The answer names the version in the same header.
+         */
+        'X-InboxCNX-Version'?: string;
+    };
     path: {
         key: string;
     };
@@ -5973,11 +6129,11 @@ export type UpdateProfileData = {
 
 export type UpdateProfileErrors = {
     /**
-     * Invalid body
+     * Invalid body. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
      */
     400: {
         error: {
-            code: 'invalid_request' | (string & {});
+            code: 'invalid_request' | 'unknown_api_version' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -6215,6 +6371,12 @@ export type UpdateProfileResponse = UpdateProfileResponses[keyof UpdateProfileRe
 
 export type ListMailboxGroupsData = {
     body?: never;
+    headers?: {
+        /**
+         * The API version of this request and its answer, a date. Without it `apiVersion` of the application applies. The answer names the version in the same header.
+         */
+        'X-InboxCNX-Version'?: string;
+    };
     path?: never;
     query?: {
         /**
@@ -6243,11 +6405,11 @@ export type ListMailboxGroupsData = {
 
 export type ListMailboxGroupsErrors = {
     /**
-     * Invalid query or malformed cursor
+     * Invalid query or malformed cursor. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
      */
     400: {
         error: {
-            code: 'invalid_cursor' | 'invalid_request' | (string & {});
+            code: 'invalid_cursor' | 'invalid_request' | 'unknown_api_version' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -6387,6 +6549,12 @@ export type CreateMailboxGroupData = {
         externalTenantId?: string;
         mailboxIds: Array<string>;
     };
+    headers?: {
+        /**
+         * The API version of this request and its answer, a date. Without it `apiVersion` of the application applies. The answer names the version in the same header.
+         */
+        'X-InboxCNX-Version'?: string;
+    };
     path?: never;
     query?: never;
     url: '/v1/mailbox-groups';
@@ -6394,11 +6562,11 @@ export type CreateMailboxGroupData = {
 
 export type CreateMailboxGroupErrors = {
     /**
-     * Invalid body. `external_tenant_id_required`: a Whitelabel application creates a group only with `externalTenantId`. `external_tenant_id_not_allowed`: a Direct application has no tenants
+     * Invalid body. `external_tenant_id_required`: a Whitelabel application creates a group only with `externalTenantId`. `external_tenant_id_not_allowed`: a Direct application has no tenants. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
      */
     400: {
         error: {
-            code: 'external_tenant_id_not_allowed' | 'external_tenant_id_required' | 'invalid_request' | (string & {});
+            code: 'external_tenant_id_not_allowed' | 'external_tenant_id_required' | 'invalid_request' | 'unknown_api_version' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -6553,6 +6721,12 @@ export type CreateMailboxGroupResponse = CreateMailboxGroupResponses[keyof Creat
 
 export type DeleteMailboxGroupData = {
     body?: never;
+    headers?: {
+        /**
+         * The API version of this request and its answer, a date. Without it `apiVersion` of the application applies. The answer names the version in the same header.
+         */
+        'X-InboxCNX-Version'?: string;
+    };
     path: {
         id: string;
     };
@@ -6562,11 +6736,11 @@ export type DeleteMailboxGroupData = {
 
 export type DeleteMailboxGroupErrors = {
     /**
-     * `invalid_request`: a parameter or the body is not as described, see `issues`
+     * `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
      */
     400: {
         error: {
-            code: 'invalid_request' | (string & {});
+            code: 'invalid_request' | 'unknown_api_version' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -6695,6 +6869,12 @@ export type DeleteMailboxGroupResponse = DeleteMailboxGroupResponses[keyof Delet
 
 export type GetMailboxGroupData = {
     body?: never;
+    headers?: {
+        /**
+         * The API version of this request and its answer, a date. Without it `apiVersion` of the application applies. The answer names the version in the same header.
+         */
+        'X-InboxCNX-Version'?: string;
+    };
     path: {
         id: string;
     };
@@ -6704,11 +6884,11 @@ export type GetMailboxGroupData = {
 
 export type GetMailboxGroupErrors = {
     /**
-     * `invalid_request`: a parameter or the body is not as described, see `issues`
+     * `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
      */
     400: {
         error: {
-            code: 'invalid_request' | (string & {});
+            code: 'invalid_request' | 'unknown_api_version' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -6840,6 +7020,12 @@ export type UpdateMailboxGroupData = {
         name?: string;
         mailboxIds?: Array<string>;
     };
+    headers?: {
+        /**
+         * The API version of this request and its answer, a date. Without it `apiVersion` of the application applies. The answer names the version in the same header.
+         */
+        'X-InboxCNX-Version'?: string;
+    };
     path: {
         id: string;
     };
@@ -6849,11 +7035,11 @@ export type UpdateMailboxGroupData = {
 
 export type UpdateMailboxGroupErrors = {
     /**
-     * Invalid body
+     * Invalid body. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
      */
     400: {
         error: {
-            code: 'invalid_request' | (string & {});
+            code: 'invalid_request' | 'unknown_api_version' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -7008,6 +7194,12 @@ export type UpdateMailboxGroupResponse = UpdateMailboxGroupResponses[keyof Updat
 
 export type ListMessagesData = {
     body?: never;
+    headers?: {
+        /**
+         * The API version of this request and its answer, a date. Without it `apiVersion` of the application applies. The answer names the version in the same header.
+         */
+        'X-InboxCNX-Version'?: string;
+    };
     path?: never;
     query?: {
         /**
@@ -7150,11 +7342,11 @@ export type ListMessagesData = {
 
 export type ListMessagesErrors = {
     /**
-     * Invalid query or malformed cursor. `invalid_request` also for `bodyFormat` without `include=body`. With `source=provider`: `provider_filter_unsupported`, named in `field`: the provider cannot answer that field, `sort`, `order` or `include=total`; query it with `source=local`. `provider_label_required`: an IMAP mailbox needs `label`
+     * Invalid query or malformed cursor. `invalid_request` also for `bodyFormat` without `include=body`. With `source=provider`: `provider_filter_unsupported`, named in `field`: the provider cannot answer that field, `sort`, `order` or `include=total`; query it with `source=local`. `provider_label_required`: an IMAP mailbox needs `label`. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
      */
     400: {
         error: {
-            code: 'invalid_cursor' | 'invalid_request' | 'provider_filter_unsupported' | 'provider_label_required' | 'relevance_requires_q' | (string & {});
+            code: 'invalid_cursor' | 'invalid_request' | 'provider_filter_unsupported' | 'provider_label_required' | 'relevance_requires_q' | 'unknown_api_version' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -7336,6 +7528,12 @@ export type QueryMessagesData = {
          */
         bodyFormat?: Array<'html' | 'text' | 'markdown'>;
     };
+    headers?: {
+        /**
+         * The API version of this request and its answer, a date. Without it `apiVersion` of the application applies. The answer names the version in the same header.
+         */
+        'X-InboxCNX-Version'?: string;
+    };
     path?: never;
     query?: never;
     url: '/v1/messages/query';
@@ -7343,11 +7541,11 @@ export type QueryMessagesData = {
 
 export type QueryMessagesErrors = {
     /**
-     * Invalid filter tree, malformed cursor, or a tree past the depth/count limit. `invalid_request` also for `bodyFormat` without `include=body`. With `source=provider`: `provider_filter_unsupported`, named in `field`: the provider cannot answer that field, `sort`, `order` or `include=total`; query it with `source=local`. `provider_label_required`: an IMAP mailbox needs `label`
+     * Invalid filter tree, malformed cursor, or a tree past the depth/count limit. `invalid_request` also for `bodyFormat` without `include=body`. With `source=provider`: `provider_filter_unsupported`, named in `field`: the provider cannot answer that field, `sort`, `order` or `include=total`; query it with `source=local`. `provider_label_required`: an IMAP mailbox needs `label`. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
      */
     400: {
         error: {
-            code: 'filter_condition_count_exceeded' | 'filter_depth_exceeded' | 'invalid_cursor' | 'invalid_request' | 'provider_filter_unsupported' | 'provider_label_required' | (string & {});
+            code: 'filter_condition_count_exceeded' | 'filter_depth_exceeded' | 'invalid_cursor' | 'invalid_request' | 'provider_filter_unsupported' | 'provider_label_required' | 'unknown_api_version' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -7526,6 +7724,12 @@ export type QueryMessagesResponse = QueryMessagesResponses[keyof QueryMessagesRe
 
 export type GetMessageSealData = {
     body?: never;
+    headers?: {
+        /**
+         * The API version of this request and its answer, a date. Without it `apiVersion` of the application applies. The answer names the version in the same header.
+         */
+        'X-InboxCNX-Version'?: string;
+    };
     path: {
         id: string;
     };
@@ -7535,11 +7739,11 @@ export type GetMessageSealData = {
 
 export type GetMessageSealErrors = {
     /**
-     * `invalid_request`: a parameter or the body is not as described, see `issues`
+     * `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
      */
     400: {
         error: {
-            code: 'invalid_request' | (string & {});
+            code: 'invalid_request' | 'unknown_api_version' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -7714,6 +7918,12 @@ export type GetMessageSealResponse = GetMessageSealResponses[keyof GetMessageSea
 
 export type GetMessageData = {
     body?: never;
+    headers?: {
+        /**
+         * The API version of this request and its answer, a date. Without it `apiVersion` of the application applies. The answer names the version in the same header.
+         */
+        'X-InboxCNX-Version'?: string;
+    };
     path: {
         id: string;
     };
@@ -7728,11 +7938,11 @@ export type GetMessageData = {
 
 export type GetMessageErrors = {
     /**
-     * `invalid_request`: a parameter or the body is not as described, see `issues`
+     * `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
      */
     400: {
         error: {
-            code: 'invalid_request' | (string & {});
+            code: 'invalid_request' | 'unknown_api_version' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -7878,6 +8088,12 @@ export type UpdateMessageData = {
             remove?: Array<string>;
         };
     };
+    headers?: {
+        /**
+         * The API version of this request and its answer, a date. Without it `apiVersion` of the application applies. The answer names the version in the same header.
+         */
+        'X-InboxCNX-Version'?: string;
+    };
     path: {
         id: string;
     };
@@ -7887,11 +8103,11 @@ export type UpdateMessageData = {
 
 export type UpdateMessageErrors = {
     /**
-     * Invalid body. `unknown_labels`: the mailbox has no label with these ids. `invalid_move_target`: the mailbox has no such place to move to, or the folder named in `move` is sent or drafts. Gmail has no folders: use labels. An IMAP mailbox may lack `archive`, `trash` or `junk`: `system.available` of `GET /v1/mailboxes/{id}/labels` lists the roles it has. `capabilities.mail.moveToFolder` of the connection (`GET /v1/mailboxes/{id}`) says whether `move` takes a folder id
+     * Invalid body. `unknown_labels`: the mailbox has no label with these ids. `invalid_move_target`: the mailbox has no such place to move to, or the folder named in `move` is sent or drafts. Gmail has no folders: use labels. An IMAP mailbox may lack `archive`, `trash` or `junk`: `system.available` of `GET /v1/mailboxes/{id}/labels` lists the roles it has. `capabilities.mail.moveToFolder` of the connection (`GET /v1/mailboxes/{id}`) says whether `move` takes a folder id. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
      */
     400: {
         error: {
-            code: 'invalid_move_target' | 'invalid_request' | 'unknown_labels' | (string & {});
+            code: 'invalid_move_target' | 'invalid_request' | 'unknown_labels' | 'unknown_api_version' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -8079,6 +8295,12 @@ export type UpdateMessageResponse = UpdateMessageResponses[keyof UpdateMessageRe
 
 export type ImportMessageData = {
     body?: never;
+    headers?: {
+        /**
+         * The API version of this request and its answer, a date. Without it `apiVersion` of the application applies. The answer names the version in the same header.
+         */
+        'X-InboxCNX-Version'?: string;
+    };
     path: {
         id: string;
     };
@@ -8088,11 +8310,11 @@ export type ImportMessageData = {
 
 export type ImportMessageErrors = {
     /**
-     * `invalid_request`: a parameter or the body is not as described, see `issues`
+     * `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
      */
     400: {
         error: {
-            code: 'invalid_request' | (string & {});
+            code: 'invalid_request' | 'unknown_api_version' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -8240,6 +8462,12 @@ export type ImportMessageResponses = {
 
 export type DownloadAttachmentData = {
     body?: never;
+    headers?: {
+        /**
+         * The API version of this request and its answer, a date. Without it `apiVersion` of the application applies. The answer names the version in the same header.
+         */
+        'X-InboxCNX-Version'?: string;
+    };
     path: {
         id: string;
     };
@@ -8249,11 +8477,11 @@ export type DownloadAttachmentData = {
 
 export type DownloadAttachmentErrors = {
     /**
-     * `invalid_request`: a parameter or the body is not as described, see `issues`
+     * `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
      */
     400: {
         error: {
-            code: 'invalid_request' | (string & {});
+            code: 'invalid_request' | 'unknown_api_version' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -8394,6 +8622,12 @@ export type DownloadAttachmentResponse = DownloadAttachmentResponses[keyof Downl
 
 export type DownloadRawMessageData = {
     body?: never;
+    headers?: {
+        /**
+         * The API version of this request and its answer, a date. Without it `apiVersion` of the application applies. The answer names the version in the same header.
+         */
+        'X-InboxCNX-Version'?: string;
+    };
     path: {
         id: string;
     };
@@ -8403,11 +8637,11 @@ export type DownloadRawMessageData = {
 
 export type DownloadRawMessageErrors = {
     /**
-     * `invalid_request`: a parameter or the body is not as described, see `issues`
+     * `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
      */
     400: {
         error: {
-            code: 'invalid_request' | (string & {});
+            code: 'invalid_request' | 'unknown_api_version' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -8531,6 +8765,12 @@ export type DownloadRawMessageResponse = DownloadRawMessageResponses[keyof Downl
 
 export type VerifyMessageData = {
     body?: never;
+    headers?: {
+        /**
+         * The API version of this request and its answer, a date. Without it `apiVersion` of the application applies. The answer names the version in the same header.
+         */
+        'X-InboxCNX-Version'?: string;
+    };
     path: {
         id: string;
     };
@@ -8540,11 +8780,11 @@ export type VerifyMessageData = {
 
 export type VerifyMessageErrors = {
     /**
-     * `invalid_request`: a parameter or the body is not as described, see `issues`
+     * `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
      */
     400: {
         error: {
-            code: 'invalid_request' | (string & {});
+            code: 'invalid_request' | 'unknown_api_version' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -8702,6 +8942,12 @@ export type UploadAttachmentData = {
      * The file. `Content-Type` is its type, `Content-Length` its size.
      */
     body: Blob | File;
+    headers?: {
+        /**
+         * The API version of this request and its answer, a date. Without it `apiVersion` of the application applies. The answer names the version in the same header.
+         */
+        'X-InboxCNX-Version'?: string;
+    };
     path?: never;
     query: {
         /**
@@ -8718,11 +8964,11 @@ export type UploadAttachmentData = {
 
 export type UploadAttachmentErrors = {
     /**
-     * Missing or invalid `mailboxId`, `name` or `Content-Type`. `blocked_file_type`: an executable, by the extension of `name` or by `Content-Type`; the list follows Gmail’s blocked file types
+     * Missing or invalid `mailboxId`, `name` or `Content-Type`. `blocked_file_type`: an executable, by the extension of `name` or by `Content-Type`; the list follows Gmail’s blocked file types. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
      */
     400: {
         error: {
-            code: 'blocked_file_type' | 'invalid_request' | (string & {});
+            code: 'blocked_file_type' | 'invalid_request' | 'unknown_api_version' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -8881,6 +9127,12 @@ export type UploadAttachmentResponse = UploadAttachmentResponses[keyof UploadAtt
 
 export type ListAssetsData = {
     body?: never;
+    headers?: {
+        /**
+         * The API version of this request and its answer, a date. Without it `apiVersion` of the application applies. The answer names the version in the same header.
+         */
+        'X-InboxCNX-Version'?: string;
+    };
     path?: never;
     query?: {
         /**
@@ -8913,11 +9165,11 @@ export type ListAssetsData = {
 
 export type ListAssetsErrors = {
     /**
-     * `invalid_request`: an invalid query. `invalid_cursor`: a malformed cursor
+     * `invalid_request`: an invalid query. `invalid_cursor`: a malformed cursor. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
      */
     400: {
         error: {
-            code: 'invalid_cursor' | 'invalid_request' | (string & {});
+            code: 'invalid_cursor' | 'invalid_request' | 'unknown_api_version' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -9040,6 +9292,12 @@ export type UploadAssetData = {
      * The image
      */
     body: Blob | File;
+    headers?: {
+        /**
+         * The API version of this request and its answer, a date. Without it `apiVersion` of the application applies. The answer names the version in the same header.
+         */
+        'X-InboxCNX-Version'?: string;
+    };
     path?: never;
     query: {
         /**
@@ -9056,11 +9314,11 @@ export type UploadAssetData = {
 
 export type UploadAssetErrors = {
     /**
-     * Missing or invalid `name` or `externalTenantId`. `external_tenant_id_not_allowed`: a Direct application has no tenants
+     * Missing or invalid `name` or `externalTenantId`. `external_tenant_id_not_allowed`: a Direct application has no tenants. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
      */
     400: {
         error: {
-            code: 'external_tenant_id_not_allowed' | 'invalid_request' | (string & {});
+            code: 'external_tenant_id_not_allowed' | 'invalid_request' | 'unknown_api_version' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -9202,6 +9460,12 @@ export type UploadAssetResponse = UploadAssetResponses[keyof UploadAssetResponse
 
 export type DeleteAssetData = {
     body?: never;
+    headers?: {
+        /**
+         * The API version of this request and its answer, a date. Without it `apiVersion` of the application applies. The answer names the version in the same header.
+         */
+        'X-InboxCNX-Version'?: string;
+    };
     path: {
         id: string;
     };
@@ -9211,11 +9475,11 @@ export type DeleteAssetData = {
 
 export type DeleteAssetErrors = {
     /**
-     * `invalid_request`: a parameter or the body is not as described, see `issues`
+     * `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
      */
     400: {
         error: {
-            code: 'invalid_request' | (string & {});
+            code: 'invalid_request' | 'unknown_api_version' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -9340,6 +9604,12 @@ export type DeleteAssetResponse = DeleteAssetResponses[keyof DeleteAssetResponse
 
 export type GetAssetData = {
     body?: never;
+    headers?: {
+        /**
+         * The API version of this request and its answer, a date. Without it `apiVersion` of the application applies. The answer names the version in the same header.
+         */
+        'X-InboxCNX-Version'?: string;
+    };
     path: {
         id: string;
     };
@@ -9349,11 +9619,11 @@ export type GetAssetData = {
 
 export type GetAssetErrors = {
     /**
-     * `invalid_request`: a parameter or the body is not as described, see `issues`
+     * `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
      */
     400: {
         error: {
-            code: 'invalid_request' | (string & {});
+            code: 'invalid_request' | 'unknown_api_version' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -9469,6 +9739,12 @@ export type GetAssetResponse = GetAssetResponses[keyof GetAssetResponses];
 
 export type DownloadAssetData = {
     body?: never;
+    headers?: {
+        /**
+         * The API version of this request and its answer, a date. Without it `apiVersion` of the application applies. The answer names the version in the same header.
+         */
+        'X-InboxCNX-Version'?: string;
+    };
     path: {
         id: string;
     };
@@ -9478,11 +9754,11 @@ export type DownloadAssetData = {
 
 export type DownloadAssetErrors = {
     /**
-     * `invalid_request`: a parameter or the body is not as described, see `issues`
+     * `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
      */
     400: {
         error: {
-            code: 'invalid_request' | (string & {});
+            code: 'invalid_request' | 'unknown_api_version' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -9601,6 +9877,12 @@ export type ReplaceAssetData = {
      * The new image
      */
     body: Blob | File;
+    headers?: {
+        /**
+         * The API version of this request and its answer, a date. Without it `apiVersion` of the application applies. The answer names the version in the same header.
+         */
+        'X-InboxCNX-Version'?: string;
+    };
     path: {
         id: string;
     };
@@ -9610,11 +9892,11 @@ export type ReplaceAssetData = {
 
 export type ReplaceAssetErrors = {
     /**
-     * `invalid_request`: a parameter or the body is not as described, see `issues`
+     * `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
      */
     400: {
         error: {
-            code: 'invalid_request' | (string & {});
+            code: 'invalid_request' | 'unknown_api_version' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -9756,6 +10038,12 @@ export type ReplaceAssetResponse = ReplaceAssetResponses[keyof ReplaceAssetRespo
 
 export type ListTemplatesData = {
     body?: never;
+    headers?: {
+        /**
+         * The API version of this request and its answer, a date. Without it `apiVersion` of the application applies. The answer names the version in the same header.
+         */
+        'X-InboxCNX-Version'?: string;
+    };
     path?: never;
     query?: {
         /**
@@ -9788,11 +10076,11 @@ export type ListTemplatesData = {
 
 export type ListTemplatesErrors = {
     /**
-     * Invalid query or malformed cursor
+     * Invalid query or malformed cursor. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
      */
     400: {
         error: {
-            code: 'invalid_cursor' | 'invalid_request' | (string & {});
+            code: 'invalid_cursor' | 'invalid_request' | 'unknown_api_version' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -9945,6 +10233,12 @@ export type CreateTemplateData = {
         subject?: string | null;
         externalTenantId?: string;
     };
+    headers?: {
+        /**
+         * The API version of this request and its answer, a date. Without it `apiVersion` of the application applies. The answer names the version in the same header.
+         */
+        'X-InboxCNX-Version'?: string;
+    };
     path?: never;
     query?: never;
     url: '/v1/templates';
@@ -9952,11 +10246,11 @@ export type CreateTemplateData = {
 
 export type CreateTemplateErrors = {
     /**
-     * Invalid body. `external_tenant_id_not_allowed`: a Direct application has no tenants
+     * Invalid body. `external_tenant_id_not_allowed`: a Direct application has no tenants. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
      */
     400: {
         error: {
-            code: 'external_tenant_id_not_allowed' | 'invalid_request' | (string & {});
+            code: 'external_tenant_id_not_allowed' | 'invalid_request' | 'unknown_api_version' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -10135,6 +10429,12 @@ export type CreateTemplateResponse = CreateTemplateResponses[keyof CreateTemplat
 
 export type DeleteTemplateData = {
     body?: never;
+    headers?: {
+        /**
+         * The API version of this request and its answer, a date. Without it `apiVersion` of the application applies. The answer names the version in the same header.
+         */
+        'X-InboxCNX-Version'?: string;
+    };
     path: {
         id: string;
     };
@@ -10144,11 +10444,11 @@ export type DeleteTemplateData = {
 
 export type DeleteTemplateErrors = {
     /**
-     * `invalid_request`: a parameter or the body is not as described, see `issues`
+     * `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
      */
     400: {
         error: {
-            code: 'invalid_request' | (string & {});
+            code: 'invalid_request' | 'unknown_api_version' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -10277,6 +10577,12 @@ export type DeleteTemplateResponse = DeleteTemplateResponses[keyof DeleteTemplat
 
 export type GetTemplateData = {
     body?: never;
+    headers?: {
+        /**
+         * The API version of this request and its answer, a date. Without it `apiVersion` of the application applies. The answer names the version in the same header.
+         */
+        'X-InboxCNX-Version'?: string;
+    };
     path: {
         id: string;
     };
@@ -10286,11 +10592,11 @@ export type GetTemplateData = {
 
 export type GetTemplateErrors = {
     /**
-     * `invalid_request`: a parameter or the body is not as described, see `issues`
+     * `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
      */
     400: {
         error: {
-            code: 'invalid_request' | (string & {});
+            code: 'invalid_request' | 'unknown_api_version' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -10438,6 +10744,12 @@ export type UpdateTemplateData = {
         textSource?: string | null;
         subject?: string | null;
     };
+    headers?: {
+        /**
+         * The API version of this request and its answer, a date. Without it `apiVersion` of the application applies. The answer names the version in the same header.
+         */
+        'X-InboxCNX-Version'?: string;
+    };
     path: {
         id: string;
     };
@@ -10447,11 +10759,11 @@ export type UpdateTemplateData = {
 
 export type UpdateTemplateErrors = {
     /**
-     * Invalid body
+     * Invalid body. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
      */
     400: {
         error: {
-            code: 'invalid_request' | (string & {});
+            code: 'invalid_request' | 'unknown_api_version' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -10630,6 +10942,12 @@ export type UpdateTemplateResponse = UpdateTemplateResponses[keyof UpdateTemplat
 
 export type ListSignaturesData = {
     body?: never;
+    headers?: {
+        /**
+         * The API version of this request and its answer, a date. Without it `apiVersion` of the application applies. The answer names the version in the same header.
+         */
+        'X-InboxCNX-Version'?: string;
+    };
     path?: never;
     query?: {
         /**
@@ -10670,11 +10988,11 @@ export type ListSignaturesData = {
 
 export type ListSignaturesErrors = {
     /**
-     * Invalid query or malformed cursor
+     * Invalid query or malformed cursor. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
      */
     400: {
         error: {
-            code: 'invalid_cursor' | 'invalid_request' | (string & {});
+            code: 'invalid_cursor' | 'invalid_request' | 'unknown_api_version' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -10827,6 +11145,12 @@ export type CreateSignatureData = {
         externalTenantId?: string;
         mailboxId?: string;
     };
+    headers?: {
+        /**
+         * The API version of this request and its answer, a date. Without it `apiVersion` of the application applies. The answer names the version in the same header.
+         */
+        'X-InboxCNX-Version'?: string;
+    };
     path?: never;
     query?: never;
     url: '/v1/signatures';
@@ -10834,11 +11158,11 @@ export type CreateSignatureData = {
 
 export type CreateSignatureErrors = {
     /**
-     * Invalid body. `external_tenant_id_not_allowed`: a Direct application has no tenants
+     * Invalid body. `external_tenant_id_not_allowed`: a Direct application has no tenants. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
      */
     400: {
         error: {
-            code: 'external_tenant_id_not_allowed' | 'invalid_request' | (string & {});
+            code: 'external_tenant_id_not_allowed' | 'invalid_request' | 'unknown_api_version' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -11017,6 +11341,12 @@ export type CreateSignatureResponse = CreateSignatureResponses[keyof CreateSigna
 
 export type DeleteSignatureData = {
     body?: never;
+    headers?: {
+        /**
+         * The API version of this request and its answer, a date. Without it `apiVersion` of the application applies. The answer names the version in the same header.
+         */
+        'X-InboxCNX-Version'?: string;
+    };
     path: {
         id: string;
     };
@@ -11026,11 +11356,11 @@ export type DeleteSignatureData = {
 
 export type DeleteSignatureErrors = {
     /**
-     * `invalid_request`: a parameter or the body is not as described, see `issues`
+     * `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
      */
     400: {
         error: {
-            code: 'invalid_request' | (string & {});
+            code: 'invalid_request' | 'unknown_api_version' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -11159,6 +11489,12 @@ export type DeleteSignatureResponse = DeleteSignatureResponses[keyof DeleteSigna
 
 export type GetSignatureData = {
     body?: never;
+    headers?: {
+        /**
+         * The API version of this request and its answer, a date. Without it `apiVersion` of the application applies. The answer names the version in the same header.
+         */
+        'X-InboxCNX-Version'?: string;
+    };
     path: {
         id: string;
     };
@@ -11168,11 +11504,11 @@ export type GetSignatureData = {
 
 export type GetSignatureErrors = {
     /**
-     * `invalid_request`: a parameter or the body is not as described, see `issues`
+     * `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
      */
     400: {
         error: {
-            code: 'invalid_request' | (string & {});
+            code: 'invalid_request' | 'unknown_api_version' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -11319,6 +11655,12 @@ export type UpdateSignatureData = {
          */
         textSource?: string | null;
     };
+    headers?: {
+        /**
+         * The API version of this request and its answer, a date. Without it `apiVersion` of the application applies. The answer names the version in the same header.
+         */
+        'X-InboxCNX-Version'?: string;
+    };
     path: {
         id: string;
     };
@@ -11328,11 +11670,11 @@ export type UpdateSignatureData = {
 
 export type UpdateSignatureErrors = {
     /**
-     * Invalid body
+     * Invalid body. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
      */
     400: {
         error: {
-            code: 'invalid_request' | (string & {});
+            code: 'invalid_request' | 'unknown_api_version' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -11511,6 +11853,12 @@ export type UpdateSignatureResponse = UpdateSignatureResponses[keyof UpdateSigna
 
 export type GetSendDefaultsData = {
     body?: never;
+    headers?: {
+        /**
+         * The API version of this request and its answer, a date. Without it `apiVersion` of the application applies. The answer names the version in the same header.
+         */
+        'X-InboxCNX-Version'?: string;
+    };
     path?: never;
     query?: {
         /**
@@ -11523,11 +11871,11 @@ export type GetSendDefaultsData = {
 
 export type GetSendDefaultsErrors = {
     /**
-     * `mailboxId` is not a valid id
+     * `mailboxId` is not a valid id. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
      */
     400: {
         error: {
-            code: 'invalid_request' | (string & {});
+            code: 'invalid_request' | 'unknown_api_version' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -11656,6 +12004,12 @@ export type GetSendDefaultsResponse = GetSendDefaultsResponses[keyof GetSendDefa
 
 export type ListTenantSendDefaultsData = {
     body?: never;
+    headers?: {
+        /**
+         * The API version of this request and its answer, a date. Without it `apiVersion` of the application applies. The answer names the version in the same header.
+         */
+        'X-InboxCNX-Version'?: string;
+    };
     path?: never;
     query?: {
         /**
@@ -11676,11 +12030,11 @@ export type ListTenantSendDefaultsData = {
 
 export type ListTenantSendDefaultsErrors = {
     /**
-     * Invalid query or malformed cursor
+     * Invalid query or malformed cursor. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
      */
     400: {
         error: {
-            code: 'invalid_cursor' | 'invalid_request' | (string & {});
+            code: 'invalid_cursor' | 'invalid_request' | 'unknown_api_version' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -11828,6 +12182,12 @@ export type SetApplicationSendDefaultsData = {
          */
         fromName?: string | null;
     };
+    headers?: {
+        /**
+         * The API version of this request and its answer, a date. Without it `apiVersion` of the application applies. The answer names the version in the same header.
+         */
+        'X-InboxCNX-Version'?: string;
+    };
     path?: never;
     query?: never;
     url: '/v1/send-defaults/application';
@@ -11835,11 +12195,11 @@ export type SetApplicationSendDefaultsData = {
 
 export type SetApplicationSendDefaultsErrors = {
     /**
-     * Invalid body
+     * Invalid body. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
      */
     400: {
         error: {
-            code: 'invalid_request' | (string & {});
+            code: 'invalid_request' | 'unknown_api_version' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -12008,6 +12368,12 @@ export type SetTenantSendDefaultsData = {
          */
         fromName?: string | null;
     };
+    headers?: {
+        /**
+         * The API version of this request and its answer, a date. Without it `apiVersion` of the application applies. The answer names the version in the same header.
+         */
+        'X-InboxCNX-Version'?: string;
+    };
     path: {
         /**
          * Your end customer the mailbox belongs to (Whitelabel only). A tenant token reaches exactly the mailboxes with this value. 1 to 255 characters, no control characters.
@@ -12020,11 +12386,11 @@ export type SetTenantSendDefaultsData = {
 
 export type SetTenantSendDefaultsErrors = {
     /**
-     * Invalid body. `external_tenant_id_not_allowed`: a Direct application has no tenants
+     * Invalid body. `external_tenant_id_not_allowed`: a Direct application has no tenants. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
      */
     400: {
         error: {
-            code: 'external_tenant_id_not_allowed' | 'invalid_request' | (string & {});
+            code: 'external_tenant_id_not_allowed' | 'invalid_request' | 'unknown_api_version' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -12193,6 +12559,12 @@ export type SetMailboxSendDefaultsData = {
          */
         fromName?: string | null;
     };
+    headers?: {
+        /**
+         * The API version of this request and its answer, a date. Without it `apiVersion` of the application applies. The answer names the version in the same header.
+         */
+        'X-InboxCNX-Version'?: string;
+    };
     path: {
         mailboxId: string;
     };
@@ -12202,11 +12574,11 @@ export type SetMailboxSendDefaultsData = {
 
 export type SetMailboxSendDefaultsErrors = {
     /**
-     * Invalid body
+     * Invalid body. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
      */
     400: {
         error: {
-            code: 'invalid_request' | (string & {});
+            code: 'invalid_request' | 'unknown_api_version' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -12464,6 +12836,12 @@ export type PreviewSendData = {
             markdown: string;
         };
     };
+    headers?: {
+        /**
+         * The API version of this request and its answer, a date. Without it `apiVersion` of the application applies. The answer names the version in the same header.
+         */
+        'X-InboxCNX-Version'?: string;
+    };
     path?: never;
     query?: never;
     url: '/v1/send-preview';
@@ -12471,11 +12849,11 @@ export type PreviewSendData = {
 
 export type PreviewSendErrors = {
     /**
-     * Invalid body, also an id and inline content for the same part, or a `fromName` with a line break, `<`, `>`, `"` or a placeholder other than `mailbox.*` and `custom.*`. `body_too_complex`: the HTML nests too deep to convert to text
+     * Invalid body, also an id and inline content for the same part, or a `fromName` with a line break, `<`, `>`, `"` or a placeholder other than `mailbox.*` and `custom.*`. `body_too_complex`: the HTML nests too deep to convert to text. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
      */
     400: {
         error: {
-            code: 'body_too_complex' | 'invalid_request' | (string & {});
+            code: 'body_too_complex' | 'invalid_request' | 'unknown_api_version' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -12674,6 +13052,12 @@ export type PreviewSendResponse = PreviewSendResponses[keyof PreviewSendResponse
 
 export type RemoveMessageLockData = {
     body?: never;
+    headers?: {
+        /**
+         * The API version of this request and its answer, a date. Without it `apiVersion` of the application applies. The answer names the version in the same header.
+         */
+        'X-InboxCNX-Version'?: string;
+    };
     path: {
         id: string;
     };
@@ -12688,11 +13072,11 @@ export type RemoveMessageLockData = {
 
 export type RemoveMessageLockErrors = {
     /**
-     * `external_actor_not_allowed`: a lock takes `externalActorId` only with an API key
+     * `external_actor_not_allowed`: a lock takes `externalActorId` only with an API key. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
      */
     400: {
         error: {
-            code: 'external_actor_not_allowed' | 'invalid_request' | (string & {});
+            code: 'external_actor_not_allowed' | 'invalid_request' | 'unknown_api_version' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -12834,6 +13218,12 @@ export type SetMessageLockData = {
          */
         externalActorId?: string;
     };
+    headers?: {
+        /**
+         * The API version of this request and its answer, a date. Without it `apiVersion` of the application applies. The answer names the version in the same header.
+         */
+        'X-InboxCNX-Version'?: string;
+    };
     path: {
         id: string;
     };
@@ -12843,11 +13233,11 @@ export type SetMessageLockData = {
 
 export type SetMessageLockErrors = {
     /**
-     * Invalid body. `lock_in_past`: `retainUntil` lies in the past. `lock_too_long`: it lies more than 50 years ahead. `external_actor_not_allowed`: a lock takes `externalActorId` only with an API key
+     * Invalid body. `lock_in_past`: `retainUntil` lies in the past. `lock_too_long`: it lies more than 50 years ahead. `external_actor_not_allowed`: a lock takes `externalActorId` only with an API key. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
      */
     400: {
         error: {
-            code: 'external_actor_not_allowed' | 'invalid_request' | 'lock_in_past' | 'lock_too_long' | (string & {});
+            code: 'external_actor_not_allowed' | 'invalid_request' | 'lock_in_past' | 'lock_too_long' | 'unknown_api_version' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -13021,6 +13411,12 @@ export type SetMessageLegalHoldData = {
          */
         externalActorId?: string;
     };
+    headers?: {
+        /**
+         * The API version of this request and its answer, a date. Without it `apiVersion` of the application applies. The answer names the version in the same header.
+         */
+        'X-InboxCNX-Version'?: string;
+    };
     path: {
         id: string;
     };
@@ -13030,11 +13426,11 @@ export type SetMessageLegalHoldData = {
 
 export type SetMessageLegalHoldErrors = {
     /**
-     * Invalid body. `external_actor_not_allowed`: a lock takes `externalActorId` only with an API key
+     * Invalid body. `external_actor_not_allowed`: a lock takes `externalActorId` only with an API key. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
      */
     400: {
         error: {
-            code: 'external_actor_not_allowed' | 'invalid_request' | (string & {});
+            code: 'external_actor_not_allowed' | 'invalid_request' | 'unknown_api_version' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -13195,6 +13591,12 @@ export type SetMailboxLegalHoldData = {
          */
         externalActorId?: string;
     };
+    headers?: {
+        /**
+         * The API version of this request and its answer, a date. Without it `apiVersion` of the application applies. The answer names the version in the same header.
+         */
+        'X-InboxCNX-Version'?: string;
+    };
     path: {
         id: string;
     };
@@ -13204,11 +13606,11 @@ export type SetMailboxLegalHoldData = {
 
 export type SetMailboxLegalHoldErrors = {
     /**
-     * Invalid body. `external_actor_not_allowed`: a lock takes `externalActorId` only with an API key
+     * Invalid body. `external_actor_not_allowed`: a lock takes `externalActorId` only with an API key. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
      */
     400: {
         error: {
-            code: 'external_actor_not_allowed' | 'invalid_request' | (string & {});
+            code: 'external_actor_not_allowed' | 'invalid_request' | 'unknown_api_version' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -13380,6 +13782,12 @@ export type LockMailboxData = {
          */
         cursor?: string;
     };
+    headers?: {
+        /**
+         * The API version of this request and its answer, a date. Without it `apiVersion` of the application applies. The answer names the version in the same header.
+         */
+        'X-InboxCNX-Version'?: string;
+    };
     path: {
         id: string;
     };
@@ -13389,11 +13797,11 @@ export type LockMailboxData = {
 
 export type LockMailboxErrors = {
     /**
-     * Invalid body. `lock_in_past`: `retainUntil` lies in the past. `lock_too_long`: it lies more than 50 years ahead. `external_actor_not_allowed`: a lock takes `externalActorId` only with an API key. `invalid_cursor`
+     * Invalid body. `lock_in_past`: `retainUntil` lies in the past. `lock_too_long`: it lies more than 50 years ahead. `external_actor_not_allowed`: a lock takes `externalActorId` only with an API key. `invalid_cursor`. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
      */
     400: {
         error: {
-            code: 'external_actor_not_allowed' | 'invalid_cursor' | 'invalid_request' | 'lock_in_past' | 'lock_too_long' | (string & {});
+            code: 'external_actor_not_allowed' | 'invalid_cursor' | 'invalid_request' | 'lock_in_past' | 'lock_too_long' | 'unknown_api_version' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -13561,6 +13969,12 @@ export type LockMailboxResponse = LockMailboxResponses[keyof LockMailboxResponse
 
 export type ListLockEventsData = {
     body?: never;
+    headers?: {
+        /**
+         * The API version of this request and its answer, a date. Without it `apiVersion` of the application applies. The answer names the version in the same header.
+         */
+        'X-InboxCNX-Version'?: string;
+    };
     path?: never;
     query?: {
         mailboxId?: string;
@@ -13595,11 +14009,11 @@ export type ListLockEventsData = {
 
 export type ListLockEventsErrors = {
     /**
-     * Invalid query or malformed cursor
+     * Invalid query or malformed cursor. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
      */
     400: {
         error: {
-            code: 'invalid_cursor' | 'invalid_request' | (string & {});
+            code: 'invalid_cursor' | 'invalid_request' | 'unknown_api_version' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -13732,6 +14146,12 @@ export type ListLockEventsResponse = ListLockEventsResponses[keyof ListLockEvent
 
 export type GetLockEventSealData = {
     body?: never;
+    headers?: {
+        /**
+         * The API version of this request and its answer, a date. Without it `apiVersion` of the application applies. The answer names the version in the same header.
+         */
+        'X-InboxCNX-Version'?: string;
+    };
     path: {
         id: string;
     };
@@ -13741,11 +14161,11 @@ export type GetLockEventSealData = {
 
 export type GetLockEventSealErrors = {
     /**
-     * `invalid_request`: a parameter or the body is not as described, see `issues`
+     * `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
      */
     400: {
         error: {
-            code: 'invalid_request' | (string & {});
+            code: 'invalid_request' | 'unknown_api_version' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -13912,6 +14332,12 @@ export type GetLockEventSealResponse = GetLockEventSealResponses[keyof GetLockEv
 
 export type VerifyLockEventData = {
     body?: never;
+    headers?: {
+        /**
+         * The API version of this request and its answer, a date. Without it `apiVersion` of the application applies. The answer names the version in the same header.
+         */
+        'X-InboxCNX-Version'?: string;
+    };
     path: {
         id: string;
     };
@@ -13921,11 +14347,11 @@ export type VerifyLockEventData = {
 
 export type VerifyLockEventErrors = {
     /**
-     * `invalid_request`: a parameter or the body is not as described, see `issues`
+     * `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
      */
     400: {
         error: {
-            code: 'invalid_request' | (string & {});
+            code: 'invalid_request' | 'unknown_api_version' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -14081,6 +14507,12 @@ export type BatchUpdateMessagesData = {
             remove?: Array<string>;
         };
     };
+    headers?: {
+        /**
+         * The API version of this request and its answer, a date. Without it `apiVersion` of the application applies. The answer names the version in the same header.
+         */
+        'X-InboxCNX-Version'?: string;
+    };
     path?: never;
     query?: never;
     url: '/v1/messages/batch';
@@ -14088,11 +14520,11 @@ export type BatchUpdateMessagesData = {
 
 export type BatchUpdateMessagesErrors = {
     /**
-     * Invalid body. `mixed_mailboxes`: the ids belong to more than one mailbox. `unknown_labels`: the mailbox has no label with these ids. `invalid_move_target`: the mailbox has no such place to move to, or the folder named in `move` is sent or drafts. Gmail has no folders: use labels. An IMAP mailbox may lack `archive`, `trash` or `junk`: `system.available` of `GET /v1/mailboxes/{id}/labels` lists the roles it has. `capabilities.mail.moveToFolder` of the connection (`GET /v1/mailboxes/{id}`) says whether `move` takes a folder id
+     * Invalid body. `mixed_mailboxes`: the ids belong to more than one mailbox. `unknown_labels`: the mailbox has no label with these ids. `invalid_move_target`: the mailbox has no such place to move to, or the folder named in `move` is sent or drafts. Gmail has no folders: use labels. An IMAP mailbox may lack `archive`, `trash` or `junk`: `system.available` of `GET /v1/mailboxes/{id}/labels` lists the roles it has. `capabilities.mail.moveToFolder` of the connection (`GET /v1/mailboxes/{id}`) says whether `move` takes a folder id. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
      */
     400: {
         error: {
-            code: 'invalid_move_target' | 'invalid_request' | 'mixed_mailboxes' | 'unknown_labels' | (string & {});
+            code: 'invalid_move_target' | 'invalid_request' | 'mixed_mailboxes' | 'unknown_labels' | 'unknown_api_version' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -14292,6 +14724,12 @@ export type BatchTrashMessagesData = {
     body: {
         ids: Array<string>;
     };
+    headers?: {
+        /**
+         * The API version of this request and its answer, a date. Without it `apiVersion` of the application applies. The answer names the version in the same header.
+         */
+        'X-InboxCNX-Version'?: string;
+    };
     path?: never;
     query?: never;
     url: '/v1/messages/batch/trash';
@@ -14299,11 +14737,11 @@ export type BatchTrashMessagesData = {
 
 export type BatchTrashMessagesErrors = {
     /**
-     * Invalid body. `mixed_mailboxes`: the ids belong to more than one mailbox
+     * Invalid body. `mixed_mailboxes`: the ids belong to more than one mailbox. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
      */
     400: {
         error: {
-            code: 'invalid_request' | 'mixed_mailboxes' | (string & {});
+            code: 'invalid_request' | 'mixed_mailboxes' | 'unknown_api_version' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -14495,6 +14933,12 @@ export type BatchUntrashMessagesData = {
     body: {
         ids: Array<string>;
     };
+    headers?: {
+        /**
+         * The API version of this request and its answer, a date. Without it `apiVersion` of the application applies. The answer names the version in the same header.
+         */
+        'X-InboxCNX-Version'?: string;
+    };
     path?: never;
     query?: never;
     url: '/v1/messages/batch/untrash';
@@ -14502,11 +14946,11 @@ export type BatchUntrashMessagesData = {
 
 export type BatchUntrashMessagesErrors = {
     /**
-     * Invalid body. `mixed_mailboxes`: the ids belong to more than one mailbox
+     * Invalid body. `mixed_mailboxes`: the ids belong to more than one mailbox. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
      */
     400: {
         error: {
-            code: 'invalid_request' | 'mixed_mailboxes' | (string & {});
+            code: 'invalid_request' | 'mixed_mailboxes' | 'unknown_api_version' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -14698,6 +15142,12 @@ export type BatchReportSpamMessagesData = {
     body: {
         ids: Array<string>;
     };
+    headers?: {
+        /**
+         * The API version of this request and its answer, a date. Without it `apiVersion` of the application applies. The answer names the version in the same header.
+         */
+        'X-InboxCNX-Version'?: string;
+    };
     path?: never;
     query?: never;
     url: '/v1/messages/batch/report-spam';
@@ -14705,11 +15155,11 @@ export type BatchReportSpamMessagesData = {
 
 export type BatchReportSpamMessagesErrors = {
     /**
-     * Invalid body. `mixed_mailboxes`: the ids belong to more than one mailbox
+     * Invalid body. `mixed_mailboxes`: the ids belong to more than one mailbox. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
      */
     400: {
         error: {
-            code: 'invalid_request' | 'mixed_mailboxes' | (string & {});
+            code: 'invalid_request' | 'mixed_mailboxes' | 'unknown_api_version' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -14901,6 +15351,12 @@ export type BatchMarkNotSpamMessagesData = {
     body: {
         ids: Array<string>;
     };
+    headers?: {
+        /**
+         * The API version of this request and its answer, a date. Without it `apiVersion` of the application applies. The answer names the version in the same header.
+         */
+        'X-InboxCNX-Version'?: string;
+    };
     path?: never;
     query?: never;
     url: '/v1/messages/batch/not-spam';
@@ -14908,11 +15364,11 @@ export type BatchMarkNotSpamMessagesData = {
 
 export type BatchMarkNotSpamMessagesErrors = {
     /**
-     * Invalid body. `mixed_mailboxes`: the ids belong to more than one mailbox
+     * Invalid body. `mixed_mailboxes`: the ids belong to more than one mailbox. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
      */
     400: {
         error: {
-            code: 'invalid_request' | 'mixed_mailboxes' | (string & {});
+            code: 'invalid_request' | 'mixed_mailboxes' | 'unknown_api_version' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -15102,6 +15558,12 @@ export type BatchMarkNotSpamMessagesResponse = BatchMarkNotSpamMessagesResponses
 
 export type TrashMessageData = {
     body?: never;
+    headers?: {
+        /**
+         * The API version of this request and its answer, a date. Without it `apiVersion` of the application applies. The answer names the version in the same header.
+         */
+        'X-InboxCNX-Version'?: string;
+    };
     path: {
         id: string;
     };
@@ -15111,11 +15573,11 @@ export type TrashMessageData = {
 
 export type TrashMessageErrors = {
     /**
-     * `invalid_request`: a parameter or the body is not as described, see `issues`
+     * `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
      */
     400: {
         error: {
-            code: 'invalid_request' | (string & {});
+            code: 'invalid_request' | 'unknown_api_version' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -15269,6 +15731,12 @@ export type TrashMessageResponse = TrashMessageResponses[keyof TrashMessageRespo
 
 export type UntrashMessageData = {
     body?: never;
+    headers?: {
+        /**
+         * The API version of this request and its answer, a date. Without it `apiVersion` of the application applies. The answer names the version in the same header.
+         */
+        'X-InboxCNX-Version'?: string;
+    };
     path: {
         id: string;
     };
@@ -15278,11 +15746,11 @@ export type UntrashMessageData = {
 
 export type UntrashMessageErrors = {
     /**
-     * `invalid_request`: a parameter or the body is not as described, see `issues`
+     * `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
      */
     400: {
         error: {
-            code: 'invalid_request' | (string & {});
+            code: 'invalid_request' | 'unknown_api_version' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -15436,6 +15904,12 @@ export type UntrashMessageResponse = UntrashMessageResponses[keyof UntrashMessag
 
 export type ReportSpamMessageData = {
     body?: never;
+    headers?: {
+        /**
+         * The API version of this request and its answer, a date. Without it `apiVersion` of the application applies. The answer names the version in the same header.
+         */
+        'X-InboxCNX-Version'?: string;
+    };
     path: {
         id: string;
     };
@@ -15445,11 +15919,11 @@ export type ReportSpamMessageData = {
 
 export type ReportSpamMessageErrors = {
     /**
-     * `invalid_request`: a parameter or the body is not as described, see `issues`
+     * `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
      */
     400: {
         error: {
-            code: 'invalid_request' | (string & {});
+            code: 'invalid_request' | 'unknown_api_version' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -15603,6 +16077,12 @@ export type ReportSpamMessageResponse = ReportSpamMessageResponses[keyof ReportS
 
 export type MarkNotSpamMessageData = {
     body?: never;
+    headers?: {
+        /**
+         * The API version of this request and its answer, a date. Without it `apiVersion` of the application applies. The answer names the version in the same header.
+         */
+        'X-InboxCNX-Version'?: string;
+    };
     path: {
         id: string;
     };
@@ -15612,11 +16092,11 @@ export type MarkNotSpamMessageData = {
 
 export type MarkNotSpamMessageErrors = {
     /**
-     * `invalid_request`: a parameter or the body is not as described, see `issues`
+     * `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
      */
     400: {
         error: {
-            code: 'invalid_request' | (string & {});
+            code: 'invalid_request' | 'unknown_api_version' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -15862,6 +16342,10 @@ export type SendMessageData = {
          * Your id for this send, unique per application for 24 hours. A retry with the same key and body returns the first answer and never sends twice.
          */
         'idempotency-key': string;
+        /**
+         * The API version of this request and its answer, a date. Without it `apiVersion` of the application applies. The answer names the version in the same header.
+         */
+        'X-InboxCNX-Version'?: string;
     };
     path: {
         id: string;
@@ -15872,11 +16356,11 @@ export type SendMessageData = {
 
 export type SendMessageErrors = {
     /**
-     * Invalid body, including an inline attachment of a blocked file type, or the `Idempotency-Key` header is missing. `body_too_complex`: the HTML from `body.html` or `body.markdown` nests too deep to convert to text
+     * Invalid body, including an inline attachment of a blocked file type, or the `Idempotency-Key` header is missing. `body_too_complex`: the HTML from `body.html` or `body.markdown` nests too deep to convert to text. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
      */
     400: {
         error: {
-            code: 'body_too_complex' | 'invalid_request' | (string & {});
+            code: 'body_too_complex' | 'invalid_request' | 'unknown_api_version' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -16202,6 +16686,12 @@ export type CreateDraftData = {
          */
         mirrored?: boolean;
     };
+    headers?: {
+        /**
+         * The API version of this request and its answer, a date. Without it `apiVersion` of the application applies. The answer names the version in the same header.
+         */
+        'X-InboxCNX-Version'?: string;
+    };
     path: {
         id: string;
     };
@@ -16211,11 +16701,11 @@ export type CreateDraftData = {
 
 export type CreateDraftErrors = {
     /**
-     * Invalid body. `body_too_complex`
+     * Invalid body. `body_too_complex`. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
      */
     400: {
         error: {
-            code: 'body_too_complex' | 'invalid_request' | (string & {});
+            code: 'body_too_complex' | 'invalid_request' | 'unknown_api_version' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -16427,6 +16917,12 @@ export type CreateDraftResponse = CreateDraftResponses[keyof CreateDraftResponse
 
 export type DeleteDraftData = {
     body?: never;
+    headers?: {
+        /**
+         * The API version of this request and its answer, a date. Without it `apiVersion` of the application applies. The answer names the version in the same header.
+         */
+        'X-InboxCNX-Version'?: string;
+    };
     path: {
         id: string;
     };
@@ -16441,11 +16937,11 @@ export type DeleteDraftData = {
 
 export type DeleteDraftErrors = {
     /**
-     * `invalid_request`: a parameter or the body is not as described, see `issues`
+     * `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
      */
     400: {
         error: {
-            code: 'invalid_request' | (string & {});
+            code: 'invalid_request' | 'unknown_api_version' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -16670,6 +17166,12 @@ export type UpdateDraftData = {
          */
         etag: string;
     };
+    headers?: {
+        /**
+         * The API version of this request and its answer, a date. Without it `apiVersion` of the application applies. The answer names the version in the same header.
+         */
+        'X-InboxCNX-Version'?: string;
+    };
     path: {
         id: string;
     };
@@ -16679,11 +17181,11 @@ export type UpdateDraftData = {
 
 export type UpdateDraftErrors = {
     /**
-     * Invalid body, `etag` missing. `body_too_complex`
+     * Invalid body, `etag` missing. `body_too_complex`. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
      */
     400: {
         error: {
-            code: 'body_too_complex' | 'invalid_request' | (string & {});
+            code: 'body_too_complex' | 'invalid_request' | 'unknown_api_version' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -16905,6 +17407,10 @@ export type SendDraftData = {
          * Your id for this send, unique per application for 24 hours. A retry with the same key and etag returns the first answer and never sends twice.
          */
         'idempotency-key': string;
+        /**
+         * The API version of this request and its answer, a date. Without it `apiVersion` of the application applies. The answer names the version in the same header.
+         */
+        'X-InboxCNX-Version'?: string;
     };
     path: {
         id: string;
@@ -16915,11 +17421,11 @@ export type SendDraftData = {
 
 export type SendDraftErrors = {
     /**
-     * Invalid body, `etag` or the `Idempotency-Key` header missing
+     * Invalid body, `etag` or the `Idempotency-Key` header missing. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
      */
     400: {
         error: {
-            code: 'invalid_request' | (string & {});
+            code: 'invalid_request' | 'unknown_api_version' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -17146,6 +17652,12 @@ export type SendDraftResponse = SendDraftResponses[keyof SendDraftResponses];
 
 export type ListThreadsData = {
     body?: never;
+    headers?: {
+        /**
+         * The API version of this request and its answer, a date. Without it `apiVersion` of the application applies. The answer names the version in the same header.
+         */
+        'X-InboxCNX-Version'?: string;
+    };
     path?: never;
     query?: {
         /**
@@ -17270,11 +17782,11 @@ export type ListThreadsData = {
 
 export type ListThreadsErrors = {
     /**
-     * Invalid query or malformed cursor
+     * Invalid query or malformed cursor. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
      */
     400: {
         error: {
-            code: 'invalid_cursor' | 'invalid_request' | (string & {});
+            code: 'invalid_cursor' | 'invalid_request' | 'unknown_api_version' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -17487,6 +17999,12 @@ export type QueryThreadsData = {
          */
         include?: Array<'total'>;
     };
+    headers?: {
+        /**
+         * The API version of this request and its answer, a date. Without it `apiVersion` of the application applies. The answer names the version in the same header.
+         */
+        'X-InboxCNX-Version'?: string;
+    };
     path?: never;
     query?: never;
     url: '/v1/threads/query';
@@ -17494,11 +18012,11 @@ export type QueryThreadsData = {
 
 export type QueryThreadsErrors = {
     /**
-     * Invalid filter tree, malformed cursor, or a tree past the depth/count limit
+     * Invalid filter tree, malformed cursor, or a tree past the depth/count limit. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
      */
     400: {
         error: {
-            code: 'filter_condition_count_exceeded' | 'filter_depth_exceeded' | 'invalid_cursor' | 'invalid_request' | (string & {});
+            code: 'filter_condition_count_exceeded' | 'filter_depth_exceeded' | 'invalid_cursor' | 'invalid_request' | 'unknown_api_version' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -17716,6 +18234,12 @@ export type QueryThreadsResponse = QueryThreadsResponses[keyof QueryThreadsRespo
 
 export type ListSimilarThreadsData = {
     body?: never;
+    headers?: {
+        /**
+         * The API version of this request and its answer, a date. Without it `apiVersion` of the application applies. The answer names the version in the same header.
+         */
+        'X-InboxCNX-Version'?: string;
+    };
     path: {
         id: string;
     };
@@ -17734,11 +18258,11 @@ export type ListSimilarThreadsData = {
 
 export type ListSimilarThreadsErrors = {
     /**
-     * `mailbox_not_in_group`: the thread’s mailbox is not a member of the group
+     * `mailbox_not_in_group`: the thread’s mailbox is not a member of the group. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
      */
     400: {
         error: {
-            code: 'invalid_request' | 'mailbox_not_in_group' | (string & {});
+            code: 'invalid_request' | 'mailbox_not_in_group' | 'unknown_api_version' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -17875,6 +18399,12 @@ export type ListSimilarThreadsResponse = ListSimilarThreadsResponses[keyof ListS
 
 export type GetThreadData = {
     body?: never;
+    headers?: {
+        /**
+         * The API version of this request and its answer, a date. Without it `apiVersion` of the application applies. The answer names the version in the same header.
+         */
+        'X-InboxCNX-Version'?: string;
+    };
     path: {
         id: string;
     };
@@ -17889,11 +18419,11 @@ export type GetThreadData = {
 
 export type GetThreadErrors = {
     /**
-     * `invalid_request`: a parameter or the body is not as described, see `issues`
+     * `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
      */
     400: {
         error: {
-            code: 'invalid_request' | (string & {});
+            code: 'invalid_request' | 'unknown_api_version' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -18106,6 +18636,12 @@ export type QueryAddressesData = {
          */
         include?: Array<'total'>;
     };
+    headers?: {
+        /**
+         * The API version of this request and its answer, a date. Without it `apiVersion` of the application applies. The answer names the version in the same header.
+         */
+        'X-InboxCNX-Version'?: string;
+    };
     path?: never;
     query?: never;
     url: '/v1/addresses/query';
@@ -18113,11 +18649,11 @@ export type QueryAddressesData = {
 
 export type QueryAddressesErrors = {
     /**
-     * Invalid filter tree, malformed cursor, or a tree past the depth/count limit
+     * Invalid filter tree, malformed cursor, or a tree past the depth/count limit. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
      */
     400: {
         error: {
-            code: 'filter_condition_count_exceeded' | 'filter_depth_exceeded' | 'invalid_cursor' | 'invalid_request' | (string & {});
+            code: 'filter_condition_count_exceeded' | 'filter_depth_exceeded' | 'invalid_cursor' | 'invalid_request' | 'unknown_api_version' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -18284,6 +18820,12 @@ export type QueryAddressesResponse = QueryAddressesResponses[keyof QueryAddresse
 
 export type PatchMessageEnrichmentData = {
     body: EnrichmentPatch;
+    headers?: {
+        /**
+         * The API version of this request and its answer, a date. Without it `apiVersion` of the application applies. The answer names the version in the same header.
+         */
+        'X-InboxCNX-Version'?: string;
+    };
     path: {
         id: string;
     };
@@ -18293,11 +18835,11 @@ export type PatchMessageEnrichmentData = {
 
 export type PatchMessageEnrichmentErrors = {
     /**
-     * The body is not a JSON object
+     * The body is not a JSON object. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
      */
     400: {
         error: {
-            code: 'invalid_request' | (string & {});
+            code: 'invalid_request' | 'unknown_api_version' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -18480,6 +19022,12 @@ export type PatchMessageEnrichmentResponse = PatchMessageEnrichmentResponses[key
 
 export type PatchThreadEnrichmentData = {
     body: EnrichmentPatch;
+    headers?: {
+        /**
+         * The API version of this request and its answer, a date. Without it `apiVersion` of the application applies. The answer names the version in the same header.
+         */
+        'X-InboxCNX-Version'?: string;
+    };
     path: {
         id: string;
     };
@@ -18489,11 +19037,11 @@ export type PatchThreadEnrichmentData = {
 
 export type PatchThreadEnrichmentErrors = {
     /**
-     * The body is not a JSON object
+     * The body is not a JSON object. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
      */
     400: {
         error: {
-            code: 'invalid_request' | (string & {});
+            code: 'invalid_request' | 'unknown_api_version' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -18681,6 +19229,12 @@ export type PatchThreadEnrichmentResponse = PatchThreadEnrichmentResponses[keyof
 
 export type ListMailboxesData = {
     body?: never;
+    headers?: {
+        /**
+         * The API version of this request and its answer, a date. Without it `apiVersion` of the application applies. The answer names the version in the same header.
+         */
+        'X-InboxCNX-Version'?: string;
+    };
     path?: never;
     query?: {
         status?: 'active' | 'revoked' | 'retained';
@@ -18715,11 +19269,11 @@ export type ListMailboxesData = {
 
 export type ListMailboxesErrors = {
     /**
-     * Invalid query or malformed cursor
+     * Invalid query or malformed cursor. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
      */
     400: {
         error: {
-            code: 'invalid_cursor' | 'invalid_request' | (string & {});
+            code: 'invalid_cursor' | 'invalid_request' | 'unknown_api_version' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -18907,6 +19461,12 @@ export type ConnectMailboxData = {
          */
         state?: string;
     };
+    headers?: {
+        /**
+         * The API version of this request and its answer, a date. Without it `apiVersion` of the application applies. The answer names the version in the same header.
+         */
+        'X-InboxCNX-Version'?: string;
+    };
     path?: never;
     query?: never;
     url: '/v1/mailboxes';
@@ -18914,11 +19474,11 @@ export type ConnectMailboxData = {
 
 export type ConnectMailboxErrors = {
     /**
-     * Invalid body, unsupported provider, or a `returnUrl` the application has not registered. `external_tenant_id_required`: a Whitelabel application connects a mailbox only with `externalTenantId`. `external_tenant_id_not_allowed`: a Direct application has no tenants
+     * Invalid body, unsupported provider, or a `returnUrl` the application has not registered. `external_tenant_id_required`: a Whitelabel application connects a mailbox only with `externalTenantId`. `external_tenant_id_not_allowed`: a Direct application has no tenants. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
      */
     400: {
         error: {
-            code: 'external_tenant_id_not_allowed' | 'external_tenant_id_required' | 'invalid_request' | 'provider_not_supported' | 'return_url_not_allowed' | (string & {});
+            code: 'external_tenant_id_not_allowed' | 'external_tenant_id_required' | 'invalid_request' | 'provider_not_supported' | 'return_url_not_allowed' | 'unknown_api_version' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -19094,6 +19654,12 @@ export type ConnectMailboxResponse = ConnectMailboxResponses[keyof ConnectMailbo
 
 export type RevokeMailboxData = {
     body?: never;
+    headers?: {
+        /**
+         * The API version of this request and its answer, a date. Without it `apiVersion` of the application applies. The answer names the version in the same header.
+         */
+        'X-InboxCNX-Version'?: string;
+    };
     path: {
         id: string;
     };
@@ -19112,11 +19678,11 @@ export type RevokeMailboxData = {
 
 export type RevokeMailboxErrors = {
     /**
-     * Invalid query. `external_actor_not_allowed`: a lock takes `externalActorId` only with an API key
+     * Invalid query. `external_actor_not_allowed`: a lock takes `externalActorId` only with an API key. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
      */
     400: {
         error: {
-            code: 'external_actor_not_allowed' | 'invalid_request' | (string & {});
+            code: 'external_actor_not_allowed' | 'invalid_request' | 'unknown_api_version' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -19253,6 +19819,12 @@ export type RevokeMailboxResponse = RevokeMailboxResponses[keyof RevokeMailboxRe
 
 export type GetMailboxData = {
     body?: never;
+    headers?: {
+        /**
+         * The API version of this request and its answer, a date. Without it `apiVersion` of the application applies. The answer names the version in the same header.
+         */
+        'X-InboxCNX-Version'?: string;
+    };
     path: {
         id: string;
     };
@@ -19262,11 +19834,11 @@ export type GetMailboxData = {
 
 export type GetMailboxErrors = {
     /**
-     * Invalid id
+     * Invalid id. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
      */
     400: {
         error: {
-            code: 'invalid_request' | (string & {});
+            code: 'invalid_request' | 'unknown_api_version' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -19413,6 +19985,12 @@ export type UpdateMailboxData = {
          */
         subscribedLabels?: Array<string>;
     };
+    headers?: {
+        /**
+         * The API version of this request and its answer, a date. Without it `apiVersion` of the application applies. The answer names the version in the same header.
+         */
+        'X-InboxCNX-Version'?: string;
+    };
     path: {
         id: string;
     };
@@ -19422,11 +20000,11 @@ export type UpdateMailboxData = {
 
 export type UpdateMailboxErrors = {
     /**
-     * Invalid body. `empty_filter`: no folder and no label. `unknown_labels`: `labels` lists the ids the mailbox does not have
+     * Invalid body. `empty_filter`: no folder and no label. `unknown_labels`: `labels` lists the ids the mailbox does not have. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
      */
     400: {
         error: {
-            code: 'empty_filter' | 'invalid_request' | 'unknown_labels' | (string & {});
+            code: 'empty_filter' | 'invalid_request' | 'unknown_labels' | 'unknown_api_version' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -19628,6 +20206,12 @@ export type CreateAccessTokenData = {
          */
         scopes?: Array<'read:messages' | 'modify:messages' | 'delete:messages' | 'report:spam' | 'send:messages' | 'write:drafts' | 'write:webhooks' | 'write:mailboxes' | 'write:application' | 'write:templates' | 'write:enrichments' | 'read:usage' | 'lock:messages' | 'bypass:lock' | 'hold:messages'>;
     };
+    headers?: {
+        /**
+         * The API version of this request and its answer, a date. Without it `apiVersion` of the application applies. The answer names the version in the same header.
+         */
+        'X-InboxCNX-Version'?: string;
+    };
     path?: never;
     query?: never;
     url: '/v1/mailboxes/token';
@@ -19635,11 +20219,11 @@ export type CreateAccessTokenData = {
 
 export type CreateAccessTokenErrors = {
     /**
-     * Not exactly one of `mailboxId`, `mailboxGroupId` and `externalTenantId`, or `scopes` is empty or names an unknown scope. `external_tenant_id_not_allowed`: a Direct application has no tenants, and a bound key mints no tenant token
+     * Not exactly one of `mailboxId`, `mailboxGroupId` and `externalTenantId`, or `scopes` is empty or names an unknown scope. `external_tenant_id_not_allowed`: a Direct application has no tenants, and a bound key mints no tenant token. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
      */
     400: {
         error: {
-            code: 'external_tenant_id_not_allowed' | 'invalid_request' | (string & {});
+            code: 'external_tenant_id_not_allowed' | 'invalid_request' | 'unknown_api_version' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -19810,6 +20394,12 @@ export type CreateAccessTokenResponse = CreateAccessTokenResponses[keyof CreateA
 
 export type ListMailboxLabelsData = {
     body?: never;
+    headers?: {
+        /**
+         * The API version of this request and its answer, a date. Without it `apiVersion` of the application applies. The answer names the version in the same header.
+         */
+        'X-InboxCNX-Version'?: string;
+    };
     path: {
         id: string;
     };
@@ -19819,11 +20409,11 @@ export type ListMailboxLabelsData = {
 
 export type ListMailboxLabelsErrors = {
     /**
-     * `invalid_request`: a parameter or the body is not as described, see `issues`
+     * `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
      */
     400: {
         error: {
-            code: 'invalid_request' | (string & {});
+            code: 'invalid_request' | 'unknown_api_version' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -19996,6 +20586,12 @@ export type ListMailboxLabelsResponse = ListMailboxLabelsResponses[keyof ListMai
 
 export type CancelBackfillData = {
     body?: never;
+    headers?: {
+        /**
+         * The API version of this request and its answer, a date. Without it `apiVersion` of the application applies. The answer names the version in the same header.
+         */
+        'X-InboxCNX-Version'?: string;
+    };
     path: {
         id: string;
     };
@@ -20005,11 +20601,11 @@ export type CancelBackfillData = {
 
 export type CancelBackfillErrors = {
     /**
-     * `invalid_request`: a parameter or the body is not as described, see `issues`
+     * `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
      */
     400: {
         error: {
-            code: 'invalid_request' | (string & {});
+            code: 'invalid_request' | 'unknown_api_version' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -20138,6 +20734,12 @@ export type CancelBackfillResponse = CancelBackfillResponses[keyof CancelBackfil
 
 export type GetBackfillData = {
     body?: never;
+    headers?: {
+        /**
+         * The API version of this request and its answer, a date. Without it `apiVersion` of the application applies. The answer names the version in the same header.
+         */
+        'X-InboxCNX-Version'?: string;
+    };
     path: {
         id: string;
     };
@@ -20147,11 +20749,11 @@ export type GetBackfillData = {
 
 export type GetBackfillErrors = {
     /**
-     * `invalid_request`: a parameter or the body is not as described, see `issues`
+     * `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
      */
     400: {
         error: {
-            code: 'invalid_request' | (string & {});
+            code: 'invalid_request' | 'unknown_api_version' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -20351,6 +20953,12 @@ export type StartBackfillData = {
         labels?: Array<string>;
         estimatedMessages?: number;
     };
+    headers?: {
+        /**
+         * The API version of this request and its answer, a date. Without it `apiVersion` of the application applies. The answer names the version in the same header.
+         */
+        'X-InboxCNX-Version'?: string;
+    };
     path: {
         id: string;
     };
@@ -20360,11 +20968,11 @@ export type StartBackfillData = {
 
 export type StartBackfillErrors = {
     /**
-     * Invalid range. `invalid_subset`: `roles` or `labels` name something outside the mailbox’s filter, or nothing
+     * Invalid range. `invalid_subset`: `roles` or `labels` name something outside the mailbox’s filter, or nothing. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
      */
     400: {
         error: {
-            code: 'invalid_range' | 'invalid_request' | 'invalid_subset' | (string & {});
+            code: 'invalid_range' | 'invalid_request' | 'invalid_subset' | 'unknown_api_version' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -20596,6 +21204,12 @@ export type StartBackfillResponse = StartBackfillResponses[keyof StartBackfillRe
 
 export type EstimateBackfillData = {
     body?: never;
+    headers?: {
+        /**
+         * The API version of this request and its answer, a date. Without it `apiVersion` of the application applies. The answer names the version in the same header.
+         */
+        'X-InboxCNX-Version'?: string;
+    };
     path: {
         id: string;
     };
@@ -20620,11 +21234,11 @@ export type EstimateBackfillData = {
 
 export type EstimateBackfillErrors = {
     /**
-     * Invalid range. `invalid_subset`: `roles` or `labels` name something outside the mailbox’s filter, or nothing. `invalid_cursor`: not a `nextCursor` of this estimate
+     * Invalid range. `invalid_subset`: `roles` or `labels` name something outside the mailbox’s filter, or nothing. `invalid_cursor`: not a `nextCursor` of this estimate. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
      */
     400: {
         error: {
-            code: 'invalid_cursor' | 'invalid_range' | 'invalid_request' | 'invalid_subset' | (string & {});
+            code: 'invalid_cursor' | 'invalid_range' | 'invalid_request' | 'invalid_subset' | 'unknown_api_version' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -20784,6 +21398,12 @@ export type EstimateBackfillResponse = EstimateBackfillResponses[keyof EstimateB
 
 export type ListBackfillsData = {
     body?: never;
+    headers?: {
+        /**
+         * The API version of this request and its answer, a date. Without it `apiVersion` of the application applies. The answer names the version in the same header.
+         */
+        'X-InboxCNX-Version'?: string;
+    };
     path?: never;
     query?: {
         /**
@@ -20804,11 +21424,11 @@ export type ListBackfillsData = {
 
 export type ListBackfillsErrors = {
     /**
-     * Malformed cursor
+     * Malformed cursor. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
      */
     400: {
         error: {
-            code: 'invalid_cursor' | 'invalid_request' | (string & {});
+            code: 'invalid_cursor' | 'invalid_request' | 'unknown_api_version' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -20997,6 +21617,12 @@ export type ListBackfillsResponse = ListBackfillsResponses[keyof ListBackfillsRe
 
 export type GetStatusData = {
     body?: never;
+    headers?: {
+        /**
+         * The API version of this request and its answer, a date. Without it `apiVersion` of the application applies. The answer names the version in the same header.
+         */
+        'X-InboxCNX-Version'?: string;
+    };
     path?: never;
     query?: {
         /**
@@ -21009,11 +21635,11 @@ export type GetStatusData = {
 
 export type GetStatusErrors = {
     /**
-     * `invalid_request`: a parameter or the body is not as described, see `issues`
+     * `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
      */
     400: {
         error: {
-            code: 'invalid_request' | (string & {});
+            code: 'invalid_request' | 'unknown_api_version' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.
@@ -21169,6 +21795,12 @@ export type GetStatusResponse = GetStatusResponses[keyof GetStatusResponses];
 
 export type GetUsageData = {
     body?: never;
+    headers?: {
+        /**
+         * The API version of this request and its answer, a date. Without it `apiVersion` of the application applies. The answer names the version in the same header.
+         */
+        'X-InboxCNX-Version'?: string;
+    };
     path?: never;
     query?: {
         /**
@@ -21189,11 +21821,11 @@ export type GetUsageData = {
 
 export type GetUsageErrors = {
     /**
-     * Invalid query or malformed cursor
+     * Invalid query or malformed cursor. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
      */
     400: {
         error: {
-            code: 'invalid_cursor' | 'invalid_request' | (string & {});
+            code: 'invalid_cursor' | 'invalid_request' | 'unknown_api_version' | (string & {});
             message: string;
             /**
              * The request, as in `X-Request-Id`. Set on every error. Quote it when you contact support.

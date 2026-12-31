@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import { NAMESPACES } from '../src/generated/operations.gen.js';
 import * as generated from '../src/generated/sdk.gen.js';
-import { InboxCNX, VERSION } from '../src/index.js';
+import { API_VERSION, InboxCNX, VERSION } from '../src/index.js';
 
 function recorder(
   respond: (request: Request) => Response | Promise<Response> = () => Response.json({}),
@@ -31,6 +31,8 @@ describe('InboxCNX', () => {
     expect(requests[0]?.headers.get('authorization')).toBe('Bearer icnx_secret');
     expect(requests[0]?.headers.get('user-agent')).toBe(`inboxcnx-node/${VERSION}`);
     expect(VERSION).toMatch(/^\d+\.\d+\.\d+/);
+    expect(requests[0]?.headers.get('x-inboxcnx-version')).toBe(API_VERSION);
+    expect(API_VERSION).toMatch(/^\d{4}-\d{2}-\d{2}(-\d+)?$/);
   });
 
   it('reaches every operation through the namespace of its tag, once', () => {

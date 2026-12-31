@@ -105,5 +105,36 @@
     "expect": {
       "error": true
     }
+  },
+  {
+    "name": "the library's API version",
+    "now": 1765281600,
+    "secret": "whsec_test",
+    "body": "{\"id\":\"evt_1\",\"type\":\"message.received\",\"createdAt\":\"2025-12-09T12:00:00Z\",\"data\":{\"message\":{\"id\":\"msg_1\"}}}",
+    "header": "t=1765281600,v1=f2229530f4387c3782b759991dd04dd993093ea56a7c26333162c13855c0e876",
+    "version": "{apiVersion}",
+    "expect": {
+      "event": {
+        "id": "evt_1",
+        "type": "message.received",
+        "createdAt": "2025-12-09T12:00:00Z",
+        "data": {
+          "message": {
+            "id": "msg_1"
+          }
+        }
+      }
+    }
+  },
+  {
+    "name": "another API version",
+    "now": 1765281600,
+    "secret": "whsec_test",
+    "body": "{\"id\":\"evt_1\",\"type\":\"message.received\",\"createdAt\":\"2025-12-09T12:00:00Z\",\"data\":{\"message\":{\"id\":\"msg_1\"}}}",
+    "header": "t=1765281600,v1=f2229530f4387c3782b759991dd04dd993093ea56a7c26333162c13855c0e876",
+    "version": "2020-01-01",
+    "expect": {
+      "error": true
+    }
   }
 ]

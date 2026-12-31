@@ -1,6 +1,7 @@
 import { toInboxcnxError } from './errors.js';
 import { createConfig, createClient as createGeneratedClient } from './generated/client/index.js';
 import {
+  API_VERSION,
   BINARY_OPERATIONS,
   IDEMPOTENT_OPERATIONS,
   type InboxCNXOperations,
@@ -52,8 +53,8 @@ type Operations = typeof operations;
 type OperationName = keyof OperationResponses;
 type BinaryOperation = (typeof BINARY_OPERATIONS)[number];
 
-// Set by the client itself, so not part of a call's options. The only header
-// parameter, Idempotency-Key, is filled by the client when missing.
+// Set by the client itself, so not part of a call's options. It also fills both
+// header parameters, X-InboxCNX-Version and a missing Idempotency-Key.
 type ClientManaged =
   'client' | 'throwOnError' | 'responseStyle' | 'fetch' | 'baseUrl' | 'auth' | 'meta';
 type CallOptions<K extends OperationName> = Omit<
@@ -206,7 +207,7 @@ export function bindOperations(options: InboxCNXOptions): InboxCNXOperations {
     createConfig({
       baseUrl: options.baseUrl ?? 'https://api.inboxcnx.com',
       auth: options.apiKey,
-      headers: { 'User-Agent': `inboxcnx-node/${VERSION}` },
+      headers: { 'User-Agent': `inboxcnx-node/${VERSION}`, 'X-InboxCNX-Version': API_VERSION },
       responseStyle: 'data',
       throwOnError: true,
     }),

@@ -154,7 +154,7 @@ export const getWebhookEndpoint = <ThrowOnError extends boolean = false>(options
 /**
  * Update a webhook endpoint
  *
- * Changes a webhook endpoint’s URL, subscribed events or description. Removing an event type cancels the endpoint’s open deliveries of that type. Earlier events are delivered at once only in these cases, from the last 7 days and as long as the content of the event is kept. No endpoint has received it yet: `message.received` of a mail that is not stored and, for an endpoint for the whole application, `usage.period.closed` and `mailbox.revoked`. Only a bound endpoint has received it: an endpoint for the whole application that is new, or newly subscribed to the type, gets it too. For everything else read `GET /v1/messages` and `GET /v1/mailboxes`.
+ * Changes a webhook endpoint’s URL, subscribed events, description or API version. Removing an event type cancels the endpoint’s open deliveries of that type. Earlier events are delivered at once only in these cases, from the last 7 days and as long as the content of the event is kept. No endpoint has received it yet: `message.received` of a mail that is not stored and, for an endpoint for the whole application, `usage.period.closed` and `mailbox.revoked`. Only a bound endpoint has received it: an endpoint for the whole application that is new, or newly subscribed to the type, gets it too. For everything else read `GET /v1/messages` and `GET /v1/mailboxes`.
  */
 export const updateWebhookEndpoint = <ThrowOnError extends boolean = false>(options: Options<UpdateWebhookEndpointData, ThrowOnError>): RequestResult<UpdateWebhookEndpointResponses, UpdateWebhookEndpointErrors, ThrowOnError> => (options.client ?? client).patch<UpdateWebhookEndpointResponses, UpdateWebhookEndpointErrors, ThrowOnError>({
     security: [{
@@ -245,7 +245,7 @@ export const replayDelivery = <ThrowOnError extends boolean = false>(options: Op
 /**
  * Update the application
  *
- * Changes the caller application’s folder filter, the return URLs of the connect flow, or pauses processing for all its mailboxes. A changed folder filter applies to new mail only and backfills nothing. While paused, mail that arrives is skipped, not queued.
+ * Changes the caller application’s folder filter, the return URLs of the connect flow or the API version, or pauses processing for all its mailboxes. A changed folder filter applies to new mail only and backfills nothing. A changed `apiVersion` applies to requests within seconds and to every webhook delivery from then on, retries included. While paused, mail that arrives is skipped, not queued.
  */
 export const updateApplication = <ThrowOnError extends boolean = false>(options: Options<UpdateApplicationData, ThrowOnError>): RequestResult<UpdateApplicationResponses, UpdateApplicationErrors, ThrowOnError> => (options.client ?? client).patch<UpdateApplicationResponses, UpdateApplicationErrors, ThrowOnError>({
     security: [{

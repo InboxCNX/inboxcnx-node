@@ -192,7 +192,12 @@ import { WebhookError, verifyWebhook } from '@inboxcnx/inboxcnx-node';
 
 app.post('/webhooks/inboxcnx', express.raw({ type: 'application/json', limit: '25mb' }), (req, res) => {
   try {
-    const event = verifyWebhook(req.body, req.get('x-inboxcnx-signature'), secret);
+    const event = verifyWebhook(
+      req.body,
+      req.get('x-inboxcnx-signature'),
+      secret,
+      req.get('x-inboxcnx-version'),
+    );
     if (event.type === 'message.received') {
       // event.data.message …
     }
@@ -208,6 +213,13 @@ A webhook can carry up to 2 MiB of text, 2 MiB of HTML and 8 MiB of enrichment,
 so set the body limit of your server to 25 MB. Express accepts only 100 kB by
 default. It answers a larger body with `413`, and InboxCNX does not retry that
 delivery.
+
+A release of this library speaks one version of the InboxCNX API, `API_VERSION`, and
+sends it with every request. Webhooks come in the `apiVersion` of your application, or
+of the endpoint if you set one there. `verifyWebhook` refuses a webhook of another
+version, and InboxCNX repeats it for about 31 hours. When you update to a release
+for a newer API version, raise `apiVersion` in the dashboard or with
+`application.update`: the repeated webhooks then arrive in the new form.
 
 ### Mail structure
 

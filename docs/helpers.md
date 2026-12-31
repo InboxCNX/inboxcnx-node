@@ -20,7 +20,8 @@ response body and fails with an `ApiError` for any status outside 2xx.
 
 Every request to an operation with `security` carries `Authorization`; the
 public `/seal/roots` operations go without. Every request carries
-`User-Agent: inboxcnx-<language>/<version>`.
+`User-Agent: inboxcnx-<language>/<version>` and `X-InboxCNX-Version`, the API
+version the library was generated from (`info.version` of the spec).
 
 Every call also takes, overriding the client's values:
 
@@ -91,15 +92,19 @@ error on a later page surfaces after the items already yielded.
 
 ## Webhook verification
 
-Takes the raw body as received, the `x-inboxcnx-signature` header and the
-endpoint's signing secret, and returns the parsed event or fails.
+Takes the raw body as received, the `x-inboxcnx-signature` header, the
+endpoint's signing secret and the `x-inboxcnx-version` header, and returns the
+parsed event or fails.
 
 The header is `t=<unix seconds>,v1=<hex>[,v1=<hex>]`. Each `v1` is
 HMAC-SHA256, keyed with the secret, over `<t>.<raw body>`. During a secret
 rotation the header carries a `v1` per secret, and any match is enough. The
 check fails when the header has no `t` or no `v1`, when `t` is more than 300
 seconds away from the current time, or when no `v1` matches. MACs are compared
-in constant time.
+in constant time. It also fails when the version header names another API version
+than the library's. The message then names both versions and `apiVersion` of the
+application and of the endpoint as the place to change. A missing version header
+passes.
 
 ## Structure view
 
@@ -165,8 +170,9 @@ On plain data, without a request:
   of the request and `Idempotency-Key` handling.
 - `paginate.json`: the pages in order, the expected items, the cursors sent
   and an error if one ends the iteration.
-- `webhooks.json`: the current time, secret, raw body, header and the expected
-  event, or `error: true`.
+- `webhooks.json`: the current time, secret, raw body, signature header, the
+  version header if there is one (`{apiVersion}` stands for the library's version)
+  and the expected event, or `error: true`.
 - `structure.json`: a structure, thread messages and the expected view.
 - `mail.json`: a mail helper by name, its arguments, the `files` it sends,
   a `toUrl` pattern with `{id}`, the responses in order, and the expected
