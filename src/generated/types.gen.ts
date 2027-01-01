@@ -13,19 +13,30 @@ export type MessageReceivedEvent = {
     id: string;
     createdAt: string;
     applicationId: string;
+    /**
+     * Null for an event about no mailbox.
+     */
     mailboxId: string | null;
+    /**
+     * The tenant of the mailbox. Null in a Direct application and for an event about no mailbox.
+     */
     externalTenantId: string | null;
+    /**
+     * The mailbox’s value when the event was created. A later change does not reach it.
+     */
     externalUserId: string | null;
     type: 'message.received';
     data: {
         message: {
             id: string;
             /**
-             * The InboxCNX thread of the message, as `GET /v1/threads/{id}` reads it. `null` when the provider names no thread, and in a webhook for a mail delivered without being stored.
+             * The InboxCNX thread of the message, as `GET /v1/threads/{id}` reads it. Null when the provider names no thread, and in a webhook for a mail delivered without being stored.
              */
             threadId: string | null;
             /**
-             * Whether InboxCNX stores the message. `false`: delivered without being stored, found with `source=provider`, or past its retention and kept for your `enrichment.application`. Read through the API it carries its ids, thread, provider state and your enrichment, never a stored copy of its content: `GET /v1/messages/{id}` reads it live from the provider and `POST /v1/messages/{id}/import` stores it.
+             * Whether InboxCNX stores the message. False for one that was delivered without being stored, was found at the provider, or is past its retention and kept for your own enrichment.
+             *
+             * Read through the API, such a message carries its ids, thread, provider state and your enrichment, never a stored copy of its content. `GET /v1/messages/{id}` reads it live from the provider, and `POST /v1/messages/{id}/import` stores it.
              */
             stored: boolean;
             providerMessageId: string;
@@ -59,7 +70,7 @@ export type MessageReceivedEvent = {
                 email: string;
             }> | null;
             /**
-             * The `Message-ID` header of the mail in the form `<…>`. `null` when the mail has none or InboxCNX does not know it.
+             * The `Message-ID` header of the mail in the form `<…>`. Null when the mail has none or InboxCNX does not know it.
              */
             internetMessageId: string | null;
             inReplyTo: Array<string> | null;
@@ -75,11 +86,11 @@ export type MessageReceivedEvent = {
             language: string | null;
             preview: string | null;
             /**
-             * `null` when InboxCNX does not know it: a search hit at the provider that is not stored, a mail past its retention, or a mail with too many MIME parts to read.
+             * Null when InboxCNX does not know it: a search hit at the provider that is not stored, a mail past its retention, or a mail with too many MIME parts to read.
              */
             hasAttachment: boolean | null;
             /**
-             * The formats of the mail, each `null` when it has no such part. A webhook always carries `text` and `html`, `GET /v1/messages/{id}` the formats `bodyFormat` asks for; a format not asked for is absent. `truncated` is always present.
+             * The formats of the mail, each null when it has no such part. A webhook always carries text and HTML, a read of the message the formats `bodyFormat` asks for. A format not asked for is absent. `truncated` is always present.
              */
             body: {
                 /**
@@ -87,11 +98,11 @@ export type MessageReceivedEvent = {
                  */
                 text?: string | null;
                 /**
-                 * The HTML part as sent. An embedded image stays a `cid:` link; the attachment with that `cid` serves it through its `downloadUrl`.
+                 * The HTML part as sent. An embedded image stays a cid link: the attachment with that `cid` serves it through its `downloadUrl`.
                  */
                 html?: string | null;
                 /**
-                 * The text or the HTML of the mail is over 2 MiB: `text` holds its first 2 MiB and `html` is `null`. `GET /v1/raw/{id}` serves a stored mail whole.
+                 * The text or the HTML of the mail is over 2 MiB. The text then holds its first 2 MiB and the HTML is null. `GET /v1/raw/{id}` serves a stored mail whole.
                  */
                 truncated: boolean;
             };
@@ -110,7 +121,7 @@ export type MessageReceivedEvent = {
             enrichment: MessageEnrichment;
             enrichmentProvenance: EnrichmentProvenance;
             /**
-             * When the message passed each stage of the pipeline. A webhook carries the stages up to its own creation. `null` for a message read live from the provider.
+             * When the message passed each stage of the pipeline. A webhook carries the stages up to its own creation. Null for a message read live from the provider.
              */
             lifecycle: {
                 providerReceivedAt: string;
@@ -122,28 +133,37 @@ export type MessageReceivedEvent = {
                 webhookDeliveredAt: string | null;
             } | null;
             /**
-             * When the provider state in `keywords` and `labels` was read. It orders webhooks and API answers: take a state only if its `stateAt` is newer than the one you hold. `null` for a mail stored before this was recorded, or for a message not stored whose state the provider did not list; `keywords` and `labels` are then empty.
+             * When the provider state, the keywords and labels, was read. It orders webhooks and API answers: take a state only if its time is newer than the one you hold.
+             *
+             * Null for a mail stored before this was recorded, or for a message not stored whose state the provider did not list. Keywords and labels are then empty.
              */
             stateAt: string | null;
             /**
-             * When the provider deleted the mail. `null` while it exists there.
+             * When the provider deleted the mail. Null while it exists there.
              */
             deletedAt: string | null;
             /**
-             * The lock against deletion, or `null`. `retainUntil` is `null` for a lock without end; a past one locks nothing any more.
+             * The lock against deletion, or null. `retainUntil` is null for a lock without end. A past one locks nothing any more.
              */
             lock: {
                 mode: 'compliance' | 'governance' | (string & {});
                 retainUntil: string | null;
             } | null;
         };
+        /**
+         * Why the mail is delivered now:
+         *
+         * - `live`: the mail just arrived.
+         * - `backfill`: a backfill fetched it.
+         * - `catch_up`: InboxCNX delivers it late, because it held the mail back, for example during a pause, or had missed it.
+         */
         origin: 'live' | 'backfill' | 'catch_up' | (string & {});
     };
 };
 
 export type MessageEnrichment = {
     /**
-     * Your own data: what your enrichment endpoint returned, changed by `PATCH /v1/messages/{id}/enrichment`. Stored only at InboxCNX, never written to the mailbox at the provider. It goes when the mail is no longer stored: a message’s with the message, a thread’s with the thread once its last message is deleted. With retention 0 nothing is stored.
+     * Your own data: what your enrichment endpoint returned, changed by `PATCH /v1/messages/{id}/enrichment`. Stored only at InboxCNX, never written to the mailbox at the provider. A message’s enrichment stays when InboxCNX deletes the stored copy, as long as the mail exists at the provider. If the provider has deleted the mail, it goes with the stored copy. It always goes with the mailbox. A thread’s stays until the mailbox is deleted. What your enrichment endpoint returns for a mail that is not stored reaches you only in its `message.received`.
      */
     application?: {
         [key: string]: unknown;
@@ -182,65 +202,65 @@ export type BuiltinEnrichment = {
             syntax: 'cii' | 'ubl' | (string & {});
             invoice: {
                 /**
-                 * BT-1
+                 * EN 16931 BT-1
                  */
                 number: string | null;
                 /**
-                 * BT-2
+                 * EN 16931 BT-2
                  */
                 issueDate: string | null;
                 /**
-                 * BT-9
+                 * EN 16931 BT-9
                  */
                 dueDate: string | null;
                 /**
-                 * BT-3, e.g. `380` invoice, `381` credit note.
+                 * EN 16931 BT-3, e.g. `380` invoice, `381` credit note.
                  */
                 typeCode: string | null;
                 /**
-                 * BT-5
+                 * EN 16931 BT-5
                  */
                 currency: string | null;
                 /**
-                 * BT-10, the Leitweg-ID in XRechnung.
+                 * EN 16931 BT-10, the Leitweg-ID in XRechnung.
                  */
                 buyerReference: string | null;
                 seller: {
                     /**
-                     * BT-27
+                     * EN 16931 BT-27
                      */
                     name: string | null;
                     /**
-                     * BT-31
+                     * EN 16931 BT-31
                      */
                     vatId: string | null;
                 };
                 buyer: {
                     /**
-                     * BT-44
+                     * EN 16931 BT-44
                      */
                     name: string | null;
                 };
                 totals: {
                     /**
-                     * BT-109, a decimal string as written.
+                     * EN 16931 BT-109, a decimal string as written.
                      */
                     net: string | null;
                     /**
-                     * BT-110, a decimal string as written.
+                     * EN 16931 BT-110, a decimal string as written.
                      */
                     tax: string | null;
                     /**
-                     * BT-112, a decimal string as written.
+                     * EN 16931 BT-112, a decimal string as written.
                      */
                     gross: string | null;
                     /**
-                     * BT-115, a decimal string as written.
+                     * EN 16931 BT-115, a decimal string as written.
                      */
                     payable: string | null;
                 };
                 /**
-                 * BT-84
+                 * EN 16931 BT-84
                  */
                 iban: string | null;
             } | null;
@@ -307,7 +327,7 @@ export type BuiltinEnrichment = {
                 email: string | null;
             } | null;
             /**
-             * `REQUEST`, `CANCEL`, `REPLY`, …
+             * The method, such as REQUEST, CANCEL or REPLY.
              */
             method: string | null;
             status: string | null;
@@ -478,7 +498,7 @@ export type BuiltinEnrichment = {
         error: 'failed' | (string & {});
     };
     /**
-     * Bulk mail: a `List-Unsubscribe` header, `Precedence: bulk` or `list`, or an unsubscribe link in the footer of the HTML body.
+     * Bulk mail: it has a `List-Unsubscribe` header, a `Precedence` header of bulk or list, or an unsubscribe link in the footer of the HTML body.
      */
     newsletter?: {
         /**
@@ -537,17 +557,21 @@ export type BuiltinEnrichment = {
 };
 
 /**
- * Who last wrote each top-level key of your enrichment, keyed like it. A key named in a write gets a new entry even when its value did not change; a deleted key loses its entry. `null` without any key.
+ * Who last wrote each top-level key of your enrichment, keyed like it. A key named in a write gets a new entry even when its value did not change; a deleted key loses its entry. Null without any key.
  */
 export type EnrichmentProvenance = {
     [key: string]: {
         setBy: {
             /**
-             * `enrichment`: your enrichment endpoint. `api_key`: a `PATCH` through the API. `user`: a change in the dashboard.
+             * Who set it:
+             *
+             * - `enrichment`: your enrichment endpoint.
+             * - `api_key`: a change through the API.
+             * - `user`: a change in the dashboard.
              */
             type: 'enrichment' | 'api_key' | 'user' | (string & {});
             /**
-             * The API key’s id, for an access token its parent key’s, or the dashboard user’s id. `null` for `enrichment`, and for data written before this was recorded.
+             * The API key’s id, for an access token its parent key’s, or the dashboard user’s id. Null for `enrichment`, and for data written before this was recorded.
              */
             id: string | null;
         };
@@ -565,19 +589,30 @@ export type MessageUpdatedEvent = {
     id: string;
     createdAt: string;
     applicationId: string;
+    /**
+     * Null for an event about no mailbox.
+     */
     mailboxId: string | null;
+    /**
+     * The tenant of the mailbox. Null in a Direct application and for an event about no mailbox.
+     */
     externalTenantId: string | null;
+    /**
+     * The mailbox’s value when the event was created. A later change does not reach it.
+     */
     externalUserId: string | null;
     type: 'message.updated';
     data: {
         message: {
             id: string;
             /**
-             * The InboxCNX thread of the message, as `GET /v1/threads/{id}` reads it. `null` when the provider names no thread, and in a webhook for a mail delivered without being stored.
+             * The InboxCNX thread of the message, as `GET /v1/threads/{id}` reads it. Null when the provider names no thread, and in a webhook for a mail delivered without being stored.
              */
             threadId: string | null;
             /**
-             * Whether InboxCNX stores the message. `false`: delivered without being stored, found with `source=provider`, or past its retention and kept for your `enrichment.application`. Read through the API it carries its ids, thread, provider state and your enrichment, never a stored copy of its content: `GET /v1/messages/{id}` reads it live from the provider and `POST /v1/messages/{id}/import` stores it.
+             * Whether InboxCNX stores the message. False for one that was delivered without being stored, was found at the provider, or is past its retention and kept for your own enrichment.
+             *
+             * Read through the API, such a message carries its ids, thread, provider state and your enrichment, never a stored copy of its content. `GET /v1/messages/{id}` reads it live from the provider, and `POST /v1/messages/{id}/import` stores it.
              */
             stored: boolean;
             providerMessageId: string;
@@ -590,7 +625,9 @@ export type MessageUpdatedEvent = {
                 custom: Array<string>;
             };
             /**
-             * When the provider state in `keywords` and `labels` was read. It orders webhooks and API answers: take a state only if its `stateAt` is newer than the one you hold. `null` for a mail stored before this was recorded, or for a message not stored whose state the provider did not list; `keywords` and `labels` are then empty.
+             * When the provider state, the keywords and labels, was read. It orders webhooks and API answers: take a state only if its time is newer than the one you hold.
+             *
+             * Null for a mail stored before this was recorded, or for a message not stored whose state the provider did not list. Keywords and labels are then empty.
              */
             stateAt: string | null;
         };
@@ -619,8 +656,17 @@ export type MessageDeletedEvent = {
     id: string;
     createdAt: string;
     applicationId: string;
+    /**
+     * Null for an event about no mailbox.
+     */
     mailboxId: string | null;
+    /**
+     * The tenant of the mailbox. Null in a Direct application and for an event about no mailbox.
+     */
     externalTenantId: string | null;
+    /**
+     * The mailbox’s value when the event was created. A later change does not reach it.
+     */
     externalUserId: string | null;
     type: 'message.deleted';
     data: {
@@ -642,8 +688,17 @@ export type MessagePurgedEvent = {
     id: string;
     createdAt: string;
     applicationId: string;
+    /**
+     * Null for an event about no mailbox.
+     */
     mailboxId: string | null;
+    /**
+     * The tenant of the mailbox. Null in a Direct application and for an event about no mailbox.
+     */
     externalTenantId: string | null;
+    /**
+     * The mailbox’s value when the event was created. A later change does not reach it.
+     */
     externalUserId: string | null;
     type: 'message.purged';
     data: {
@@ -653,7 +708,7 @@ export type MessagePurgedEvent = {
         };
         reason: 'retention' | 'provider_deleted' | 'lock_ended' | (string & {});
         /**
-         * `true`: the id, the thread and your enrichment stay. `GET /v1/messages/{id}` reads the mail at the provider as long as it lies there, with `stored: false`. `false`: `GET /v1/messages/{id}` answers `404`.
+         * Whether the id, the thread and your enrichment stay. If so, `GET /v1/messages/{id}` reads the mail at the provider as long as it lies there. If not, it answers 404.
          */
         enrichmentKept: boolean;
     };
@@ -661,13 +716,23 @@ export type MessagePurgedEvent = {
 
 export type MessageEnrichResponse = {
     /**
-     * Stored on the mail as `enrichment.application`. A JSON object of at most 4 KB serialized and 8 levels deep. Keys `__proto__`, `constructor` and `prototype` are refused, as are strings and keys with `\u0000` or invalid Unicode. Breaking a rule discards the whole response, `threadEnrichment` too. Absent or `null`: nothing to add. Stored only at InboxCNX, never written to the mailbox at the provider. It goes when the mail is no longer stored: a message’s with the message, a thread’s with the thread once its last message is deleted. With retention 0 nothing is stored.
+     * Stored on the mail as `enrichment.application`. Absent or null: nothing to add.
+     *
+     * A JSON object of at most 4 KB serialized and 8 levels deep. The keys `__proto__`, constructor and prototype are refused, as are strings and keys with a null character (`\u0000`) or invalid Unicode. Breaking a rule discards the whole response, the thread enrichment too.
+     *
+     * Stored only at InboxCNX, never written to the mailbox at the provider. A message’s enrichment stays when InboxCNX deletes the stored copy, as long as the mail exists at the provider. If the provider has deleted the mail, it goes with the stored copy. It always goes with the mailbox. A thread’s stays until the mailbox is deleted. What your enrichment endpoint returns for a mail that is not stored reaches you only in its `message.received`.
      */
     enrichment?: {
         [key: string]: unknown;
     } | null;
     /**
-     * Merged into the conversation’s `threadEnrichment` as a JSON Merge Patch (RFC 7396): a key set to `null` is removed, a key left out stays as it is. A JSON object of at most 4 KB serialized and 8 levels deep. Keys `__proto__`, `constructor` and `prototype` are refused, as are strings and keys with `\u0000` or invalid Unicode. The limit holds for the result of the merge. Breaking a rule drops only this part: the mail keeps its `enrichment`, and the delivery log names the rule as `invalid_thread_enrichment: <rule>`. Ignored for a mail without a thread and a mail that is not stored. Absent or `null`: nothing to change. Stored only at InboxCNX, never written to the mailbox at the provider. It goes when the mail is no longer stored: a message’s with the message, a thread’s with the thread once its last message is deleted. With retention 0 nothing is stored.
+     * Merged into the conversation’s `threadEnrichment` as a JSON Merge Patch (RFC 7396): a key set to null is removed, a key left out stays as it is. Absent or null: nothing to change. Ignored for a mail without a thread and a mail that is not stored.
+     *
+     * A JSON object of at most 4 KB serialized and 8 levels deep. The keys `__proto__`, constructor and prototype are refused, as are strings and keys with a null character (`\u0000`) or invalid Unicode. The limit holds for the result of the merge.
+     *
+     * Breaking a rule drops only this part: the mail keeps its own enrichment, and the delivery log names the rule as `invalid_thread_enrichment: <rule>`.
+     *
+     * Stored only at InboxCNX, never written to the mailbox at the provider. A message’s enrichment stays when InboxCNX deletes the stored copy, as long as the mail exists at the provider. If the provider has deleted the mail, it goes with the stored copy. It always goes with the mailbox. A thread’s stays until the mailbox is deleted. What your enrichment endpoint returns for a mail that is not stored reaches you only in its `message.received`.
      */
     threadEnrichment?: {
         [key: string]: unknown;
@@ -681,8 +746,17 @@ export type MessageEnrichEvent = {
     id: string;
     createdAt: string;
     applicationId: string;
+    /**
+     * Null for an event about no mailbox.
+     */
     mailboxId: string | null;
+    /**
+     * The tenant of the mailbox. Null in a Direct application and for an event about no mailbox.
+     */
     externalTenantId: string | null;
+    /**
+     * The mailbox’s value when the event was created. A later change does not reach it.
+     */
     externalUserId: string | null;
     type: 'message.enrich';
     data: {
@@ -719,7 +793,7 @@ export type MessageEnrichEvent = {
                 email: string;
             }> | null;
             /**
-             * The `Message-ID` header of the mail in the form `<…>`. `null` when the mail has none or InboxCNX does not know it.
+             * The `Message-ID` header of the mail in the form `<…>`. Null when the mail has none or InboxCNX does not know it.
              */
             internetMessageId: string | null;
             inReplyTo: Array<string> | null;
@@ -735,11 +809,11 @@ export type MessageEnrichEvent = {
             language: string | null;
             preview: string | null;
             /**
-             * `null` when InboxCNX does not know it: a search hit at the provider that is not stored, a mail past its retention, or a mail with too many MIME parts to read.
+             * Null when InboxCNX does not know it: a search hit at the provider that is not stored, a mail past its retention, or a mail with too many MIME parts to read.
              */
             hasAttachment: boolean | null;
             /**
-             * The formats of the mail, each `null` when it has no such part. A webhook always carries `text` and `html`, `GET /v1/messages/{id}` the formats `bodyFormat` asks for; a format not asked for is absent. `truncated` is always present.
+             * The formats of the mail, each null when it has no such part. A webhook always carries text and HTML, a read of the message the formats `bodyFormat` asks for. A format not asked for is absent. `truncated` is always present.
              */
             body: {
                 /**
@@ -747,11 +821,11 @@ export type MessageEnrichEvent = {
                  */
                 text?: string | null;
                 /**
-                 * The HTML part as sent. An embedded image stays a `cid:` link; the attachment with that `cid` serves it through its `downloadUrl`.
+                 * The HTML part as sent. An embedded image stays a cid link: the attachment with that `cid` serves it through its `downloadUrl`.
                  */
                 html?: string | null;
                 /**
-                 * The text or the HTML of the mail is over 2 MiB: `text` holds its first 2 MiB and `html` is `null`. `GET /v1/raw/{id}` serves a stored mail whole.
+                 * The text or the HTML of the mail is over 2 MiB. The text then holds its first 2 MiB and the HTML is null. `GET /v1/raw/{id}` serves a stored mail whole.
                  */
                 truncated: boolean;
             };
@@ -770,7 +844,7 @@ export type MessageEnrichEvent = {
             enrichment: MessageEnrichment;
             enrichmentProvenance: EnrichmentProvenance;
             /**
-             * When the message passed each stage of the pipeline. A webhook carries the stages up to its own creation. `null` for a message read live from the provider.
+             * When the message passed each stage of the pipeline. A webhook carries the stages up to its own creation. Null for a message read live from the provider.
              */
             lifecycle: {
                 providerReceivedAt: string;
@@ -782,15 +856,17 @@ export type MessageEnrichEvent = {
                 webhookDeliveredAt: string | null;
             } | null;
             /**
-             * When the provider state in `keywords` and `labels` was read. It orders webhooks and API answers: take a state only if its `stateAt` is newer than the one you hold. `null` for a mail stored before this was recorded, or for a message not stored whose state the provider did not list; `keywords` and `labels` are then empty.
+             * When the provider state, the keywords and labels, was read. It orders webhooks and API answers: take a state only if its time is newer than the one you hold.
+             *
+             * Null for a mail stored before this was recorded, or for a message not stored whose state the provider did not list. Keywords and labels are then empty.
              */
             stateAt: string | null;
             /**
-             * When the provider deleted the mail. `null` while it exists there.
+             * When the provider deleted the mail. Null while it exists there.
              */
             deletedAt: string | null;
             /**
-             * The lock against deletion, or `null`. `retainUntil` is `null` for a lock without end; a past one locks nothing any more.
+             * The lock against deletion, or null. `retainUntil` is null for a lock without end. A past one locks nothing any more.
              */
             lock: {
                 mode: 'compliance' | 'governance' | (string & {});
@@ -798,6 +874,9 @@ export type MessageEnrichEvent = {
             } | null;
             draft: Draft;
         };
+        /**
+         * Null, like the other thread fields, for a new conversation, a mail without a thread and a mail that is not stored.
+         */
         threadId: string | null;
         threadEnrichment: {
             [key: string]: unknown;
@@ -819,21 +898,25 @@ export type Draft = {
 
 export type DraftAuthor = {
     /**
-     * `api_key`: a write through the API. `user`: a write in the dashboard. `mailbox`: a change in the mail client.
+     * Who wrote it:
+     *
+     * - `api_key`: a write through the API.
+     * - `user`: a write in the dashboard.
+     * - `mailbox`: a change in the mail client.
      */
     type: 'api_key' | 'user' | 'mailbox' | (string & {});
     /**
-     * The API key’s id, for an access token its parent key’s, or the dashboard user’s id. `null` for `mailbox`, and for data written before this was recorded.
+     * The API key’s id, for an access token its parent key’s, or the dashboard user’s id. Null for `mailbox`, and for data written before this was recorded.
      */
     id: string | null;
     /**
-     * The `externalActorId` of the write, `null` without one.
+     * The `externalActorId` of the write, null without one.
      */
     externalId: string | null;
 };
 
 /**
- * `input` holds what the current content was rendered from: the fields given when the draft was created, each replaced by the last change that gave it. A field never given is absent. `templateId` and `signatureId` are `null` for none. Recipients, `subject`, `fromName` and `attachments` stand on the mail, not in `input`.
+ * What the current content was rendered from: the fields given when the draft was created, each replaced by the last change that gave it. A field never given is absent. The template and signature id are null for none. Recipients, subject, sender name and attachments stand on the mail, not here.
  */
 export type DraftInput = {
     body?: {
@@ -842,12 +925,12 @@ export type DraftInput = {
          */
         text?: string;
         /**
-         * The HTML part, sent as given. Without `text`, InboxCNX adds a text part converted from it: links as `text [url]`, images as their alt text. Refer to an inline attachment as `cid:<cid>`.
+         * The HTML part, sent as given. Without a text part, InboxCNX adds one converted from it: links as `text [url]`, images as their alt text. Refer to an inline attachment as `cid:<cid>`.
          */
         html?: string;
     } | {
         /**
-         * CommonMark with GitHub’s tables, strikethrough and autolinks, sent as an HTML part and a text part converted from that HTML. A single line break stays a line break. Raw HTML passes through. `![alt](cid:<cid>)` shows an inline attachment. Send `markdown` on its own, without `text` or `html`.
+         * CommonMark with GitHub’s tables, strikethrough and autolinks, sent as an HTML part and a text part converted from that HTML. A single line break stays a line break. Raw HTML passes through. `![alt](cid:<cid>)` shows an inline attachment. Send it on its own, without a text or HTML part.
          */
         markdown: string;
     };
@@ -864,7 +947,7 @@ export type DraftInput = {
     forward?: {
         id: string;
         /**
-         * Attach the original’s attachments. Default `true`.
+         * Attach the original’s attachments. Default true.
          */
         includeAttachments?: boolean;
     };
@@ -880,19 +963,30 @@ export type DraftCreatedEvent = {
     id: string;
     createdAt: string;
     applicationId: string;
+    /**
+     * Null for an event about no mailbox.
+     */
     mailboxId: string | null;
+    /**
+     * The tenant of the mailbox. Null in a Direct application and for an event about no mailbox.
+     */
     externalTenantId: string | null;
+    /**
+     * The mailbox’s value when the event was created. A later change does not reach it.
+     */
     externalUserId: string | null;
     type: 'draft.created';
     data: {
         message: {
             id: string;
             /**
-             * The InboxCNX thread of the message, as `GET /v1/threads/{id}` reads it. `null` when the provider names no thread, and in a webhook for a mail delivered without being stored.
+             * The InboxCNX thread of the message, as `GET /v1/threads/{id}` reads it. Null when the provider names no thread, and in a webhook for a mail delivered without being stored.
              */
             threadId: string | null;
             /**
-             * Whether InboxCNX stores the message. `false`: delivered without being stored, found with `source=provider`, or past its retention and kept for your `enrichment.application`. Read through the API it carries its ids, thread, provider state and your enrichment, never a stored copy of its content: `GET /v1/messages/{id}` reads it live from the provider and `POST /v1/messages/{id}/import` stores it.
+             * Whether InboxCNX stores the message. False for one that was delivered without being stored, was found at the provider, or is past its retention and kept for your own enrichment.
+             *
+             * Read through the API, such a message carries its ids, thread, provider state and your enrichment, never a stored copy of its content. `GET /v1/messages/{id}` reads it live from the provider, and `POST /v1/messages/{id}/import` stores it.
              */
             stored: boolean;
             providerMessageId: string;
@@ -926,7 +1020,7 @@ export type DraftCreatedEvent = {
                 email: string;
             }> | null;
             /**
-             * The `Message-ID` header of the mail in the form `<…>`. `null` when the mail has none or InboxCNX does not know it.
+             * The `Message-ID` header of the mail in the form `<…>`. Null when the mail has none or InboxCNX does not know it.
              */
             internetMessageId: string | null;
             inReplyTo: Array<string> | null;
@@ -942,11 +1036,11 @@ export type DraftCreatedEvent = {
             language: string | null;
             preview: string | null;
             /**
-             * `null` when InboxCNX does not know it: a search hit at the provider that is not stored, a mail past its retention, or a mail with too many MIME parts to read.
+             * Null when InboxCNX does not know it: a search hit at the provider that is not stored, a mail past its retention, or a mail with too many MIME parts to read.
              */
             hasAttachment: boolean | null;
             /**
-             * The formats of the mail, each `null` when it has no such part. A webhook always carries `text` and `html`, `GET /v1/messages/{id}` the formats `bodyFormat` asks for; a format not asked for is absent. `truncated` is always present.
+             * The formats of the mail, each null when it has no such part. A webhook always carries text and HTML, a read of the message the formats `bodyFormat` asks for. A format not asked for is absent. `truncated` is always present.
              */
             body: {
                 /**
@@ -954,11 +1048,11 @@ export type DraftCreatedEvent = {
                  */
                 text?: string | null;
                 /**
-                 * The HTML part as sent. An embedded image stays a `cid:` link; the attachment with that `cid` serves it through its `downloadUrl`.
+                 * The HTML part as sent. An embedded image stays a cid link: the attachment with that `cid` serves it through its `downloadUrl`.
                  */
                 html?: string | null;
                 /**
-                 * The text or the HTML of the mail is over 2 MiB: `text` holds its first 2 MiB and `html` is `null`. `GET /v1/raw/{id}` serves a stored mail whole.
+                 * The text or the HTML of the mail is over 2 MiB. The text then holds its first 2 MiB and the HTML is null. `GET /v1/raw/{id}` serves a stored mail whole.
                  */
                 truncated: boolean;
             };
@@ -977,7 +1071,7 @@ export type DraftCreatedEvent = {
             enrichment: MessageEnrichment;
             enrichmentProvenance: EnrichmentProvenance;
             /**
-             * When the message passed each stage of the pipeline. A webhook carries the stages up to its own creation. `null` for a message read live from the provider.
+             * When the message passed each stage of the pipeline. A webhook carries the stages up to its own creation. Null for a message read live from the provider.
              */
             lifecycle: {
                 providerReceivedAt: string;
@@ -989,15 +1083,17 @@ export type DraftCreatedEvent = {
                 webhookDeliveredAt: string | null;
             } | null;
             /**
-             * When the provider state in `keywords` and `labels` was read. It orders webhooks and API answers: take a state only if its `stateAt` is newer than the one you hold. `null` for a mail stored before this was recorded, or for a message not stored whose state the provider did not list; `keywords` and `labels` are then empty.
+             * When the provider state, the keywords and labels, was read. It orders webhooks and API answers: take a state only if its time is newer than the one you hold.
+             *
+             * Null for a mail stored before this was recorded, or for a message not stored whose state the provider did not list. Keywords and labels are then empty.
              */
             stateAt: string | null;
             /**
-             * When the provider deleted the mail. `null` while it exists there.
+             * When the provider deleted the mail. Null while it exists there.
              */
             deletedAt: string | null;
             /**
-             * The lock against deletion, or `null`. `retainUntil` is `null` for a lock without end; a past one locks nothing any more.
+             * The lock against deletion, or null. `retainUntil` is null for a lock without end. A past one locks nothing any more.
              */
             lock: {
                 mode: 'compliance' | 'governance' | (string & {});
@@ -1015,19 +1111,30 @@ export type DraftUpdatedEvent = {
     id: string;
     createdAt: string;
     applicationId: string;
+    /**
+     * Null for an event about no mailbox.
+     */
     mailboxId: string | null;
+    /**
+     * The tenant of the mailbox. Null in a Direct application and for an event about no mailbox.
+     */
     externalTenantId: string | null;
+    /**
+     * The mailbox’s value when the event was created. A later change does not reach it.
+     */
     externalUserId: string | null;
     type: 'draft.updated';
     data: {
         message: {
             id: string;
             /**
-             * The InboxCNX thread of the message, as `GET /v1/threads/{id}` reads it. `null` when the provider names no thread, and in a webhook for a mail delivered without being stored.
+             * The InboxCNX thread of the message, as `GET /v1/threads/{id}` reads it. Null when the provider names no thread, and in a webhook for a mail delivered without being stored.
              */
             threadId: string | null;
             /**
-             * Whether InboxCNX stores the message. `false`: delivered without being stored, found with `source=provider`, or past its retention and kept for your `enrichment.application`. Read through the API it carries its ids, thread, provider state and your enrichment, never a stored copy of its content: `GET /v1/messages/{id}` reads it live from the provider and `POST /v1/messages/{id}/import` stores it.
+             * Whether InboxCNX stores the message. False for one that was delivered without being stored, was found at the provider, or is past its retention and kept for your own enrichment.
+             *
+             * Read through the API, such a message carries its ids, thread, provider state and your enrichment, never a stored copy of its content. `GET /v1/messages/{id}` reads it live from the provider, and `POST /v1/messages/{id}/import` stores it.
              */
             stored: boolean;
             providerMessageId: string;
@@ -1061,7 +1168,7 @@ export type DraftUpdatedEvent = {
                 email: string;
             }> | null;
             /**
-             * The `Message-ID` header of the mail in the form `<…>`. `null` when the mail has none or InboxCNX does not know it.
+             * The `Message-ID` header of the mail in the form `<…>`. Null when the mail has none or InboxCNX does not know it.
              */
             internetMessageId: string | null;
             inReplyTo: Array<string> | null;
@@ -1077,11 +1184,11 @@ export type DraftUpdatedEvent = {
             language: string | null;
             preview: string | null;
             /**
-             * `null` when InboxCNX does not know it: a search hit at the provider that is not stored, a mail past its retention, or a mail with too many MIME parts to read.
+             * Null when InboxCNX does not know it: a search hit at the provider that is not stored, a mail past its retention, or a mail with too many MIME parts to read.
              */
             hasAttachment: boolean | null;
             /**
-             * The formats of the mail, each `null` when it has no such part. A webhook always carries `text` and `html`, `GET /v1/messages/{id}` the formats `bodyFormat` asks for; a format not asked for is absent. `truncated` is always present.
+             * The formats of the mail, each null when it has no such part. A webhook always carries text and HTML, a read of the message the formats `bodyFormat` asks for. A format not asked for is absent. `truncated` is always present.
              */
             body: {
                 /**
@@ -1089,11 +1196,11 @@ export type DraftUpdatedEvent = {
                  */
                 text?: string | null;
                 /**
-                 * The HTML part as sent. An embedded image stays a `cid:` link; the attachment with that `cid` serves it through its `downloadUrl`.
+                 * The HTML part as sent. An embedded image stays a cid link: the attachment with that `cid` serves it through its `downloadUrl`.
                  */
                 html?: string | null;
                 /**
-                 * The text or the HTML of the mail is over 2 MiB: `text` holds its first 2 MiB and `html` is `null`. `GET /v1/raw/{id}` serves a stored mail whole.
+                 * The text or the HTML of the mail is over 2 MiB. The text then holds its first 2 MiB and the HTML is null. `GET /v1/raw/{id}` serves a stored mail whole.
                  */
                 truncated: boolean;
             };
@@ -1112,7 +1219,7 @@ export type DraftUpdatedEvent = {
             enrichment: MessageEnrichment;
             enrichmentProvenance: EnrichmentProvenance;
             /**
-             * When the message passed each stage of the pipeline. A webhook carries the stages up to its own creation. `null` for a message read live from the provider.
+             * When the message passed each stage of the pipeline. A webhook carries the stages up to its own creation. Null for a message read live from the provider.
              */
             lifecycle: {
                 providerReceivedAt: string;
@@ -1124,15 +1231,17 @@ export type DraftUpdatedEvent = {
                 webhookDeliveredAt: string | null;
             } | null;
             /**
-             * When the provider state in `keywords` and `labels` was read. It orders webhooks and API answers: take a state only if its `stateAt` is newer than the one you hold. `null` for a mail stored before this was recorded, or for a message not stored whose state the provider did not list; `keywords` and `labels` are then empty.
+             * When the provider state, the keywords and labels, was read. It orders webhooks and API answers: take a state only if its time is newer than the one you hold.
+             *
+             * Null for a mail stored before this was recorded, or for a message not stored whose state the provider did not list. Keywords and labels are then empty.
              */
             stateAt: string | null;
             /**
-             * When the provider deleted the mail. `null` while it exists there.
+             * When the provider deleted the mail. Null while it exists there.
              */
             deletedAt: string | null;
             /**
-             * The lock against deletion, or `null`. `retainUntil` is `null` for a lock without end; a past one locks nothing any more.
+             * The lock against deletion, or null. `retainUntil` is null for a lock without end. A past one locks nothing any more.
              */
             lock: {
                 mode: 'compliance' | 'governance' | (string & {});
@@ -1150,19 +1259,30 @@ export type DraftSentEvent = {
     id: string;
     createdAt: string;
     applicationId: string;
+    /**
+     * Null for an event about no mailbox.
+     */
     mailboxId: string | null;
+    /**
+     * The tenant of the mailbox. Null in a Direct application and for an event about no mailbox.
+     */
     externalTenantId: string | null;
+    /**
+     * The mailbox’s value when the event was created. A later change does not reach it.
+     */
     externalUserId: string | null;
     type: 'draft.sent';
     data: {
         message: {
             id: string;
             /**
-             * The InboxCNX thread of the message, as `GET /v1/threads/{id}` reads it. `null` when the provider names no thread, and in a webhook for a mail delivered without being stored.
+             * The InboxCNX thread of the message, as `GET /v1/threads/{id}` reads it. Null when the provider names no thread, and in a webhook for a mail delivered without being stored.
              */
             threadId: string | null;
             /**
-             * Whether InboxCNX stores the message. `false`: delivered without being stored, found with `source=provider`, or past its retention and kept for your `enrichment.application`. Read through the API it carries its ids, thread, provider state and your enrichment, never a stored copy of its content: `GET /v1/messages/{id}` reads it live from the provider and `POST /v1/messages/{id}/import` stores it.
+             * Whether InboxCNX stores the message. False for one that was delivered without being stored, was found at the provider, or is past its retention and kept for your own enrichment.
+             *
+             * Read through the API, such a message carries its ids, thread, provider state and your enrichment, never a stored copy of its content. `GET /v1/messages/{id}` reads it live from the provider, and `POST /v1/messages/{id}/import` stores it.
              */
             stored: boolean;
             providerMessageId: string;
@@ -1196,7 +1316,7 @@ export type DraftSentEvent = {
                 email: string;
             }> | null;
             /**
-             * The `Message-ID` header of the mail in the form `<…>`. `null` when the mail has none or InboxCNX does not know it.
+             * The `Message-ID` header of the mail in the form `<…>`. Null when the mail has none or InboxCNX does not know it.
              */
             internetMessageId: string | null;
             inReplyTo: Array<string> | null;
@@ -1212,11 +1332,11 @@ export type DraftSentEvent = {
             language: string | null;
             preview: string | null;
             /**
-             * `null` when InboxCNX does not know it: a search hit at the provider that is not stored, a mail past its retention, or a mail with too many MIME parts to read.
+             * Null when InboxCNX does not know it: a search hit at the provider that is not stored, a mail past its retention, or a mail with too many MIME parts to read.
              */
             hasAttachment: boolean | null;
             /**
-             * The formats of the mail, each `null` when it has no such part. A webhook always carries `text` and `html`, `GET /v1/messages/{id}` the formats `bodyFormat` asks for; a format not asked for is absent. `truncated` is always present.
+             * The formats of the mail, each null when it has no such part. A webhook always carries text and HTML, a read of the message the formats `bodyFormat` asks for. A format not asked for is absent. `truncated` is always present.
              */
             body: {
                 /**
@@ -1224,11 +1344,11 @@ export type DraftSentEvent = {
                  */
                 text?: string | null;
                 /**
-                 * The HTML part as sent. An embedded image stays a `cid:` link; the attachment with that `cid` serves it through its `downloadUrl`.
+                 * The HTML part as sent. An embedded image stays a cid link: the attachment with that `cid` serves it through its `downloadUrl`.
                  */
                 html?: string | null;
                 /**
-                 * The text or the HTML of the mail is over 2 MiB: `text` holds its first 2 MiB and `html` is `null`. `GET /v1/raw/{id}` serves a stored mail whole.
+                 * The text or the HTML of the mail is over 2 MiB. The text then holds its first 2 MiB and the HTML is null. `GET /v1/raw/{id}` serves a stored mail whole.
                  */
                 truncated: boolean;
             };
@@ -1247,7 +1367,7 @@ export type DraftSentEvent = {
             enrichment: MessageEnrichment;
             enrichmentProvenance: EnrichmentProvenance;
             /**
-             * When the message passed each stage of the pipeline. A webhook carries the stages up to its own creation. `null` for a message read live from the provider.
+             * When the message passed each stage of the pipeline. A webhook carries the stages up to its own creation. Null for a message read live from the provider.
              */
             lifecycle: {
                 providerReceivedAt: string;
@@ -1259,15 +1379,17 @@ export type DraftSentEvent = {
                 webhookDeliveredAt: string | null;
             } | null;
             /**
-             * When the provider state in `keywords` and `labels` was read. It orders webhooks and API answers: take a state only if its `stateAt` is newer than the one you hold. `null` for a mail stored before this was recorded, or for a message not stored whose state the provider did not list; `keywords` and `labels` are then empty.
+             * When the provider state, the keywords and labels, was read. It orders webhooks and API answers: take a state only if its time is newer than the one you hold.
+             *
+             * Null for a mail stored before this was recorded, or for a message not stored whose state the provider did not list. Keywords and labels are then empty.
              */
             stateAt: string | null;
             /**
-             * When the provider deleted the mail. `null` while it exists there.
+             * When the provider deleted the mail. Null while it exists there.
              */
             deletedAt: string | null;
             /**
-             * The lock against deletion, or `null`. `retainUntil` is `null` for a lock without end; a past one locks nothing any more.
+             * The lock against deletion, or null. `retainUntil` is null for a lock without end. A past one locks nothing any more.
              */
             lock: {
                 mode: 'compliance' | 'governance' | (string & {});
@@ -1285,8 +1407,17 @@ export type DraftDeletedEvent = {
     id: string;
     createdAt: string;
     applicationId: string;
+    /**
+     * Null for an event about no mailbox.
+     */
     mailboxId: string | null;
+    /**
+     * The tenant of the mailbox. Null in a Direct application and for an event about no mailbox.
+     */
     externalTenantId: string | null;
+    /**
+     * The mailbox’s value when the event was created. A later change does not reach it.
+     */
     externalUserId: string | null;
     type: 'draft.deleted';
     data: {
@@ -1308,8 +1439,17 @@ export type UsagePeriodClosedEvent = {
     id: string;
     createdAt: string;
     applicationId: string;
+    /**
+     * Null for an event about no mailbox.
+     */
     mailboxId: string | null;
+    /**
+     * The tenant of the mailbox. Null in a Direct application and for an event about no mailbox.
+     */
     externalTenantId: string | null;
+    /**
+     * The mailbox’s value when the event was created. A later change does not reach it.
+     */
     externalUserId: string | null;
     type: 'usage.period.closed';
     data: {
@@ -1339,15 +1479,24 @@ export type MailboxRevokedEvent = {
     id: string;
     createdAt: string;
     applicationId: string;
+    /**
+     * Null for an event about no mailbox.
+     */
     mailboxId: string | null;
+    /**
+     * The tenant of the mailbox. Null in a Direct application and for an event about no mailbox.
+     */
     externalTenantId: string | null;
+    /**
+     * The mailbox’s value when the event was created. A later change does not reach it.
+     */
     externalUserId: string | null;
     type: 'mailbox.revoked';
     data: {
         revokedAt: string;
         reason: 'requested' | 'connection_error_timeout' | (string & {});
         /**
-         * `retained`: locked mail of the mailbox stays until its lock ends.
+         * `retained`: mail under a lock or a legal hold stays until that ends.
          */
         status: 'revoked' | 'retained' | (string & {});
     };
@@ -1360,8 +1509,17 @@ export type MailboxErrorEvent = {
     id: string;
     createdAt: string;
     applicationId: string;
+    /**
+     * Null for an event about no mailbox.
+     */
     mailboxId: string | null;
+    /**
+     * The tenant of the mailbox. Null in a Direct application and for an event about no mailbox.
+     */
     externalTenantId: string | null;
+    /**
+     * The mailbox’s value when the event was created. A later change does not reach it.
+     */
     externalUserId: string | null;
     type: 'mailbox.error';
     data: {
@@ -1381,8 +1539,17 @@ export type MailboxRestoredEvent = {
     id: string;
     createdAt: string;
     applicationId: string;
+    /**
+     * Null for an event about no mailbox.
+     */
     mailboxId: string | null;
+    /**
+     * The tenant of the mailbox. Null in a Direct application and for an event about no mailbox.
+     */
     externalTenantId: string | null;
+    /**
+     * The mailbox’s value when the event was created. A later change does not reach it.
+     */
     externalUserId: string | null;
     type: 'mailbox.restored';
     data: {
@@ -1402,8 +1569,17 @@ export type MailboxRevocationScheduledEvent = {
     id: string;
     createdAt: string;
     applicationId: string;
+    /**
+     * Null for an event about no mailbox.
+     */
     mailboxId: string | null;
+    /**
+     * The tenant of the mailbox. Null in a Direct application and for an event about no mailbox.
+     */
     externalTenantId: string | null;
+    /**
+     * The mailbox’s value when the event was created. A later change does not reach it.
+     */
     externalUserId: string | null;
     type: 'mailbox.revocation_scheduled';
     data: {
@@ -1424,13 +1600,25 @@ export type MailboxCapReachedEvent = {
     id: string;
     createdAt: string;
     applicationId: string;
+    /**
+     * Null for an event about no mailbox.
+     */
     mailboxId: string | null;
+    /**
+     * The tenant of the mailbox. Null in a Direct application and for an event about no mailbox.
+     */
     externalTenantId: string | null;
+    /**
+     * The mailbox’s value when the event was created. A later change does not reach it.
+     */
     externalUserId: string | null;
     type: 'mailbox.cap_reached';
     data: {
         cap: 'messages' | 'storage' | 'sent' | (string & {});
         limit: number;
+        /**
+         * The month in UTC, `YYYY-MM`.
+         */
         period: string;
         profileKey: string;
     };
@@ -1443,8 +1631,17 @@ export type MailboxCreatedEvent = {
     id: string;
     createdAt: string;
     applicationId: string;
+    /**
+     * Null for an event about no mailbox.
+     */
     mailboxId: string | null;
+    /**
+     * The tenant of the mailbox. Null in a Direct application and for an event about no mailbox.
+     */
     externalTenantId: string | null;
+    /**
+     * The mailbox’s value when the event was created. A later change does not reach it.
+     */
     externalUserId: string | null;
     type: 'mailbox.created';
     data: {
@@ -1463,8 +1660,17 @@ export type MailboxBackfillCompletedEvent = {
     id: string;
     createdAt: string;
     applicationId: string;
+    /**
+     * Null for an event about no mailbox.
+     */
     mailboxId: string | null;
+    /**
+     * The tenant of the mailbox. Null in a Direct application and for an event about no mailbox.
+     */
     externalTenantId: string | null;
+    /**
+     * The mailbox’s value when the event was created. A later change does not reach it.
+     */
     externalUserId: string | null;
     type: 'mailbox.backfill_completed';
     data: {
@@ -1477,7 +1683,7 @@ export type MailboxBackfillCompletedEvent = {
         roles: Array<string> | null;
         labels: Array<string> | null;
         /**
-         * In `mailbox.backfill_completed` always `done` or `cancelled`.
+         * In `mailbox.backfill_completed` always done or cancelled.
          */
         status: 'running' | 'done' | 'cancelled' | (string & {});
         /**
@@ -1489,7 +1695,7 @@ export type MailboxBackfillCompletedEvent = {
          */
         published: number;
         /**
-         * The number expected for `listed`: progress is `listed / estimatedMessages`. `null` without an exact count.
+         * The number expected for `listed`: the two together give the progress. Null without an exact count.
          */
         estimatedMessages: number | null;
         createdAt: string;
@@ -1504,8 +1710,17 @@ export type SealRootCreatedEvent = {
     id: string;
     createdAt: string;
     applicationId: string;
+    /**
+     * Null for an event about no mailbox.
+     */
     mailboxId: string | null;
+    /**
+     * The tenant of the mailbox. Null in a Direct application and for an event about no mailbox.
+     */
     externalTenantId: string | null;
+    /**
+     * The mailbox’s value when the event was created. A later change does not reach it.
+     */
     externalUserId: string | null;
     type: 'seal.root.created';
     data: {
@@ -1533,7 +1748,7 @@ export type V1MeResponse = {
      */
     mailboxGroupId?: string;
     /**
-     * Only for a token of a tenant.
+     * Only for a token of a tenant, and on `GET /v1/me` for one minted with it.
      */
     externalTenantId?: string;
 };
@@ -1543,7 +1758,12 @@ export type V1MeResponse = {
  */
 export type ImapProviderHints = {
     /**
-     * `required`: the provider always wants an app password for mail programs. `required_with_2fa`: when the account has two-step sign-in on. `available`: offered, not required. `unknown`: not known.
+     * Whether the provider wants an app password for mail programs:
+     *
+     * - `required`: always.
+     * - `required_with_2fa`: when the account has two-step sign-in on.
+     * - `available`: offered, not required.
+     * - `unknown`: not known.
      */
     appPassword: 'required' | 'required_with_2fa' | 'available' | 'unknown' | (string & {});
     /**
@@ -1555,7 +1775,7 @@ export type ImapProviderHints = {
      */
     imapMustBeEnabled: boolean;
     /**
-     * The provider’s own guide, `null` without one.
+     * The provider’s own guide, null without one.
      */
     guideUrl: string | null;
 } | null;
@@ -1564,7 +1784,7 @@ export type MailboxGroup = {
     id: string;
     name: string;
     /**
-     * The tenant the group belongs to in a Whitelabel application, `null` in Direct.
+     * The tenant the group belongs to in a Whitelabel application, null in Direct.
      */
     externalTenantId: string | null;
     mailboxes: Array<{
@@ -1579,11 +1799,13 @@ export type Message = {
     id: string;
     mailboxId: string;
     /**
-     * The InboxCNX thread of the message, as `GET /v1/threads/{id}` reads it. `null` when the provider names no thread, and in a webhook for a mail delivered without being stored.
+     * The InboxCNX thread of the message, as `GET /v1/threads/{id}` reads it. Null when the provider names no thread, and in a webhook for a mail delivered without being stored.
      */
     threadId: string | null;
     /**
-     * Whether InboxCNX stores the message. `false`: delivered without being stored, found with `source=provider`, or past its retention and kept for your `enrichment.application`. Read through the API it carries its ids, thread, provider state and your enrichment, never a stored copy of its content: `GET /v1/messages/{id}` reads it live from the provider and `POST /v1/messages/{id}/import` stores it.
+     * Whether InboxCNX stores the message. False for one that was delivered without being stored, was found at the provider, or is past its retention and kept for your own enrichment.
+     *
+     * Read through the API, such a message carries its ids, thread, provider state and your enrichment, never a stored copy of its content. `GET /v1/messages/{id}` reads it live from the provider, and `POST /v1/messages/{id}/import` stores it.
      */
     stored: boolean;
     providerMessageId: string;
@@ -1617,7 +1839,7 @@ export type Message = {
         email: string;
     }> | null;
     /**
-     * The `Message-ID` header of the mail in the form `<…>`. `null` when the mail has none or InboxCNX does not know it.
+     * The `Message-ID` header of the mail in the form `<…>`. Null when the mail has none or InboxCNX does not know it.
      */
     internetMessageId: string | null;
     inReplyTo: Array<string> | null;
@@ -1633,11 +1855,11 @@ export type Message = {
     language: string | null;
     preview: string | null;
     /**
-     * `null` when InboxCNX does not know it: a search hit at the provider that is not stored, a mail past its retention, or a mail with too many MIME parts to read.
+     * Null when InboxCNX does not know it: a search hit at the provider that is not stored, a mail past its retention, or a mail with too many MIME parts to read.
      */
     hasAttachment: boolean | null;
     /**
-     * The formats of the mail, each `null` when it has no such part. A webhook always carries `text` and `html`, `GET /v1/messages/{id}` the formats `bodyFormat` asks for; a format not asked for is absent. `truncated` is always present.
+     * The formats of the mail, each null when it has no such part. A webhook always carries text and HTML, a read of the message the formats `bodyFormat` asks for. A format not asked for is absent. `truncated` is always present.
      */
     body: {
         /**
@@ -1645,15 +1867,19 @@ export type Message = {
          */
         text?: string | null;
         /**
-         * The HTML part as sent. An embedded image stays a `cid:` link; the attachment with that `cid` serves it through its `downloadUrl`.
+         * The HTML part as sent. An embedded image stays a cid link: the attachment with that `cid` serves it through its `downloadUrl`.
          */
         html?: string | null;
         /**
-         * The body as CommonMark with GFM tables, generated on read from `html`, or from `text` when the mail has no HTML or its HTML is larger than 1 MiB or nested too deep. Text is backslash-escaped, so it never forms raw HTML, a link or emphasis. Links keep their URL only for `http`, `https` and `mailto`, images only for `http`, `https` and `cid:` (the attachment with that `cid` serves it); any other link or image is reduced to its text. Remote images are not removed: whether they load is the client’s decision, as for `html`. `null` when the mail has neither HTML nor text.
+         * The body as CommonMark with GFM tables, generated on read from the HTML. It comes from the text when the mail has no HTML or its HTML is larger than 1 MiB or nested too deep. Text is backslash-escaped, so it never forms raw HTML, a link or emphasis.
+         *
+         * Links keep their URL only for http, https and mailto, images only for http, https and cid (the attachment with that `cid` serves it). Any other link or image is reduced to its text. Remote images are not removed: whether they load is the client’s decision, as for the HTML.
+         *
+         * Null when the mail has neither HTML nor text.
          */
         markdown?: string | null;
         /**
-         * The text or the HTML of the mail is over 2 MiB: `text` holds its first 2 MiB and `html` is `null`. `GET /v1/raw/{id}` serves a stored mail whole.
+         * The text or the HTML of the mail is over 2 MiB. The text then holds its first 2 MiB and the HTML is null. `GET /v1/raw/{id}` serves a stored mail whole.
          */
         truncated: boolean;
     };
@@ -1672,7 +1898,7 @@ export type Message = {
     enrichment: MessageEnrichment;
     enrichmentProvenance: EnrichmentProvenance;
     /**
-     * When the message passed each stage of the pipeline. A webhook carries the stages up to its own creation. `null` for a message read live from the provider.
+     * When the message passed each stage of the pipeline. A webhook carries the stages up to its own creation. Null for a message read live from the provider.
      */
     lifecycle: {
         providerReceivedAt: string;
@@ -1684,15 +1910,17 @@ export type Message = {
         webhookDeliveredAt: string | null;
     } | null;
     /**
-     * When the provider state in `keywords` and `labels` was read. It orders webhooks and API answers: take a state only if its `stateAt` is newer than the one you hold. `null` for a mail stored before this was recorded, or for a message not stored whose state the provider did not list; `keywords` and `labels` are then empty.
+     * When the provider state, the keywords and labels, was read. It orders webhooks and API answers: take a state only if its time is newer than the one you hold.
+     *
+     * Null for a mail stored before this was recorded, or for a message not stored whose state the provider did not list. Keywords and labels are then empty.
      */
     stateAt: string | null;
     /**
-     * When the provider deleted the mail. `null` while it exists there.
+     * When the provider deleted the mail. Null while it exists there.
      */
     deletedAt: string | null;
     /**
-     * The lock against deletion, or `null`. `retainUntil` is `null` for a lock without end; a past one locks nothing any more.
+     * The lock against deletion, or null. `retainUntil` is null for a lock without end. A past one locks nothing any more.
      */
     lock: {
         mode: 'compliance' | 'governance' | (string & {});
@@ -1716,11 +1944,13 @@ export type MessageSummary = {
     id: string;
     mailboxId: string;
     /**
-     * The InboxCNX thread of the message, as `GET /v1/threads/{id}` reads it. `null` when the provider names no thread, and in a webhook for a mail delivered without being stored.
+     * The InboxCNX thread of the message, as `GET /v1/threads/{id}` reads it. Null when the provider names no thread, and in a webhook for a mail delivered without being stored.
      */
     threadId: string | null;
     /**
-     * Whether InboxCNX stores the message. `false`: delivered without being stored, found with `source=provider`, or past its retention and kept for your `enrichment.application`. Read through the API it carries its ids, thread, provider state and your enrichment, never a stored copy of its content: `GET /v1/messages/{id}` reads it live from the provider and `POST /v1/messages/{id}/import` stores it.
+     * Whether InboxCNX stores the message. False for one that was delivered without being stored, was found at the provider, or is past its retention and kept for your own enrichment.
+     *
+     * Read through the API, such a message carries its ids, thread, provider state and your enrichment, never a stored copy of its content. `GET /v1/messages/{id}` reads it live from the provider, and `POST /v1/messages/{id}/import` stores it.
      */
     stored: boolean;
     providerMessageId: string;
@@ -1754,7 +1984,7 @@ export type MessageSummary = {
         email: string;
     }> | null;
     /**
-     * The `Message-ID` header of the mail in the form `<…>`. `null` when the mail has none or InboxCNX does not know it.
+     * The `Message-ID` header of the mail in the form `<…>`. Null when the mail has none or InboxCNX does not know it.
      */
     internetMessageId: string | null;
     inReplyTo: Array<string> | null;
@@ -1770,7 +2000,7 @@ export type MessageSummary = {
     language: string | null;
     preview: string | null;
     /**
-     * `null` when InboxCNX does not know it: a search hit at the provider that is not stored, a mail past its retention, or a mail with too many MIME parts to read.
+     * Null when InboxCNX does not know it: a search hit at the provider that is not stored, a mail past its retention, or a mail with too many MIME parts to read.
      */
     hasAttachment: boolean | null;
     raw: {
@@ -1779,15 +2009,17 @@ export type MessageSummary = {
     enrichment: MessageEnrichment;
     enrichmentProvenance: EnrichmentProvenance;
     /**
-     * When the provider state in `keywords` and `labels` was read. It orders webhooks and API answers: take a state only if its `stateAt` is newer than the one you hold. `null` for a mail stored before this was recorded, or for a message not stored whose state the provider did not list; `keywords` and `labels` are then empty.
+     * When the provider state, the keywords and labels, was read. It orders webhooks and API answers: take a state only if its time is newer than the one you hold.
+     *
+     * Null for a mail stored before this was recorded, or for a message not stored whose state the provider did not list. Keywords and labels are then empty.
      */
     stateAt: string | null;
     /**
-     * When the provider deleted the mail. `null` while it exists there.
+     * When the provider deleted the mail. Null while it exists there.
      */
     deletedAt: string | null;
     /**
-     * The lock against deletion, or `null`. `retainUntil` is `null` for a lock without end; a past one locks nothing any more.
+     * The lock against deletion, or null. `retainUntil` is null for a lock without end. A past one locks nothing any more.
      */
     lock: {
         mode: 'compliance' | 'governance' | (string & {});
@@ -1812,7 +2044,11 @@ export type MessageSummary = {
  */
 export type MessageFilterNode = {
     /**
-     * How to combine `conditions`. `AND` matches only if every condition matches; `OR` matches if any condition matches; `NOT` matches only if none of the conditions match.
+     * How to combine the conditions:
+     *
+     * - `AND`: every condition matches.
+     * - `OR`: any condition matches.
+     * - `NOT`: none of the conditions match.
      */
     operator: 'AND' | 'OR' | 'NOT';
     /**
@@ -1821,15 +2057,15 @@ export type MessageFilterNode = {
     conditions: Array<MessageFilterNode>;
 } | {
     /**
-     * Full-text search across subject, body, and every address field (from/to/cc/bcc). Matches inflected word forms in the message's own language, not only the exact word typed. Quotes search a phrase, `-word` leaves out messages with the word, and a word ending in `*` matches every word that starts with it (`rechn*` finds "Rechnung").
+     * Full-text search across subject, body, and every address field (from/to/cc/bcc). Matches inflected word forms in the message's own language, not only the exact word typed. Quotes search a phrase, `-word` leaves out messages with the word, and a word ending in `*` matches every word that starts with it.
      */
     q?: string;
     /**
-     * Only messages with this address in From, ignoring case (not a substring search). A value starting with `@`, or without any `@`, is a domain: `@example.com` matches `alice@example.com` and `alice@mail.example.com`.
+     * Only messages with this address in From, ignoring case (not a substring search). A value starting with `@`, or without one, is a domain: `@example.com` matches the addresses at example.com and at its subdomains.
      */
     from?: string;
     /**
-     * Only messages with this address in To, ignoring case (not a substring search). A value starting with `@`, or without any `@`, is a domain, as for `from`.
+     * Only messages with this address in To, ignoring case (not a substring search). A value starting with `@`, or without one, is a domain, as for `from`.
      */
     to?: string;
     /**
@@ -1857,7 +2093,7 @@ export type MessageFilterNode = {
      */
     maxSize?: number;
     /**
-     * Only messages that do (`true`) or do not (`false`) carry at least one attachment. `true` and `false` match known values only.
+     * Only messages that carry at least one attachment (true) or none (false). Both match only messages where this is known.
      */
     hasAttachment?: boolean | 'true' | 'false';
     /**
@@ -1869,11 +2105,11 @@ export type MessageFilterNode = {
      */
     notKeyword?: string;
     /**
-     * Only unread (`true`) or only read (`false`) messages. The same as `notKeyword=$seen` and `keyword=$seen`. A message not stored whose state the provider did not list counts as unread.
+     * Only unread messages (true) or only read ones (false). The same as a filter on the keyword `$seen`. A message not stored whose state the provider did not list counts as unread.
      */
     unread?: boolean | 'true' | 'false';
     /**
-     * Only messages carrying this label: either a system role (e.g. `inbox`, `sent`) or a source-specific custom label (e.g. a Gmail label).
+     * Only messages carrying this label: a system role, such as inbox or sent, or the id of a label from `GET /v1/mailboxes/{id}/labels`, not its name.
      */
     label?: string;
     /**
@@ -1881,7 +2117,7 @@ export type MessageFilterNode = {
      */
     notLabel?: string;
     /**
-     * Only messages belonging to this source provider's own thread id (Gmail/M365/IMAP thread id).
+     * Only messages with this thread id of the provider.
      */
     providerThreadId?: string;
     /**
@@ -1893,7 +2129,7 @@ export type MessageFilterNode = {
      */
     ids?: Array<string> | string;
     /**
-     * Only messages ingested through this connection mailbox.
+     * Only messages of this mailbox.
      */
     mailboxId?: string;
     /**
@@ -1901,15 +2137,15 @@ export type MessageFilterNode = {
      */
     mailboxGroupId?: string;
     /**
-     * Only messages that are (`true`) or are not (`false`) kept from deletion at this moment, by a running lock or a legal hold on the message or its mailbox.
+     * Only messages that are (true) or are not (false) kept from deletion at this moment, by a running lock or a legal hold on the message or its mailbox.
      */
     locked?: boolean | 'true' | 'false';
     /**
-     * Only messages that are (`true`) or are not (`false`) under a legal hold, on the message or its mailbox.
+     * Only messages that are (true) or are not (false) under a legal hold, on the message or its mailbox.
      */
     legalHold?: boolean | 'true' | 'false';
     /**
-     * Only messages that are (`true`) or are not (`false`) preserved: deleted at the provider and kept by a lock or a legal hold.
+     * Only messages that are (true) or are not (false) preserved: deleted at the provider and kept by a lock or a legal hold.
      */
     preserved?: boolean | 'true' | 'false';
     /**
@@ -1919,7 +2155,13 @@ export type MessageFilterNode = {
         [key: string]: unknown;
     } | string;
     /**
-     * Only messages where a value inside `enrichment` passes a comparison: `{"path": "builtin.einvoice.invoices[*].invoice.totals.gross", "op": "gte", "value": 1000}`. `path` starts at `builtin` or `application`, segments are letters, digits and `_`, and `[*]` after a segment means any entry of that list. `op` is one of `eq`, `ne`, `gt`, `gte`, `lt`, `lte`, `startsWith`, `exists` (no `value`). A number compares numerically, also against decimal strings such as invoice amounts; a string compares as text, which orders ISO dates. A value of another type does not match. In a query string, pass it JSON-encoded.
+     * Only messages where a value inside the enrichment passes a comparison: `{"path": "builtin.einvoice.invoices[*].invoice.totals.gross", "op": "gte", "value": 1000}`.
+     *
+     * The path starts at builtin or application. Its segments are letters, digits and underscores, and `[*]` after a segment means any entry of that list. The operator is one of eq, ne, gt, gte, lt, lte, startsWith and exists, which takes no value.
+     *
+     * A number compares numerically, also against decimal strings such as invoice amounts. A string compares as text, which orders ISO dates. A value of another type does not match.
+     *
+     * In a query string, pass it JSON-encoded.
      */
     enrichmentPath?: {
         path: string;
@@ -1980,7 +2222,7 @@ export type Template = {
      */
     textSource: string | null;
     /**
-     * The `custom.*` placeholders the content uses, e.g. `custom.firstName`. A send that applies it needs a `context` value for each.
+     * The custom placeholders the content uses, e.g. `custom.firstName`. A send that applies it needs a `context` value for each.
      */
     placeholders: Array<string>;
     createdAt: string;
@@ -2020,7 +2262,7 @@ export type Signature = {
      */
     textSource: string | null;
     /**
-     * The `custom.*` placeholders the content uses, e.g. `custom.firstName`. A send that applies it needs a `context` value for each.
+     * The custom placeholders the content uses, e.g. `custom.firstName`. A send that applies it needs a `context` value for each.
      */
     placeholders: Array<string>;
     createdAt: string;
@@ -2049,7 +2291,7 @@ export type SendDefaults = {
              */
             level: 'mailbox' | 'tenant' | 'application' | (string & {});
             /**
-             * The `custom.*` placeholders the content uses, e.g. `custom.firstName`. A send that applies it needs a `context` value for each.
+             * The custom placeholders the content uses, e.g. `custom.firstName`. A send that applies it needs a `context` value for each.
              */
             placeholders: Array<string>;
         } | null;
@@ -2061,7 +2303,7 @@ export type SendDefaults = {
              */
             level: 'mailbox' | 'tenant' | 'application' | (string & {});
             /**
-             * The `custom.*` placeholders the content uses, e.g. `custom.firstName`. A send that applies it needs a `context` value for each.
+             * The custom placeholders the content uses, e.g. `custom.firstName`. A send that applies it needs a `context` value for each.
              */
             placeholders: Array<string>;
         } | null;
@@ -2078,7 +2320,7 @@ export type SendDefaults = {
              */
             level: 'mailbox' | 'tenant' | 'application' | (string & {});
             /**
-             * The `custom.*` placeholders the content uses, e.g. `custom.firstName`. A send that applies it needs a `context` value for each.
+             * The custom placeholders the content uses, e.g. `custom.firstName`. A send that applies it needs a `context` value for each.
              */
             placeholders: Array<string>;
         } | null;
@@ -2135,7 +2377,12 @@ export type LockEvent = {
             retainUntil: string | null;
         } | null;
         /**
-         * At `lock` and `legal_hold` the legal hold of the mail, at `mailbox_legal_hold` that of the mailbox, at `deletion` either of the two. At `locks_end` always `false` and without meaning.
+         * Which hold this is depends on the kind of the entry:
+         *
+         * - `lock` and `legal_hold`: the legal hold of the mail.
+         * - `mailbox_legal_hold`: that of the mailbox.
+         * - `deletion`: either of the two.
+         * - `locks_end`: always false and without meaning.
          */
         legalHold: boolean;
     };
@@ -2145,7 +2392,12 @@ export type LockEvent = {
             retainUntil: string | null;
         } | null;
         /**
-         * At `lock` and `legal_hold` the legal hold of the mail, at `mailbox_legal_hold` that of the mailbox, at `deletion` either of the two. At `locks_end` always `false` and without meaning.
+         * Which hold this is depends on the kind of the entry:
+         *
+         * - `lock` and `legal_hold`: the legal hold of the mail.
+         * - `mailbox_legal_hold`: that of the mailbox.
+         * - `deletion`: either of the two.
+         * - `locks_end`: always false and without meaning.
          */
         legalHold: boolean;
     };
@@ -2169,7 +2421,9 @@ export type MessageState = {
         custom: Array<string>;
     };
     /**
-     * When the provider state in `keywords` and `labels` was read. It orders webhooks and API answers: take a state only if its `stateAt` is newer than the one you hold. `null` for a mail stored before this was recorded, or for a message not stored whose state the provider did not list; `keywords` and `labels` are then empty.
+     * When the provider state, the keywords and labels, was read. It orders webhooks and API answers: take a state only if its time is newer than the one you hold.
+     *
+     * Null for a mail stored before this was recorded, or for a message not stored whose state the provider did not list. Keywords and labels are then empty.
      */
     stateAt: string | null;
 };
@@ -2190,7 +2444,11 @@ export type DraftWriteResult = {
  */
 export type ThreadFilterNode = {
     /**
-     * How to combine `conditions`. `AND` matches only if every condition matches; `OR` matches if any condition matches; `NOT` matches only if none of the conditions match.
+     * How to combine the conditions:
+     *
+     * - `AND`: every condition matches.
+     * - `OR`: any condition matches.
+     * - `NOT`: none of the conditions match.
      */
     operator: 'AND' | 'OR' | 'NOT';
     /**
@@ -2203,11 +2461,11 @@ export type ThreadFilterNode = {
      */
     q?: string;
     /**
-     * Only threads with this address among their participants (senders and recipients), ignoring case. A value starting with `@`, or without any `@`, is a domain: `@example.com` matches `alice@example.com` and `alice@mail.example.com`.
+     * Only threads with this address among their participants (senders and recipients), ignoring case. A value starting with `@`, or without one, is a domain: `@example.com` matches the addresses at example.com and at its subdomains.
      */
     participant?: string;
     /**
-     * Only threads that do (`true`) or do not (`false`) contain at least one message with an attachment.
+     * Only threads that do (true) or do not (false) contain at least one message with an attachment.
      */
     hasAttachment?: boolean | 'true' | 'false';
     /**
@@ -2215,7 +2473,7 @@ export type ThreadFilterNode = {
      */
     provider?: 'gmail' | 'm365' | 'imap';
     /**
-     * Only the thread matching this source provider's own thread id (Gmail/M365/IMAP thread id).
+     * Only the thread with this thread id of the provider.
      */
     providerThreadId?: string;
     /**
@@ -2239,7 +2497,7 @@ export type ThreadFilterNode = {
      */
     ids?: Array<string> | string;
     /**
-     * Only threads ingested through this connection mailbox.
+     * Only threads of this mailbox.
      */
     mailboxId?: string;
     /**
@@ -2247,7 +2505,7 @@ export type ThreadFilterNode = {
      */
     mailboxGroupId?: string;
     /**
-     * Only threads in which at least one message carries this label (a system role or a custom label).
+     * Only threads in which at least one message carries this label: a system role (e.g. `inbox`) or the id of a label from `GET /v1/mailboxes/{id}/labels`, not its name.
      */
     label?: string;
     /**
@@ -2263,7 +2521,7 @@ export type ThreadFilterNode = {
      */
     notKeyword?: string;
     /**
-     * Only threads with at least one unread (`true`) or at least one read (`false`) message. The same as `notKeyword=$seen` and `keyword=$seen`, so a thread with both matches either value.
+     * Only threads with at least one unread message (true) or at least one read one (false). The same as a filter on the keyword `$seen`, so a thread with both matches either value.
      */
     unread?: boolean | 'true' | 'false';
     /**
@@ -2273,7 +2531,11 @@ export type ThreadFilterNode = {
         [key: string]: unknown;
     } | string;
     /**
-     * Only threads where a value inside `threadEnrichment` passes a comparison: `{"path": "company.id", "op": "eq", "value": "c-17"}`. `path` starts at a key of `threadEnrichment` itself, segments are letters, digits and `_`, and `[*]` after a segment means any entry of that list. `op` and `value` work as in `enrichmentPath` on messages. In a query string, pass it JSON-encoded.
+     * Only threads where a value inside the thread enrichment passes a comparison: `{"path": "company.id", "op": "eq", "value": "c-17"}`.
+     *
+     * The path starts at a key of the thread enrichment itself. Its segments are letters, digits and underscores, and `[*]` after a segment means any entry of that list. Operator and value work as in `enrichmentPath` for messages.
+     *
+     * In a query string, pass it JSON-encoded.
      */
     threadEnrichmentPath?: {
         path: string;
@@ -2281,13 +2543,13 @@ export type ThreadFilterNode = {
         value?: string | number | boolean | null;
     } | string;
     /**
-     * Only threads with at least one message whose `enrichment` contains this shape, as `enrichmentContains` on `/v1/messages`: `{"application": {"crmId": "42"}}`. In a query string, pass it JSON-encoded.
+     * Only threads with at least one message whose enrichment contains this shape, as `enrichmentContains` does for messages: `{"application": {"crmId": "42"}}`. In a query string, pass it JSON-encoded.
      */
     messageEnrichmentContains?: {
         [key: string]: unknown;
     } | string;
     /**
-     * Only threads with at least one message where a value inside `enrichment` passes a comparison, as `enrichmentPath` on `/v1/messages`: `path` starts at `builtin` or `application`. In a query string, pass it JSON-encoded.
+     * Only threads with at least one message where a value inside its enrichment passes a comparison, as `enrichmentPath` does for messages. The path starts at builtin or application. In a query string, pass it JSON-encoded.
      */
     messageEnrichmentPath?: {
         path: string;
@@ -2299,11 +2561,11 @@ export type ThreadFilterNode = {
 export type SimilarThreadList = {
     data: Array<SimilarThread>;
     /**
-     * Always `null`: the best threads, without paging.
+     * Always null: the best threads, without paging.
      */
     nextCursor: null;
     /**
-     * Always `null`.
+     * Always null.
      */
     prevCursor: null;
 };
@@ -2327,17 +2589,17 @@ export type SimilarThread = {
      */
     hasAttachment: boolean;
     /**
-     * When the earliest stored message arrived. `null` while the thread holds no stored mail.
+     * When the earliest stored message arrived. Null while the thread holds no stored mail.
      */
     firstMessageAt: string | null;
     /**
-     * When the latest stored message arrived. `null` while the thread holds no stored mail.
+     * When the latest stored message arrived. Null while the thread holds no stored mail.
      */
     lastMessageAt: string | null;
     lastInboundAt: string | null;
     lastOutboundAt: string | null;
     /**
-     * The `preview` of the thread’s newest stored message. `null` while the thread holds no stored mail.
+     * The `preview` of the thread’s newest stored message. Null while the thread holds no stored mail.
      */
     preview: string | null;
     labels: {
@@ -2353,7 +2615,9 @@ export type SimilarThread = {
         };
     };
     /**
-     * Your own data on the conversation, such as an assignee or a status: set by the `threadEnrichment` of your enrichment endpoint and by `PATCH /v1/threads/{id}/enrichment`. `null` without any key. Stored only at InboxCNX, never written to the mailbox at the provider. It goes when the mail is no longer stored: a message’s with the message, a thread’s with the thread once its last message is deleted. With retention 0 nothing is stored.
+     * Your own data on the conversation, such as an assignee or a status. Your enrichment endpoint sets it, and so does `PATCH /v1/threads/{id}/enrichment`. Null without any key.
+     *
+     * Stored only at InboxCNX, never written to the mailbox at the provider. A message’s enrichment stays when InboxCNX deletes the stored copy, as long as the mail exists at the provider. If the provider has deleted the mail, it goes with the stored copy. It always goes with the mailbox. A thread’s stays until the mailbox is deleted. What your enrichment endpoint returns for a mail that is not stored reaches you only in its `message.received`.
      */
     threadEnrichment: {
         [key: string]: unknown;
@@ -2383,7 +2647,7 @@ export type AddressV1 = {
      */
     email: string;
     /**
-     * The display name the newest mail with a name gave the address. `null` when no mail gave one.
+     * The display name the newest mail with a name gave the address. Null when no mail gave one.
      */
     name: string | null;
     /**
@@ -2395,11 +2659,11 @@ export type AddressV1 = {
      */
     lastSeenAt: string;
     /**
-     * When the newest sent mail with the address went out. `null` when no sent mail has it.
+     * When the newest sent mail with the address went out. Null when no sent mail has it.
      */
     lastSentToAt: string | null;
     /**
-     * When the newest mail other than a sent one with the address arrived. `null` when there is none.
+     * When the newest mail other than a sent one with the address arrived. Null when there is none.
      */
     lastReceivedAt: string | null;
     /**
@@ -2417,7 +2681,11 @@ export type AddressV1 = {
  */
 export type AddressFilterNode = {
     /**
-     * How to combine `conditions`. `AND` matches only if every condition matches; `OR` matches if any condition matches; `NOT` matches only if none of the conditions match.
+     * How to combine the conditions:
+     *
+     * - `AND`: every condition matches.
+     * - `OR`: any condition matches.
+     * - `NOT`: none of the conditions match.
      */
     operator: 'AND' | 'OR' | 'NOT';
     /**
@@ -2426,7 +2694,7 @@ export type AddressFilterNode = {
     conditions: Array<AddressFilterNode>;
 } | {
     /**
-     * Only addresses with a word of the name or the address that starts with this text, ignoring case: `jane` finds "Miller, Jane", `mill` finds `j.miller@example.com`. Characters other than letters and digits separate words, also in the text given, and each word given has to start a word of the address, in any order: `mill jane` finds "Jane Miller". A text without a word of at least 3 letters or digits is refused with `invalid_request`.
+     * Only addresses with a word of the name or the address that starts with this text, ignoring case: "jane" finds "Miller, Jane", and "mill" finds j.miller at any domain. Characters other than letters and digits separate words, also in the text given. Each word given has to start a word of the address, in any order: "mill jane" finds "Jane Miller". A text without a word of at least 3 letters or digits is refused with `invalid_request`.
      */
     q?: string;
     /**
@@ -2438,11 +2706,11 @@ export type AddressFilterNode = {
      */
     email?: string;
     /**
-     * Only addresses of this domain or one of its subdomains: `example.com` matches `alice@example.com` and `alice@mail.example.com`. A leading `@` is ignored.
+     * Only addresses of this domain or one of its subdomains. `example.com` also finds the addresses at mail.example.com. A leading @ is ignored.
      */
     domain?: string;
     /**
-     * Only addresses that a sent mail of the mailbox has (`true`), or that none has (`false`).
+     * Only addresses that a sent mail of the mailbox has (true), or that none has (false).
      */
     sentTo?: boolean | 'true' | 'false';
     /**
@@ -2489,7 +2757,7 @@ export type Mailbox = {
     paused: boolean;
     blocked: boolean;
     /**
-     * The mailbox’s own folders, or `null` when it follows the application’s.
+     * The mailbox’s own folders, or null when it follows the application’s.
      */
     subscribedRoles: Array<string> | null;
     subscribedLabels: Array<string>;
@@ -2498,7 +2766,15 @@ export type Mailbox = {
      */
     effectiveRoles: Array<string>;
     /**
-     * Access the mailbox’s profile requests that it cannot use yet: `read_mail` (read and receive mail), `change_mail` (flags, labels, moves), `send_mail`. The end user left it out at consent, or the profile asked for it after the mailbox was made. Connect the mailbox again through `POST /v1/mailboxes` to ask for it, with `renewConsent` when the end user declined it. Empty when the mailbox can use all of it, and for a revoked or retained mailbox.
+     * Access the mailbox’s profile requests that it cannot use yet:
+     *
+     * - `read_mail`: read and receive mail.
+     * - `change_mail`: flags, labels, moves.
+     * - `send_mail`: send mail.
+     *
+     * The end user left it out at consent, or the profile asked for it after the mailbox was made. Connect the mailbox again through `POST /v1/mailboxes` to ask for it, with `renewConsent` when the end user declined it.
+     *
+     * Empty when the mailbox can use all of it, and for a revoked or retained mailbox.
      */
     missingAccess: Array<'read_mail' | 'change_mail' | 'send_mail' | (string & {})>;
     /**
@@ -2506,11 +2782,11 @@ export type Mailbox = {
      */
     legalHold: boolean;
     /**
-     * When the legal hold was last released, `null` while one runs. No mail of the mailbox is deleted in the 7 days after it.
+     * When the legal hold was last released, null while one runs. No mail of the mailbox is deleted in the 7 days after it.
      */
     legalHoldReleasedAt: string | null;
     /**
-     * How long the end user agreed to mail being kept, from its arrival. No lock ends later. `null`: without limit. Only with an application-wide credential.
+     * How long the end user agreed to mail being kept, from its arrival. No lock ends later. Null: without limit. Only with an application-wide credential.
      */
     consentRetention?: {
         amount: number;
@@ -2521,9 +2797,9 @@ export type Mailbox = {
      *
      * - `current`: it does.
      * - `required`: the profile’s retention or access exceeds it. The mailbox keeps what was agreed to until the end user agrees: connect it again through `POST /v1/mailboxes`.
-     * - `declined`: it exceeds it, and the end user declined exactly that. `POST /v1/mailboxes` with `renewConsent` asks again. Any other retention or access on the profile makes it `required`.
+     * - `declined`: it exceeds it, and the end user declined exactly that. Connect it again with `renewConsent` to ask once more. Any other retention or access on the profile asks for the consent anew.
      *
-     * `null` for a revoked or retained mailbox. Only with an application-wide credential.
+     * Null for a revoked or retained mailbox. Only with an application-wide credential.
      */
     consentStatus?: 'current' | 'required' | 'declined' | (string & {}) | null;
     createdAt: string;
@@ -2532,23 +2808,28 @@ export type Mailbox = {
         address: string;
         syncStatus: 'initiated' | 'active' | 'error' | 'deleted' | (string & {});
         /**
-         * The connection’s health. `state` says how the mailbox is read:
+         * The connection’s health. The state says how the mailbox is read:
          *
          * - `ok`: as expected.
          * - `degraded`: mail and changes may arrive late.
          * - `down`: mail and changes are considerably delayed or stopped.
          * - `error`: InboxCNX cannot read the mailbox until its owner acts.
          *
-         * `degraded` and `down` need no action from you or the owner. `reason` says why the state is not `ok`:
+         * A degraded connection and one that is down need no action from you or the owner. The reason says why the state is not ok:
          *
-         * - `reauth_required` (`error`): the owner connects the mailbox again through `POST /v1/mailboxes`.
-         * - `admin_consent_required` (`error`): an administrator of the owner’s organization approves InboxCNX again, then the owner connects again. For Microsoft 365, the approval link is `/connections/admin-consent/m365` on the InboxCNX API host.
-         * - `mailbox_unavailable` (`error`): the mail provider refuses access, e.g. because mail is disabled for the account.
-         * - `subscription_expiring` (`degraded`), `subscription_expired` (`down`): the provider’s change notifications for the mailbox run out or have run out. InboxCNX renews them.
-         * - `sync_delayed` (`degraded` or `down`): the provider is reachable, but the periodic sync of the mailbox has not completed for a while.
-         * - `push_unavailable` (`degraded`): the provider does not notify InboxCNX of changes, so they arrive with the periodic sync, within 30 minutes.
+         * | Reason | State | Meaning |
+         * | --- | --- | --- |
+         * | `reauth_required` | error | The owner connects the mailbox again through `POST /v1/mailboxes`. |
+         * | `admin_consent_required` | error | An administrator of the owner’s organization approves InboxCNX again, then the owner connects again. For Microsoft 365, the approval link is `/connections/admin-consent/m365` on the InboxCNX API host. |
+         * | `mailbox_unavailable` | error | The mail provider refuses access, e.g. because mail is disabled for the account. |
+         * | `subscription_expiring` | degraded | The provider’s change notifications for the mailbox run out. InboxCNX renews them. |
+         * | `subscription_expired` | down | The provider’s change notifications for the mailbox have run out. InboxCNX renews them. |
+         * | `sync_delayed` | degraded or down | The provider is reachable, but the periodic sync of the mailbox has not completed for a while. |
+         * | `push_unavailable` | degraded | The provider does not notify InboxCNX of changes, so they arrive with the periodic sync, within 30 minutes. |
          *
-         * `since` is when the state began, where known. For `sync_delayed` the last completed sync: later changes may be missing. The field is `null` for a revoked or retained mailbox and for a deleted connection, which are no longer read.
+         * `since` is when the state began, where known. When the sync is delayed, it is the last completed sync: later changes may be missing.
+         *
+         * The field is null for a revoked or retained mailbox and for a deleted connection, which are no longer read.
          */
         health: {
             state: 'ok' | 'degraded' | 'down' | 'error' | (string & {});
@@ -2569,36 +2850,36 @@ export type Mailbox = {
 export type ConnectionCapabilities = {
     mail: {
         /**
-         * How many folders one mail can lie in at once: M365 `1`. `null`: no limit, or a provider without folders (Gmail).
+         * How many folders one mail can lie in at once: M365 1. Null: no limit, or a provider without folders (Gmail).
          */
         maxFoldersPerMessage: number | null;
         /**
-         * `move` in `PATCH /v1/messages/{id}` and `POST /v1/messages/batch` is accepted. IMAP: when the server offers `MOVE` or `UIDPLUS`, and InboxCNX changes mail on IMAP.
+         * A message can be moved, alone or in a batch. On IMAP only when the server offers `MOVE` or `UIDPLUS`, and InboxCNX changes mail on IMAP.
          */
         mayMove: boolean;
         /**
-         * `move` also takes a folder id, beside `inbox` and `archive`. Gmail has no folders (`invalid_move_target`): use labels.
+         * A move also takes a folder id, beside the inbox and the archive. Gmail has no folders: use labels.
          */
         moveToFolder: boolean;
         /**
-         * Tags a mail can carry besides its folder. `null` when the connection cannot read them: an M365 mailbox without `MailboxSettings.Read` (see `missingAccess` on the mailbox).
+         * Tags a mail can carry besides its folder. Null when the connection cannot read them: an M365 mailbox without the permission `MailboxSettings.Read`, see `missingAccess` on the mailbox.
          */
         tags: {
             /**
-             * What `labels` changes: `label` (Gmail), `category` (M365), `keyword` (IMAP). More values may be added: treat one you do not know as if the field were `null`.
+             * What the labels of a message are at the provider: labels on Gmail, categories on M365, keywords on IMAP. More values may be added: treat one you do not know as if the field were null.
              */
             kind: 'label' | 'category' | 'keyword' | (string & {});
             /**
-             * `labels.add` takes a tag the mailbox does not have yet, and the provider creates it. Otherwise only existing ones. IMAP: when INBOX allows new keywords (`\*` in `PERMANENTFLAGS`); a single folder may still refuse them.
+             * A tag the mailbox does not have yet can be added, and the provider creates it. Otherwise only existing ones. On IMAP this holds when INBOX allows new keywords (`\*` in `PERMANENTFLAGS`). A single folder may still refuse them.
              */
             mayCreate: boolean;
         } | null;
         /**
-         * The most bytes of attachments, decoded, one mail to send may carry: the limit `POST /v1/mailboxes/{id}/messages/send` enforces (`message_too_large`). IMAP: derived from the SMTP server’s `SIZE`, less room for headers and body. `null` when no limit is known.
+         * The most bytes of attachments, decoded, one mail to send may carry. A send over it is refused with `message_too_large`. On IMAP it is derived from the size limit of the SMTP server, less room for headers and body. Null when no limit is known.
          */
         maxSizeAttachmentsPerEmail: number | null;
         /**
-         * A send can go out under another display name: `fromName` on a send or draft, and a default sender name. M365 `false`: it sends under the mailbox’s own name, refuses `fromName` (`from_name_unsupported`) and skips a default sender name of the tenant or Application.
+         * A send can go out under another display name: the `fromName` of a send or draft, or a default sender name. False on M365: it sends under the mailbox’s own name, refuses `fromName` and skips a default sender name of the tenant or Application.
          */
         fromName: boolean;
     };
@@ -2619,7 +2900,7 @@ export type ConnectConnected = {
      */
     mailboxId: string;
     /**
-     * The mailbox’s own folders, or `null` when it follows the application’s.
+     * The mailbox’s own folders, or null when it follows the application’s.
      */
     subscribedRoles: Array<string> | null;
     subscribedLabels: Array<string>;
@@ -2654,7 +2935,11 @@ export type ListSealRootsData = {
 
 export type ListSealRootsErrors = {
     /**
-     * `invalid_request`: an invalid query. `invalid_cursor`: a malformed cursor. `unknown_api_version`: `X-InboxCNX-Version` names no version
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `invalid_request` | An invalid query. |
+     * | `invalid_cursor` | A malformed cursor. |
+     * | `unknown_api_version` | `X-InboxCNX-Version` names no version. |
      */
     400: {
         error: {
@@ -2665,7 +2950,7 @@ export type ListSealRootsErrors = {
              */
             requestId?: string;
             /**
-             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             * With `invalid_request`: What is wrong, one entry per problem, each with the path of the field in the request. Empty when the message says it all.
              */
             issues?: Array<{
                 path: Array<string | number>;
@@ -2720,7 +3005,7 @@ export type ListSealRootsResponses = {
             timestamps: Array<{
                 authority: 'sectigo' | 'freetsa' | (string & {});
                 /**
-                 * The `TimeStampToken` as base64 DER. `null` until the authority answered.
+                 * The `TimeStampToken` as base64 DER. Null until the authority answered.
                  */
                 token: string | null;
                 /**
@@ -2759,7 +3044,10 @@ export type GetSealRootData = {
 
 export type GetSealRootErrors = {
     /**
-     * `invalid_request`: `index` is not a number. `unknown_api_version`: `X-InboxCNX-Version` names no version
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `invalid_request` | `index` is not a number. |
+     * | `unknown_api_version` | `X-InboxCNX-Version` names no version. |
      */
     400: {
         error: {
@@ -2770,7 +3058,7 @@ export type GetSealRootErrors = {
              */
             requestId?: string;
             /**
-             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             * With `invalid_request`: What is wrong, one entry per problem, each with the path of the field in the request. Empty when the message says it all.
              */
             issues?: Array<{
                 path: Array<string | number>;
@@ -2837,7 +3125,7 @@ export type GetSealRootResponses = {
         timestamps: Array<{
             authority: 'sectigo' | 'freetsa' | (string & {});
             /**
-             * The `TimeStampToken` as base64 DER. `null` until the authority answered.
+             * The `TimeStampToken` as base64 DER. Null until the authority answered.
              */
             token: string | null;
             /**
@@ -2865,7 +3153,10 @@ export type GetMeData = {
 
 export type GetMeErrors = {
     /**
-     * `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `invalid_request` | A parameter or the body is not as described, see `issues`. |
+     * | `unknown_api_version` | `X-InboxCNX-Version` names no version. |
      */
     400: {
         error: {
@@ -2876,7 +3167,7 @@ export type GetMeErrors = {
              */
             requestId?: string;
             /**
-             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             * With `invalid_request`: What is wrong, one entry per problem, each with the path of the field in the request. Empty when the message says it all.
              */
             issues?: Array<{
                 path: Array<string | number>;
@@ -2885,7 +3176,12 @@ export type GetMeErrors = {
         };
     };
     /**
-     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `missing_authorization` | No credential was sent. |
+     * | `invalid_api_key` | It is malformed or unknown. |
+     * | `revoked` | It no longer works. |
+     * | `expired` | It no longer works. |
      */
     401: {
         error: {
@@ -2909,13 +3205,23 @@ export type GetMeErrors = {
              */
             requestId?: string;
             /**
-             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             * What the block, pause or limit applies to.
+             *
+             * Set with these codes:
+             *
+             * - `blocked`
+             * - `organization_suspended`
+             * - `organization_terminated`
+             * - `application_terminated`
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
     };
     /**
-     * `mailbox_revoked`: the credential is bound to a revoked mailbox. `mailbox_group_deleted`: it is bound to a deleted mailbox group
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `mailbox_revoked` | The credential is bound to a revoked mailbox. |
+     * | `mailbox_group_deleted` | It is bound to a deleted mailbox group. |
      */
     409: {
         error: {
@@ -2926,7 +3232,7 @@ export type GetMeErrors = {
              */
             requestId?: string;
             /**
-             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             * With `mailbox_revoked` and `mailbox_group_deleted`: What the block, pause or limit applies to.
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
@@ -3000,7 +3306,12 @@ export type DetectProviderData = {
 
 export type DetectProviderErrors = {
     /**
-     * Invalid body. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
+     * Invalid body.
+     *
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `invalid_request` | A parameter or the body is not as described, see `issues`. |
+     * | `unknown_api_version` | `X-InboxCNX-Version` names no version. |
      */
     400: {
         error: {
@@ -3011,7 +3322,7 @@ export type DetectProviderErrors = {
              */
             requestId?: string;
             /**
-             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             * With `invalid_request`: What is wrong, one entry per problem, each with the path of the field in the request. Empty when the message says it all.
              */
             issues?: Array<{
                 path: Array<string | number>;
@@ -3020,7 +3331,12 @@ export type DetectProviderErrors = {
         };
     };
     /**
-     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `missing_authorization` | No credential was sent. |
+     * | `invalid_api_key` | It is malformed or unknown. |
+     * | `revoked` | It no longer works. |
+     * | `expired` | It no longer works. |
      */
     401: {
         error: {
@@ -3044,13 +3360,23 @@ export type DetectProviderErrors = {
              */
             requestId?: string;
             /**
-             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             * What the block, pause or limit applies to.
+             *
+             * Set with these codes:
+             *
+             * - `blocked`
+             * - `organization_suspended`
+             * - `organization_terminated`
+             * - `application_terminated`
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
     };
     /**
-     * `mailbox_revoked`: the credential is bound to a revoked mailbox. `mailbox_group_deleted`: it is bound to a deleted mailbox group
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `mailbox_revoked` | The credential is bound to a revoked mailbox. |
+     * | `mailbox_group_deleted` | It is bound to a deleted mailbox group. |
      */
     409: {
         error: {
@@ -3061,7 +3387,7 @@ export type DetectProviderErrors = {
              */
             requestId?: string;
             /**
-             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             * With `mailbox_revoked` and `mailbox_group_deleted`: What the block, pause or limit applies to.
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
@@ -3159,7 +3485,13 @@ export type DetectProviderResponses = {
          */
         type: string | null;
         /**
-         * IMAP only: where the suggestions come from. `autoconfig`: the domain’s own autoconfig file. `ispdb`: Thunderbird’s provider database. `learned`: additions reviewed by InboxCNX. `srv`: the domain’s DNS service records. `none`: nothing found.
+         * IMAP only: where the suggestions come from.
+         *
+         * - `autoconfig`: the domain’s own autoconfig file.
+         * - `ispdb`: Thunderbird’s provider database.
+         * - `learned`: additions reviewed by InboxCNX.
+         * - `srv`: the domain’s DNS service records.
+         * - `none`: nothing found.
          */
         source: 'autoconfig' | 'ispdb' | 'learned' | 'srv' | 'none' | (string & {}) | null;
         /**
@@ -3199,7 +3531,10 @@ export type ListWebhookEndpointsData = {
 
 export type ListWebhookEndpointsErrors = {
     /**
-     * `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `invalid_request` | A parameter or the body is not as described, see `issues`. |
+     * | `unknown_api_version` | `X-InboxCNX-Version` names no version. |
      */
     400: {
         error: {
@@ -3210,7 +3545,7 @@ export type ListWebhookEndpointsErrors = {
              */
             requestId?: string;
             /**
-             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             * With `invalid_request`: What is wrong, one entry per problem, each with the path of the field in the request. Empty when the message says it all.
              */
             issues?: Array<{
                 path: Array<string | number>;
@@ -3219,7 +3554,12 @@ export type ListWebhookEndpointsErrors = {
         };
     };
     /**
-     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `missing_authorization` | No credential was sent. |
+     * | `invalid_api_key` | It is malformed or unknown. |
+     * | `revoked` | It no longer works. |
+     * | `expired` | It no longer works. |
      */
     401: {
         error: {
@@ -3243,13 +3583,23 @@ export type ListWebhookEndpointsErrors = {
              */
             requestId?: string;
             /**
-             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             * What the block, pause or limit applies to.
+             *
+             * Set with these codes:
+             *
+             * - `blocked`
+             * - `organization_suspended`
+             * - `organization_terminated`
+             * - `application_terminated`
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
     };
     /**
-     * `mailbox_revoked`: the credential is bound to a revoked mailbox. `mailbox_group_deleted`: it is bound to a deleted mailbox group
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `mailbox_revoked` | The credential is bound to a revoked mailbox. |
+     * | `mailbox_group_deleted` | It is bound to a deleted mailbox group. |
      */
     409: {
         error: {
@@ -3260,7 +3610,7 @@ export type ListWebhookEndpointsErrors = {
              */
             requestId?: string;
             /**
-             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             * With `mailbox_revoked` and `mailbox_group_deleted`: What the block, pause or limit applies to.
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
@@ -3324,7 +3674,7 @@ export type ListWebhookEndpointsResponses = {
             mailboxGroupId: string | null;
             mailboxGroupAsOf: string | null;
             /**
-             * The API version of the webhook deliveries to this endpoint, a date. `null` follows `apiVersion` of the application.
+             * The API version of the webhook deliveries to this endpoint, a date. Null follows `apiVersion` of the application.
              */
             apiVersion: string | null;
             /**
@@ -3355,7 +3705,7 @@ export type CreateWebhookEndpointData = {
         events: Array<'message.received' | 'message.updated' | 'message.deleted' | 'message.purged' | 'message.enrich' | 'draft.created' | 'draft.updated' | 'draft.sent' | 'draft.deleted' | 'mailbox.created' | 'mailbox.error' | 'mailbox.restored' | 'mailbox.cap_reached' | 'mailbox.backfill_completed' | 'mailbox.revocation_scheduled' | 'mailbox.revoked' | 'usage.period.closed' | 'seal.root.created'>;
         description?: string | null;
         /**
-         * The API version of the webhook deliveries to this endpoint, a date. `null` follows `apiVersion` of the application.
+         * The API version of the webhook deliveries to this endpoint, a date. Null follows `apiVersion` of the application.
          */
         apiVersion?: string | null;
         /**
@@ -3363,7 +3713,7 @@ export type CreateWebhookEndpointData = {
          */
         mailboxId?: string;
         /**
-         * Binds the endpoint to a mailbox group instead: it then receives the events of the mailboxes the group holds now and still holds. Immutable. A group API key binds to its own group without it.
+         * Binds the endpoint to a mailbox group instead: it then receives the events of the mailboxes the group holds at creation, as long as they stay in it. Immutable. A group API key binds to its own group without it.
          */
         mailboxGroupId?: string;
     };
@@ -3380,7 +3730,13 @@ export type CreateWebhookEndpointData = {
 
 export type CreateWebhookEndpointErrors = {
     /**
-     * Invalid body, or `invalid_webhook_target`: the URL must be `https` and must not point at a private address or an internal hostname. `one_binding_only`: set `mailboxId` or `mailboxGroupId`, not both. `event_type_not_bindable`: a bound endpoint takes none of `message.enrich`, `usage.period.closed` and `seal.root.created`
+     * Invalid body.
+     *
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `invalid_webhook_target` | The URL must be https and must not point at a private address or an internal hostname. |
+     * | `one_binding_only` | Set `mailboxId` or `mailboxGroupId`, not both. |
+     * | `event_type_not_bindable` | A bound endpoint takes no enrichment, usage or seal root events. |
      */
     400: {
         error: {
@@ -3391,7 +3747,7 @@ export type CreateWebhookEndpointErrors = {
              */
             requestId?: string;
             /**
-             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             * With `invalid_request`: What is wrong, one entry per problem, each with the path of the field in the request. Empty when the message says it all.
              */
             issues?: Array<{
                 path: Array<string | number>;
@@ -3400,7 +3756,12 @@ export type CreateWebhookEndpointErrors = {
         };
     };
     /**
-     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `missing_authorization` | No credential was sent. |
+     * | `invalid_api_key` | It is malformed or unknown. |
+     * | `revoked` | It no longer works. |
+     * | `expired` | It no longer works. |
      */
     401: {
         error: {
@@ -3424,7 +3785,14 @@ export type CreateWebhookEndpointErrors = {
              */
             requestId?: string;
             /**
-             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             * What the block, pause or limit applies to.
+             *
+             * Set with these codes:
+             *
+             * - `blocked`
+             * - `organization_suspended`
+             * - `organization_terminated`
+             * - `application_terminated`
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
@@ -3443,7 +3811,13 @@ export type CreateWebhookEndpointErrors = {
         };
     };
     /**
-     * The endpoint limit is reached, another endpoint already takes `message.enrich`, the mailbox to bind is revoked (`mailbox_not_active`), the mailbox group is deleted (`mailbox_group_deleted`), or the organization is still being set up; retry in a few minutes
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `tenant_key_pending` | The organization is still being set up; retry in a few minutes. |
+     * | `webhook_endpoint_limit_reached` | The application holds the most webhook endpoints allowed. |
+     * | `enrich_endpoint_exists` | Another webhook endpoint of this application already takes `message.enrich`. |
+     * | `mailbox_not_active` | The mailbox to bind is revoked. |
+     * | `mailbox_group_deleted` | The mailbox group to bind is deleted. |
      */
     409: {
         error: {
@@ -3454,7 +3828,7 @@ export type CreateWebhookEndpointErrors = {
              */
             requestId?: string;
             /**
-             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             * With `mailbox_revoked` and `mailbox_group_deleted`: What the block, pause or limit applies to.
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
@@ -3543,7 +3917,7 @@ export type CreateWebhookEndpointResponses = {
         mailboxGroupId: string | null;
         mailboxGroupAsOf: string | null;
         /**
-         * The API version of the webhook deliveries to this endpoint, a date. `null` follows `apiVersion` of the application.
+         * The API version of the webhook deliveries to this endpoint, a date. Null follows `apiVersion` of the application.
          */
         apiVersion: string | null;
         /**
@@ -3570,7 +3944,10 @@ export type ListWebhookEventTypesData = {
 
 export type ListWebhookEventTypesErrors = {
     /**
-     * `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `invalid_request` | A parameter or the body is not as described, see `issues`. |
+     * | `unknown_api_version` | `X-InboxCNX-Version` names no version. |
      */
     400: {
         error: {
@@ -3581,7 +3958,7 @@ export type ListWebhookEventTypesErrors = {
              */
             requestId?: string;
             /**
-             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             * With `invalid_request`: What is wrong, one entry per problem, each with the path of the field in the request. Empty when the message says it all.
              */
             issues?: Array<{
                 path: Array<string | number>;
@@ -3590,7 +3967,12 @@ export type ListWebhookEventTypesErrors = {
         };
     };
     /**
-     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `missing_authorization` | No credential was sent. |
+     * | `invalid_api_key` | It is malformed or unknown. |
+     * | `revoked` | It no longer works. |
+     * | `expired` | It no longer works. |
      */
     401: {
         error: {
@@ -3614,13 +3996,23 @@ export type ListWebhookEventTypesErrors = {
              */
             requestId?: string;
             /**
-             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             * What the block, pause or limit applies to.
+             *
+             * Set with these codes:
+             *
+             * - `blocked`
+             * - `organization_suspended`
+             * - `organization_terminated`
+             * - `application_terminated`
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
     };
     /**
-     * `mailbox_revoked`: the credential is bound to a revoked mailbox. `mailbox_group_deleted`: it is bound to a deleted mailbox group
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `mailbox_revoked` | The credential is bound to a revoked mailbox. |
+     * | `mailbox_group_deleted` | It is bound to a deleted mailbox group. |
      */
     409: {
         error: {
@@ -3631,7 +4023,7 @@ export type ListWebhookEventTypesErrors = {
              */
             requestId?: string;
             /**
-             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             * With `mailbox_revoked` and `mailbox_group_deleted`: What the block, pause or limit applies to.
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
@@ -3718,7 +4110,10 @@ export type DeleteWebhookEndpointData = {
 
 export type DeleteWebhookEndpointErrors = {
     /**
-     * `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `invalid_request` | A parameter or the body is not as described, see `issues`. |
+     * | `unknown_api_version` | `X-InboxCNX-Version` names no version. |
      */
     400: {
         error: {
@@ -3729,7 +4124,7 @@ export type DeleteWebhookEndpointErrors = {
              */
             requestId?: string;
             /**
-             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             * With `invalid_request`: What is wrong, one entry per problem, each with the path of the field in the request. Empty when the message says it all.
              */
             issues?: Array<{
                 path: Array<string | number>;
@@ -3738,7 +4133,12 @@ export type DeleteWebhookEndpointErrors = {
         };
     };
     /**
-     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `missing_authorization` | No credential was sent. |
+     * | `invalid_api_key` | It is malformed or unknown. |
+     * | `revoked` | It no longer works. |
+     * | `expired` | It no longer works. |
      */
     401: {
         error: {
@@ -3762,7 +4162,14 @@ export type DeleteWebhookEndpointErrors = {
              */
             requestId?: string;
             /**
-             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             * What the block, pause or limit applies to.
+             *
+             * Set with these codes:
+             *
+             * - `blocked`
+             * - `organization_suspended`
+             * - `organization_terminated`
+             * - `application_terminated`
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
@@ -3781,7 +4188,10 @@ export type DeleteWebhookEndpointErrors = {
         };
     };
     /**
-     * `mailbox_revoked`: the credential is bound to a revoked mailbox. `mailbox_group_deleted`: it is bound to a deleted mailbox group
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `mailbox_revoked` | The credential is bound to a revoked mailbox. |
+     * | `mailbox_group_deleted` | It is bound to a deleted mailbox group. |
      */
     409: {
         error: {
@@ -3792,7 +4202,7 @@ export type DeleteWebhookEndpointErrors = {
              */
             requestId?: string;
             /**
-             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             * With `mailbox_revoked` and `mailbox_group_deleted`: What the block, pause or limit applies to.
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
@@ -3866,7 +4276,10 @@ export type GetWebhookEndpointData = {
 
 export type GetWebhookEndpointErrors = {
     /**
-     * `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `invalid_request` | A parameter or the body is not as described, see `issues`. |
+     * | `unknown_api_version` | `X-InboxCNX-Version` names no version. |
      */
     400: {
         error: {
@@ -3877,7 +4290,7 @@ export type GetWebhookEndpointErrors = {
              */
             requestId?: string;
             /**
-             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             * With `invalid_request`: What is wrong, one entry per problem, each with the path of the field in the request. Empty when the message says it all.
              */
             issues?: Array<{
                 path: Array<string | number>;
@@ -3886,7 +4299,12 @@ export type GetWebhookEndpointErrors = {
         };
     };
     /**
-     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `missing_authorization` | No credential was sent. |
+     * | `invalid_api_key` | It is malformed or unknown. |
+     * | `revoked` | It no longer works. |
+     * | `expired` | It no longer works. |
      */
     401: {
         error: {
@@ -3910,7 +4328,14 @@ export type GetWebhookEndpointErrors = {
              */
             requestId?: string;
             /**
-             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             * What the block, pause or limit applies to.
+             *
+             * Set with these codes:
+             *
+             * - `blocked`
+             * - `organization_suspended`
+             * - `organization_terminated`
+             * - `application_terminated`
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
@@ -3929,7 +4354,10 @@ export type GetWebhookEndpointErrors = {
         };
     };
     /**
-     * `mailbox_revoked`: the credential is bound to a revoked mailbox. `mailbox_group_deleted`: it is bound to a deleted mailbox group
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `mailbox_revoked` | The credential is bound to a revoked mailbox. |
+     * | `mailbox_group_deleted` | It is bound to a deleted mailbox group. |
      */
     409: {
         error: {
@@ -3940,7 +4368,7 @@ export type GetWebhookEndpointErrors = {
              */
             requestId?: string;
             /**
-             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             * With `mailbox_revoked` and `mailbox_group_deleted`: What the block, pause or limit applies to.
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
@@ -4003,7 +4431,7 @@ export type GetWebhookEndpointResponses = {
         mailboxGroupId: string | null;
         mailboxGroupAsOf: string | null;
         /**
-         * The API version of the webhook deliveries to this endpoint, a date. `null` follows `apiVersion` of the application.
+         * The API version of the webhook deliveries to this endpoint, a date. Null follows `apiVersion` of the application.
          */
         apiVersion: string | null;
         /**
@@ -4021,7 +4449,7 @@ export type UpdateWebhookEndpointData = {
         events?: Array<'message.received' | 'message.updated' | 'message.deleted' | 'message.purged' | 'message.enrich' | 'draft.created' | 'draft.updated' | 'draft.sent' | 'draft.deleted' | 'mailbox.created' | 'mailbox.error' | 'mailbox.restored' | 'mailbox.cap_reached' | 'mailbox.backfill_completed' | 'mailbox.revocation_scheduled' | 'mailbox.revoked' | 'usage.period.closed' | 'seal.root.created'>;
         description?: string | null;
         /**
-         * The API version of the webhook deliveries to this endpoint, a date. `null` follows `apiVersion` of the application.
+         * The API version of the webhook deliveries to this endpoint, a date. Null follows `apiVersion` of the application.
          */
         apiVersion?: string | null;
     };
@@ -4040,7 +4468,12 @@ export type UpdateWebhookEndpointData = {
 
 export type UpdateWebhookEndpointErrors = {
     /**
-     * Invalid body, or `invalid_webhook_target`: the URL must be `https` and must not point at a private address or an internal hostname. `event_type_not_bindable`: a bound endpoint takes none of `message.enrich`, `usage.period.closed` and `seal.root.created`
+     * Invalid body.
+     *
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `invalid_webhook_target` | The URL must be https and must not point at a private address or an internal hostname. |
+     * | `event_type_not_bindable` | A bound endpoint takes no enrichment, usage or seal root events. |
      */
     400: {
         error: {
@@ -4051,7 +4484,7 @@ export type UpdateWebhookEndpointErrors = {
              */
             requestId?: string;
             /**
-             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             * With `invalid_request`: What is wrong, one entry per problem, each with the path of the field in the request. Empty when the message says it all.
              */
             issues?: Array<{
                 path: Array<string | number>;
@@ -4060,7 +4493,12 @@ export type UpdateWebhookEndpointErrors = {
         };
     };
     /**
-     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `missing_authorization` | No credential was sent. |
+     * | `invalid_api_key` | It is malformed or unknown. |
+     * | `revoked` | It no longer works. |
+     * | `expired` | It no longer works. |
      */
     401: {
         error: {
@@ -4084,7 +4522,14 @@ export type UpdateWebhookEndpointErrors = {
              */
             requestId?: string;
             /**
-             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             * What the block, pause or limit applies to.
+             *
+             * Set with these codes:
+             *
+             * - `blocked`
+             * - `organization_suspended`
+             * - `organization_terminated`
+             * - `application_terminated`
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
@@ -4114,7 +4559,7 @@ export type UpdateWebhookEndpointErrors = {
              */
             requestId?: string;
             /**
-             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             * With `mailbox_revoked` and `mailbox_group_deleted`: What the block, pause or limit applies to.
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
@@ -4203,7 +4648,7 @@ export type UpdateWebhookEndpointResponses = {
         mailboxGroupId: string | null;
         mailboxGroupAsOf: string | null;
         /**
-         * The API version of the webhook deliveries to this endpoint, a date. `null` follows `apiVersion` of the application.
+         * The API version of the webhook deliveries to this endpoint, a date. Null follows `apiVersion` of the application.
          */
         apiVersion: string | null;
         /**
@@ -4237,7 +4682,12 @@ export type RotateWebhookSecretData = {
 
 export type RotateWebhookSecretErrors = {
     /**
-     * Invalid body, or `gracePeriodHours` out of range. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
+     * Invalid body, or `gracePeriodHours` out of range.
+     *
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `invalid_request` | A parameter or the body is not as described, see `issues`. |
+     * | `unknown_api_version` | `X-InboxCNX-Version` names no version. |
      */
     400: {
         error: {
@@ -4248,7 +4698,7 @@ export type RotateWebhookSecretErrors = {
              */
             requestId?: string;
             /**
-             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             * With `invalid_request`: What is wrong, one entry per problem, each with the path of the field in the request. Empty when the message says it all.
              */
             issues?: Array<{
                 path: Array<string | number>;
@@ -4257,7 +4707,12 @@ export type RotateWebhookSecretErrors = {
         };
     };
     /**
-     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `missing_authorization` | No credential was sent. |
+     * | `invalid_api_key` | It is malformed or unknown. |
+     * | `revoked` | It no longer works. |
+     * | `expired` | It no longer works. |
      */
     401: {
         error: {
@@ -4281,7 +4736,14 @@ export type RotateWebhookSecretErrors = {
              */
             requestId?: string;
             /**
-             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             * What the block, pause or limit applies to.
+             *
+             * Set with these codes:
+             *
+             * - `blocked`
+             * - `organization_suspended`
+             * - `organization_terminated`
+             * - `application_terminated`
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
@@ -4311,7 +4773,7 @@ export type RotateWebhookSecretErrors = {
              */
             requestId?: string;
             /**
-             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             * With `mailbox_revoked` and `mailbox_group_deleted`: What the block, pause or limit applies to.
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
@@ -4400,7 +4862,7 @@ export type RotateWebhookSecretResponses = {
         mailboxGroupId: string | null;
         mailboxGroupAsOf: string | null;
         /**
-         * The API version of the webhook deliveries to this endpoint, a date. `null` follows `apiVersion` of the application.
+         * The API version of the webhook deliveries to this endpoint, a date. Null follows `apiVersion` of the application.
          */
         apiVersion: string | null;
         /**
@@ -4445,7 +4907,12 @@ export type ListDeliveriesData = {
 
 export type ListDeliveriesErrors = {
     /**
-     * Invalid query or malformed cursor. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
+     * Invalid query or malformed cursor.
+     *
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `invalid_request` | A parameter or the body is not as described, see `issues`. |
+     * | `unknown_api_version` | `X-InboxCNX-Version` names no version. |
      */
     400: {
         error: {
@@ -4456,7 +4923,7 @@ export type ListDeliveriesErrors = {
              */
             requestId?: string;
             /**
-             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             * With `invalid_request`: What is wrong, one entry per problem, each with the path of the field in the request. Empty when the message says it all.
              */
             issues?: Array<{
                 path: Array<string | number>;
@@ -4465,7 +4932,12 @@ export type ListDeliveriesErrors = {
         };
     };
     /**
-     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `missing_authorization` | No credential was sent. |
+     * | `invalid_api_key` | It is malformed or unknown. |
+     * | `revoked` | It no longer works. |
+     * | `expired` | It no longer works. |
      */
     401: {
         error: {
@@ -4489,13 +4961,23 @@ export type ListDeliveriesErrors = {
              */
             requestId?: string;
             /**
-             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             * What the block, pause or limit applies to.
+             *
+             * Set with these codes:
+             *
+             * - `blocked`
+             * - `organization_suspended`
+             * - `organization_terminated`
+             * - `application_terminated`
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
     };
     /**
-     * `mailbox_revoked`: the credential is bound to a revoked mailbox. `mailbox_group_deleted`: it is bound to a deleted mailbox group
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `mailbox_revoked` | The credential is bound to a revoked mailbox. |
+     * | `mailbox_group_deleted` | It is bound to a deleted mailbox group. |
      */
     409: {
         error: {
@@ -4506,7 +4988,7 @@ export type ListDeliveriesErrors = {
              */
             requestId?: string;
             /**
-             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             * With `mailbox_revoked` and `mailbox_group_deleted`: What the block, pause or limit applies to.
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
@@ -4564,16 +5046,31 @@ export type ListDeliveriesResponses = {
             endpointId: string;
             eventId: string;
             eventType: string;
+            /**
+             * How the delivery stands after its last attempt:
+             *
+             * - `retrying`: an attempt failed and another follows.
+             * - `failed`: an attempt failed and none follows.
+             * - `cancelled`: the endpoint was deleted or no longer subscribes to the type, or the mailbox, application or organization was blocked, suspended, revoked or terminated. A pause cancels nothing.
+             *
+             * When a block or suspension ends, deliveries of message and draft events are queued again.
+             */
             status: 'pending' | 'retrying' | 'success' | 'failed' | 'cancelled' | (string & {});
             /**
              * The URL of the endpoint at the last attempt. Before the first attempt, the URL of the endpoint when the delivery was created.
              */
             targetUrl: string | null;
+            /**
+             * Starts again at 0 with a replay.
+             */
             attemptCount: number;
             responseStatus: number | null;
             lastError: string | null;
             createdAt: string;
             updatedAt: string;
+            /**
+             * The first successful delivery. A replay does not change it.
+             */
             deliveredAt: string | null;
             nextAttemptAt: string | null;
         }>;
@@ -4586,7 +5083,7 @@ export type ListDeliveriesResponses = {
          */
         prevCursor: string | null;
         /**
-         * Present only when requested with `include`. `exact` is false once the count reaches 10000 (or the depth cap of a relevance search); `count` is then that cap.
+         * Present only when requested with `include`. The count stops at 10000 (or the depth cap of a relevance search), and `exact` is then false.
          */
         total?: {
             count: number;
@@ -4617,7 +5114,12 @@ export type GetDeliveryStatsData = {
 
 export type GetDeliveryStatsErrors = {
     /**
-     * A reversed range, or one longer than the maximum. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
+     * A reversed range, or one longer than the maximum.
+     *
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `invalid_request` | A parameter or the body is not as described, see `issues`. |
+     * | `unknown_api_version` | `X-InboxCNX-Version` names no version. |
      */
     400: {
         error: {
@@ -4628,7 +5130,7 @@ export type GetDeliveryStatsErrors = {
              */
             requestId?: string;
             /**
-             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             * With `invalid_request`: What is wrong, one entry per problem, each with the path of the field in the request. Empty when the message says it all.
              */
             issues?: Array<{
                 path: Array<string | number>;
@@ -4637,7 +5139,12 @@ export type GetDeliveryStatsErrors = {
         };
     };
     /**
-     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `missing_authorization` | No credential was sent. |
+     * | `invalid_api_key` | It is malformed or unknown. |
+     * | `revoked` | It no longer works. |
+     * | `expired` | It no longer works. |
      */
     401: {
         error: {
@@ -4661,13 +5168,23 @@ export type GetDeliveryStatsErrors = {
              */
             requestId?: string;
             /**
-             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             * What the block, pause or limit applies to.
+             *
+             * Set with these codes:
+             *
+             * - `blocked`
+             * - `organization_suspended`
+             * - `organization_terminated`
+             * - `application_terminated`
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
     };
     /**
-     * `mailbox_revoked`: the credential is bound to a revoked mailbox. `mailbox_group_deleted`: it is bound to a deleted mailbox group
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `mailbox_revoked` | The credential is bound to a revoked mailbox. |
+     * | `mailbox_group_deleted` | It is bound to a deleted mailbox group. |
      */
     409: {
         error: {
@@ -4678,7 +5195,7 @@ export type GetDeliveryStatsErrors = {
              */
             requestId?: string;
             /**
-             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             * With `mailbox_revoked` and `mailbox_group_deleted`: What the block, pause or limit applies to.
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
@@ -4806,7 +5323,10 @@ export type ReplayDeliveryData = {
 
 export type ReplayDeliveryErrors = {
     /**
-     * `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `invalid_request` | A parameter or the body is not as described, see `issues`. |
+     * | `unknown_api_version` | `X-InboxCNX-Version` names no version. |
      */
     400: {
         error: {
@@ -4817,7 +5337,7 @@ export type ReplayDeliveryErrors = {
              */
             requestId?: string;
             /**
-             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             * With `invalid_request`: What is wrong, one entry per problem, each with the path of the field in the request. Empty when the message says it all.
              */
             issues?: Array<{
                 path: Array<string | number>;
@@ -4826,7 +5346,12 @@ export type ReplayDeliveryErrors = {
         };
     };
     /**
-     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `missing_authorization` | No credential was sent. |
+     * | `invalid_api_key` | It is malformed or unknown. |
+     * | `revoked` | It no longer works. |
+     * | `expired` | It no longer works. |
      */
     401: {
         error: {
@@ -4850,13 +5375,20 @@ export type ReplayDeliveryErrors = {
              */
             requestId?: string;
             /**
-             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             * What the block, pause or limit applies to.
+             *
+             * Set with these codes:
+             *
+             * - `blocked`
+             * - `organization_suspended`
+             * - `organization_terminated`
+             * - `application_terminated`
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
     };
     /**
-     * No such delivery for the caller’s organization, or its mailbox is blocked or revoked; the delivery history is kept for 30 days
+     * No such delivery for the caller’s application, or its mailbox is blocked or revoked. Deliveries are kept for 30 days
      */
     404: {
         error: {
@@ -4869,7 +5401,7 @@ export type ReplayDeliveryErrors = {
         };
     };
     /**
-     * Only a `failed` or `cancelled` delivery can be replayed, never a `message.enrich` call, and only to a live endpoint still subscribed to its event type
+     * Only a failed or cancelled delivery can be replayed, never an enrichment call, and only to a live endpoint still subscribed to its event type
      */
     409: {
         error: {
@@ -4880,13 +5412,13 @@ export type ReplayDeliveryErrors = {
              */
             requestId?: string;
             /**
-             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             * With `mailbox_revoked` and `mailbox_group_deleted`: What the block, pause or limit applies to.
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
     };
     /**
-     * The event’s payload is deleted: once every delivery of the event has ended, or 7 days after the event
+     * The content of the event is deleted. A daily cleanup deletes it once every delivery of the event has ended
      */
     410: {
         error: {
@@ -4943,7 +5475,7 @@ export type ReplayDeliveryError = ReplayDeliveryErrors[keyof ReplayDeliveryError
 
 export type ReplayDeliveryResponses = {
     /**
-     * The delivery is queued again and attempted within about a minute
+     * The delivery is queued again. The attempt follows within about a minute, later at an endpoint that keeps failing
      */
     200: {
         id: string;
@@ -4990,7 +5522,7 @@ export type UpdateApplicationErrors = {
              */
             requestId?: string;
             /**
-             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             * With `invalid_request`: What is wrong, one entry per problem, each with the path of the field in the request. Empty when the message says it all.
              */
             issues?: Array<{
                 path: Array<string | number>;
@@ -4999,7 +5531,12 @@ export type UpdateApplicationErrors = {
         };
     };
     /**
-     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `missing_authorization` | No credential was sent. |
+     * | `invalid_api_key` | It is malformed or unknown. |
+     * | `revoked` | It no longer works. |
+     * | `expired` | It no longer works. |
      */
     401: {
         error: {
@@ -5023,7 +5560,14 @@ export type UpdateApplicationErrors = {
              */
             requestId?: string;
             /**
-             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             * What the block, pause or limit applies to.
+             *
+             * Set with these codes:
+             *
+             * - `blocked`
+             * - `organization_suspended`
+             * - `organization_terminated`
+             * - `application_terminated`
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
@@ -5053,7 +5597,7 @@ export type UpdateApplicationErrors = {
              */
             requestId?: string;
             /**
-             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             * With `mailbox_revoked` and `mailbox_group_deleted`: What the block, pause or limit applies to.
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
@@ -5187,7 +5731,12 @@ export type ListProfilesData = {
 
 export type ListProfilesErrors = {
     /**
-     * Invalid query or malformed cursor. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
+     * Invalid query or malformed cursor.
+     *
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `invalid_request` | A parameter or the body is not as described, see `issues`. |
+     * | `unknown_api_version` | `X-InboxCNX-Version` names no version. |
      */
     400: {
         error: {
@@ -5198,7 +5747,7 @@ export type ListProfilesErrors = {
              */
             requestId?: string;
             /**
-             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             * With `invalid_request`: What is wrong, one entry per problem, each with the path of the field in the request. Empty when the message says it all.
              */
             issues?: Array<{
                 path: Array<string | number>;
@@ -5207,7 +5756,12 @@ export type ListProfilesErrors = {
         };
     };
     /**
-     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `missing_authorization` | No credential was sent. |
+     * | `invalid_api_key` | It is malformed or unknown. |
+     * | `revoked` | It no longer works. |
+     * | `expired` | It no longer works. |
      */
     401: {
         error: {
@@ -5231,13 +5785,23 @@ export type ListProfilesErrors = {
              */
             requestId?: string;
             /**
-             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             * What the block, pause or limit applies to.
+             *
+             * Set with these codes:
+             *
+             * - `blocked`
+             * - `organization_suspended`
+             * - `organization_terminated`
+             * - `application_terminated`
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
     };
     /**
-     * `mailbox_revoked`: the credential is bound to a revoked mailbox. `mailbox_group_deleted`: it is bound to a deleted mailbox group
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `mailbox_revoked` | The credential is bound to a revoked mailbox. |
+     * | `mailbox_group_deleted` | It is bound to a deleted mailbox group. |
      */
     409: {
         error: {
@@ -5248,7 +5812,7 @@ export type ListProfilesErrors = {
              */
             requestId?: string;
             /**
-             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             * With `mailbox_revoked` and `mailbox_group_deleted`: What the block, pause or limit applies to.
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
@@ -5377,7 +5941,7 @@ export type ListProfilesResponses = {
          */
         prevCursor: string | null;
         /**
-         * Present only when requested with `include`. `exact` is false once the count reaches 10000 (or the depth cap of a relevance search); `count` is then that cap.
+         * Present only when requested with `include`. The count stops at 10000 (or the depth cap of a relevance search), and `exact` is then false.
          */
         total?: {
             count: number;
@@ -5463,7 +6027,12 @@ export type CreateProfileData = {
 
 export type CreateProfileErrors = {
     /**
-     * Invalid body. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
+     * Invalid body.
+     *
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `invalid_request` | A parameter or the body is not as described, see `issues`. |
+     * | `unknown_api_version` | `X-InboxCNX-Version` names no version. |
      */
     400: {
         error: {
@@ -5474,7 +6043,7 @@ export type CreateProfileErrors = {
              */
             requestId?: string;
             /**
-             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             * With `invalid_request`: What is wrong, one entry per problem, each with the path of the field in the request. Empty when the message says it all.
              */
             issues?: Array<{
                 path: Array<string | number>;
@@ -5483,7 +6052,12 @@ export type CreateProfileErrors = {
         };
     };
     /**
-     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `missing_authorization` | No credential was sent. |
+     * | `invalid_api_key` | It is malformed or unknown. |
+     * | `revoked` | It no longer works. |
+     * | `expired` | It no longer works. |
      */
     401: {
         error: {
@@ -5507,7 +6081,14 @@ export type CreateProfileErrors = {
              */
             requestId?: string;
             /**
-             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             * What the block, pause or limit applies to.
+             *
+             * Set with these codes:
+             *
+             * - `blocked`
+             * - `organization_suspended`
+             * - `organization_terminated`
+             * - `application_terminated`
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
@@ -5524,7 +6105,7 @@ export type CreateProfileErrors = {
              */
             requestId?: string;
             /**
-             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             * With `mailbox_revoked` and `mailbox_group_deleted`: What the block, pause or limit applies to.
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
@@ -5703,7 +6284,10 @@ export type DeleteProfileData = {
 
 export type DeleteProfileErrors = {
     /**
-     * `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `invalid_request` | A parameter or the body is not as described, see `issues`. |
+     * | `unknown_api_version` | `X-InboxCNX-Version` names no version. |
      */
     400: {
         error: {
@@ -5714,7 +6298,7 @@ export type DeleteProfileErrors = {
              */
             requestId?: string;
             /**
-             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             * With `invalid_request`: What is wrong, one entry per problem, each with the path of the field in the request. Empty when the message says it all.
              */
             issues?: Array<{
                 path: Array<string | number>;
@@ -5723,7 +6307,12 @@ export type DeleteProfileErrors = {
         };
     };
     /**
-     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `missing_authorization` | No credential was sent. |
+     * | `invalid_api_key` | It is malformed or unknown. |
+     * | `revoked` | It no longer works. |
+     * | `expired` | It no longer works. |
      */
     401: {
         error: {
@@ -5747,7 +6336,14 @@ export type DeleteProfileErrors = {
              */
             requestId?: string;
             /**
-             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             * What the block, pause or limit applies to.
+             *
+             * Set with these codes:
+             *
+             * - `blocked`
+             * - `organization_suspended`
+             * - `organization_terminated`
+             * - `application_terminated`
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
@@ -5777,7 +6373,7 @@ export type DeleteProfileErrors = {
              */
             requestId?: string;
             /**
-             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             * With `mailbox_revoked` and `mailbox_group_deleted`: What the block, pause or limit applies to.
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
             /**
@@ -5855,7 +6451,10 @@ export type GetProfileData = {
 
 export type GetProfileErrors = {
     /**
-     * `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `invalid_request` | A parameter or the body is not as described, see `issues`. |
+     * | `unknown_api_version` | `X-InboxCNX-Version` names no version. |
      */
     400: {
         error: {
@@ -5866,7 +6465,7 @@ export type GetProfileErrors = {
              */
             requestId?: string;
             /**
-             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             * With `invalid_request`: What is wrong, one entry per problem, each with the path of the field in the request. Empty when the message says it all.
              */
             issues?: Array<{
                 path: Array<string | number>;
@@ -5875,7 +6474,12 @@ export type GetProfileErrors = {
         };
     };
     /**
-     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `missing_authorization` | No credential was sent. |
+     * | `invalid_api_key` | It is malformed or unknown. |
+     * | `revoked` | It no longer works. |
+     * | `expired` | It no longer works. |
      */
     401: {
         error: {
@@ -5899,7 +6503,14 @@ export type GetProfileErrors = {
              */
             requestId?: string;
             /**
-             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             * What the block, pause or limit applies to.
+             *
+             * Set with these codes:
+             *
+             * - `blocked`
+             * - `organization_suspended`
+             * - `organization_terminated`
+             * - `application_terminated`
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
@@ -5918,7 +6529,10 @@ export type GetProfileErrors = {
         };
     };
     /**
-     * `mailbox_revoked`: the credential is bound to a revoked mailbox. `mailbox_group_deleted`: it is bound to a deleted mailbox group
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `mailbox_revoked` | The credential is bound to a revoked mailbox. |
+     * | `mailbox_group_deleted` | It is bound to a deleted mailbox group. |
      */
     409: {
         error: {
@@ -5929,7 +6543,7 @@ export type GetProfileErrors = {
              */
             requestId?: string;
             /**
-             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             * With `mailbox_revoked` and `mailbox_group_deleted`: What the block, pause or limit applies to.
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
@@ -6129,7 +6743,12 @@ export type UpdateProfileData = {
 
 export type UpdateProfileErrors = {
     /**
-     * Invalid body. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
+     * Invalid body.
+     *
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `invalid_request` | A parameter or the body is not as described, see `issues`. |
+     * | `unknown_api_version` | `X-InboxCNX-Version` names no version. |
      */
     400: {
         error: {
@@ -6140,7 +6759,7 @@ export type UpdateProfileErrors = {
              */
             requestId?: string;
             /**
-             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             * With `invalid_request`: What is wrong, one entry per problem, each with the path of the field in the request. Empty when the message says it all.
              */
             issues?: Array<{
                 path: Array<string | number>;
@@ -6149,7 +6768,12 @@ export type UpdateProfileErrors = {
         };
     };
     /**
-     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `missing_authorization` | No credential was sent. |
+     * | `invalid_api_key` | It is malformed or unknown. |
+     * | `revoked` | It no longer works. |
+     * | `expired` | It no longer works. |
      */
     401: {
         error: {
@@ -6173,7 +6797,14 @@ export type UpdateProfileErrors = {
              */
             requestId?: string;
             /**
-             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             * What the block, pause or limit applies to.
+             *
+             * Set with these codes:
+             *
+             * - `blocked`
+             * - `organization_suspended`
+             * - `organization_terminated`
+             * - `application_terminated`
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
@@ -6203,7 +6834,7 @@ export type UpdateProfileErrors = {
              */
             requestId?: string;
             /**
-             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             * With `mailbox_revoked` and `mailbox_group_deleted`: What the block, pause or limit applies to.
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
             /**
@@ -6405,7 +7036,12 @@ export type ListMailboxGroupsData = {
 
 export type ListMailboxGroupsErrors = {
     /**
-     * Invalid query or malformed cursor. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
+     * Invalid query or malformed cursor.
+     *
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `invalid_request` | A parameter or the body is not as described, see `issues`. |
+     * | `unknown_api_version` | `X-InboxCNX-Version` names no version. |
      */
     400: {
         error: {
@@ -6416,7 +7052,7 @@ export type ListMailboxGroupsErrors = {
              */
             requestId?: string;
             /**
-             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             * With `invalid_request`: What is wrong, one entry per problem, each with the path of the field in the request. Empty when the message says it all.
              */
             issues?: Array<{
                 path: Array<string | number>;
@@ -6425,7 +7061,12 @@ export type ListMailboxGroupsErrors = {
         };
     };
     /**
-     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `missing_authorization` | No credential was sent. |
+     * | `invalid_api_key` | It is malformed or unknown. |
+     * | `revoked` | It no longer works. |
+     * | `expired` | It no longer works. |
      */
     401: {
         error: {
@@ -6438,7 +7079,7 @@ export type ListMailboxGroupsErrors = {
         };
     };
     /**
-     * The credential lacks the `read:messages` scope, or 403 for a credential bound to one mailbox
+     * The credential lacks the `read:messages` scope, or is bound to one mailbox: `mailbox_scoped_credential`
      */
     403: {
         error: {
@@ -6449,13 +7090,23 @@ export type ListMailboxGroupsErrors = {
              */
             requestId?: string;
             /**
-             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             * What the block, pause or limit applies to.
+             *
+             * Set with these codes:
+             *
+             * - `blocked`
+             * - `organization_suspended`
+             * - `organization_terminated`
+             * - `application_terminated`
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
     };
     /**
-     * `mailbox_revoked`: the credential is bound to a revoked mailbox. `mailbox_group_deleted`: it is bound to a deleted mailbox group
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `mailbox_revoked` | The credential is bound to a revoked mailbox. |
+     * | `mailbox_group_deleted` | It is bound to a deleted mailbox group. |
      */
     409: {
         error: {
@@ -6466,7 +7117,7 @@ export type ListMailboxGroupsErrors = {
              */
             requestId?: string;
             /**
-             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             * With `mailbox_revoked` and `mailbox_group_deleted`: What the block, pause or limit applies to.
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
@@ -6529,7 +7180,7 @@ export type ListMailboxGroupsResponses = {
          */
         prevCursor: string | null;
         /**
-         * Present only when requested with `include`. `exact` is false once the count reaches 10000 (or the depth cap of a relevance search); `count` is then that cap.
+         * Present only when requested with `include`. The count stops at 10000 (or the depth cap of a relevance search), and `exact` is then false.
          */
         total?: {
             count: number;
@@ -6562,7 +7213,14 @@ export type CreateMailboxGroupData = {
 
 export type CreateMailboxGroupErrors = {
     /**
-     * Invalid body. `external_tenant_id_required`: a Whitelabel application creates a group only with `externalTenantId`. `external_tenant_id_not_allowed`: a Direct application has no tenants. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
+     * Invalid body.
+     *
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `external_tenant_id_required` | A Whitelabel application creates a group only with `externalTenantId`. |
+     * | `external_tenant_id_not_allowed` | A Direct application has no tenants. |
+     * | `invalid_request` | A parameter or the body is not as described, see `issues`. |
+     * | `unknown_api_version` | `X-InboxCNX-Version` names no version. |
      */
     400: {
         error: {
@@ -6573,7 +7231,7 @@ export type CreateMailboxGroupErrors = {
              */
             requestId?: string;
             /**
-             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             * With `invalid_request`: What is wrong, one entry per problem, each with the path of the field in the request. Empty when the message says it all.
              */
             issues?: Array<{
                 path: Array<string | number>;
@@ -6582,7 +7240,12 @@ export type CreateMailboxGroupErrors = {
         };
     };
     /**
-     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `missing_authorization` | No credential was sent. |
+     * | `invalid_api_key` | It is malformed or unknown. |
+     * | `revoked` | It no longer works. |
+     * | `expired` | It no longer works. |
      */
     401: {
         error: {
@@ -6606,7 +7269,14 @@ export type CreateMailboxGroupErrors = {
              */
             requestId?: string;
             /**
-             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             * What the block, pause or limit applies to.
+             *
+             * Set with these codes:
+             *
+             * - `blocked`
+             * - `organization_suspended`
+             * - `organization_terminated`
+             * - `application_terminated`
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
@@ -6625,7 +7295,10 @@ export type CreateMailboxGroupErrors = {
         };
     };
     /**
-     * `mailbox_not_active`: a mailbox is not active. `mailbox_tenant_mismatch`: a mailbox is not of the group’s tenant
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `mailbox_not_active` | A mailbox is not active. |
+     * | `mailbox_tenant_mismatch` | A mailbox is not of the group’s tenant. |
      */
     409: {
         error: {
@@ -6636,7 +7309,7 @@ export type CreateMailboxGroupErrors = {
              */
             requestId?: string;
             /**
-             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             * With `mailbox_revoked` and `mailbox_group_deleted`: What the block, pause or limit applies to.
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
@@ -6736,7 +7409,10 @@ export type DeleteMailboxGroupData = {
 
 export type DeleteMailboxGroupErrors = {
     /**
-     * `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `invalid_request` | A parameter or the body is not as described, see `issues`. |
+     * | `unknown_api_version` | `X-InboxCNX-Version` names no version. |
      */
     400: {
         error: {
@@ -6747,7 +7423,7 @@ export type DeleteMailboxGroupErrors = {
              */
             requestId?: string;
             /**
-             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             * With `invalid_request`: What is wrong, one entry per problem, each with the path of the field in the request. Empty when the message says it all.
              */
             issues?: Array<{
                 path: Array<string | number>;
@@ -6756,7 +7432,12 @@ export type DeleteMailboxGroupErrors = {
         };
     };
     /**
-     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `missing_authorization` | No credential was sent. |
+     * | `invalid_api_key` | It is malformed or unknown. |
+     * | `revoked` | It no longer works. |
+     * | `expired` | It no longer works. |
      */
     401: {
         error: {
@@ -6780,7 +7461,14 @@ export type DeleteMailboxGroupErrors = {
              */
             requestId?: string;
             /**
-             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             * What the block, pause or limit applies to.
+             *
+             * Set with these codes:
+             *
+             * - `blocked`
+             * - `organization_suspended`
+             * - `organization_terminated`
+             * - `application_terminated`
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
@@ -6810,7 +7498,7 @@ export type DeleteMailboxGroupErrors = {
              */
             requestId?: string;
             /**
-             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             * With `mailbox_revoked` and `mailbox_group_deleted`: What the block, pause or limit applies to.
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
@@ -6884,7 +7572,10 @@ export type GetMailboxGroupData = {
 
 export type GetMailboxGroupErrors = {
     /**
-     * `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `invalid_request` | A parameter or the body is not as described, see `issues`. |
+     * | `unknown_api_version` | `X-InboxCNX-Version` names no version. |
      */
     400: {
         error: {
@@ -6895,7 +7586,7 @@ export type GetMailboxGroupErrors = {
              */
             requestId?: string;
             /**
-             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             * With `invalid_request`: What is wrong, one entry per problem, each with the path of the field in the request. Empty when the message says it all.
              */
             issues?: Array<{
                 path: Array<string | number>;
@@ -6904,7 +7595,12 @@ export type GetMailboxGroupErrors = {
         };
     };
     /**
-     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `missing_authorization` | No credential was sent. |
+     * | `invalid_api_key` | It is malformed or unknown. |
+     * | `revoked` | It no longer works. |
+     * | `expired` | It no longer works. |
      */
     401: {
         error: {
@@ -6917,7 +7613,7 @@ export type GetMailboxGroupErrors = {
         };
     };
     /**
-     * The credential lacks the `read:messages` scope, or 403 for a credential bound to one mailbox
+     * The credential lacks the `read:messages` scope, or is bound to one mailbox: `mailbox_scoped_credential`
      */
     403: {
         error: {
@@ -6928,7 +7624,14 @@ export type GetMailboxGroupErrors = {
              */
             requestId?: string;
             /**
-             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             * What the block, pause or limit applies to.
+             *
+             * Set with these codes:
+             *
+             * - `blocked`
+             * - `organization_suspended`
+             * - `organization_terminated`
+             * - `application_terminated`
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
@@ -6947,7 +7650,10 @@ export type GetMailboxGroupErrors = {
         };
     };
     /**
-     * `mailbox_revoked`: the credential is bound to a revoked mailbox. `mailbox_group_deleted`: it is bound to a deleted mailbox group
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `mailbox_revoked` | The credential is bound to a revoked mailbox. |
+     * | `mailbox_group_deleted` | It is bound to a deleted mailbox group. |
      */
     409: {
         error: {
@@ -6958,7 +7664,7 @@ export type GetMailboxGroupErrors = {
              */
             requestId?: string;
             /**
-             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             * With `mailbox_revoked` and `mailbox_group_deleted`: What the block, pause or limit applies to.
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
@@ -7035,7 +7741,12 @@ export type UpdateMailboxGroupData = {
 
 export type UpdateMailboxGroupErrors = {
     /**
-     * Invalid body. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
+     * Invalid body.
+     *
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `invalid_request` | A parameter or the body is not as described, see `issues`. |
+     * | `unknown_api_version` | `X-InboxCNX-Version` names no version. |
      */
     400: {
         error: {
@@ -7046,7 +7757,7 @@ export type UpdateMailboxGroupErrors = {
              */
             requestId?: string;
             /**
-             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             * With `invalid_request`: What is wrong, one entry per problem, each with the path of the field in the request. Empty when the message says it all.
              */
             issues?: Array<{
                 path: Array<string | number>;
@@ -7055,7 +7766,12 @@ export type UpdateMailboxGroupErrors = {
         };
     };
     /**
-     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `missing_authorization` | No credential was sent. |
+     * | `invalid_api_key` | It is malformed or unknown. |
+     * | `revoked` | It no longer works. |
+     * | `expired` | It no longer works. |
      */
     401: {
         error: {
@@ -7079,13 +7795,23 @@ export type UpdateMailboxGroupErrors = {
              */
             requestId?: string;
             /**
-             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             * What the block, pause or limit applies to.
+             *
+             * Set with these codes:
+             *
+             * - `blocked`
+             * - `organization_suspended`
+             * - `organization_terminated`
+             * - `application_terminated`
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
     };
     /**
-     * `mailbox_group_not_found`: no such mailbox group. `mailbox_not_found`: no such mailbox in `mailboxIds`
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `mailbox_group_not_found` | No such mailbox group. |
+     * | `mailbox_not_found` | No such mailbox in `mailboxIds`. |
      */
     404: {
         error: {
@@ -7098,7 +7824,11 @@ export type UpdateMailboxGroupErrors = {
         };
     };
     /**
-     * `mailbox_group_deleted`, `mailbox_not_active`: a mailbox is not active, or `mailbox_tenant_mismatch`: a mailbox is not of the group’s tenant
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `mailbox_group_deleted` | The mailbox group is deleted. |
+     * | `mailbox_not_active` | A mailbox is not active. |
+     * | `mailbox_tenant_mismatch` | A mailbox is not of the group’s tenant. |
      */
     409: {
         error: {
@@ -7109,7 +7839,7 @@ export type UpdateMailboxGroupErrors = {
              */
             requestId?: string;
             /**
-             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             * With `mailbox_revoked` and `mailbox_group_deleted`: What the block, pause or limit applies to.
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
@@ -7203,15 +7933,15 @@ export type ListMessagesData = {
     path?: never;
     query?: {
         /**
-         * Full-text search across subject, body, and every address field (from/to/cc/bcc). Matches inflected word forms in the message's own language, not only the exact word typed. Quotes search a phrase, `-word` leaves out messages with the word, and a word ending in `*` matches every word that starts with it (`rechn*` finds "Rechnung").
+         * Full-text search across subject, body, and every address field (from/to/cc/bcc). Matches inflected word forms in the message's own language, not only the exact word typed. Quotes search a phrase, `-word` leaves out messages with the word, and a word ending in `*` matches every word that starts with it.
          */
         q?: string;
         /**
-         * Only messages with this address in From, ignoring case (not a substring search). A value starting with `@`, or without any `@`, is a domain: `@example.com` matches `alice@example.com` and `alice@mail.example.com`.
+         * Only messages with this address in From, ignoring case (not a substring search). A value starting with `@`, or without one, is a domain: `@example.com` matches the addresses at example.com and at its subdomains.
          */
         from?: string;
         /**
-         * Only messages with this address in To, ignoring case (not a substring search). A value starting with `@`, or without any `@`, is a domain, as for `from`.
+         * Only messages with this address in To, ignoring case (not a substring search). A value starting with `@`, or without one, is a domain, as for `from`.
          */
         to?: string;
         /**
@@ -7239,7 +7969,7 @@ export type ListMessagesData = {
          */
         maxSize?: number;
         /**
-         * Only messages that do (`true`) or do not (`false`) carry at least one attachment. `true` and `false` match known values only.
+         * Only messages that carry at least one attachment (true) or none (false). Both match only messages where this is known.
          */
         hasAttachment?: boolean | 'true' | 'false';
         /**
@@ -7251,11 +7981,11 @@ export type ListMessagesData = {
          */
         notKeyword?: string;
         /**
-         * Only unread (`true`) or only read (`false`) messages. The same as `notKeyword=$seen` and `keyword=$seen`. A message not stored whose state the provider did not list counts as unread.
+         * Only unread messages (true) or only read ones (false). The same as a filter on the keyword `$seen`. A message not stored whose state the provider did not list counts as unread.
          */
         unread?: boolean | 'true' | 'false';
         /**
-         * Only messages carrying this label: either a system role (e.g. `inbox`, `sent`) or a source-specific custom label (e.g. a Gmail label).
+         * Only messages carrying this label: a system role, such as inbox or sent, or the id of a label from `GET /v1/mailboxes/{id}/labels`, not its name.
          */
         label?: string;
         /**
@@ -7263,7 +7993,7 @@ export type ListMessagesData = {
          */
         notLabel?: string;
         /**
-         * Only messages belonging to this source provider's own thread id (Gmail/M365/IMAP thread id).
+         * Only messages with this thread id of the provider.
          */
         providerThreadId?: string;
         /**
@@ -7275,7 +8005,7 @@ export type ListMessagesData = {
          */
         ids?: Array<string> | string;
         /**
-         * Only messages ingested through this connection mailbox.
+         * Only messages of this mailbox.
          */
         mailboxId?: string;
         /**
@@ -7283,15 +8013,15 @@ export type ListMessagesData = {
          */
         mailboxGroupId?: string;
         /**
-         * Only messages that are (`true`) or are not (`false`) kept from deletion at this moment, by a running lock or a legal hold on the message or its mailbox.
+         * Only messages that are (true) or are not (false) kept from deletion at this moment, by a running lock or a legal hold on the message or its mailbox.
          */
         locked?: boolean | 'true' | 'false';
         /**
-         * Only messages that are (`true`) or are not (`false`) under a legal hold, on the message or its mailbox.
+         * Only messages that are (true) or are not (false) under a legal hold, on the message or its mailbox.
          */
         legalHold?: boolean | 'true' | 'false';
         /**
-         * Only messages that are (`true`) or are not (`false`) preserved: deleted at the provider and kept by a lock or a legal hold.
+         * Only messages that are (true) or are not (false) preserved: deleted at the provider and kept by a lock or a legal hold.
          */
         preserved?: boolean | 'true' | 'false';
         /**
@@ -7301,7 +8031,13 @@ export type ListMessagesData = {
             [key: string]: unknown;
         };
         /**
-         * Only messages where a value inside `enrichment` passes a comparison: `{"path": "builtin.einvoice.invoices[*].invoice.totals.gross", "op": "gte", "value": 1000}`. `path` starts at `builtin` or `application`, segments are letters, digits and `_`, and `[*]` after a segment means any entry of that list. `op` is one of `eq`, `ne`, `gt`, `gte`, `lt`, `lte`, `startsWith`, `exists` (no `value`). A number compares numerically, also against decimal strings such as invoice amounts; a string compares as text, which orders ISO dates. A value of another type does not match. In a query string, pass it JSON-encoded.
+         * Only messages where a value inside the enrichment passes a comparison: `{"path": "builtin.einvoice.invoices[*].invoice.totals.gross", "op": "gte", "value": 1000}`.
+         *
+         * The path starts at builtin or application. Its segments are letters, digits and underscores, and `[*]` after a segment means any entry of that list. The operator is one of eq, ne, gt, gte, lt, lte, startsWith and exists, which takes no value.
+         *
+         * A number compares numerically, also against decimal strings such as invoice amounts. A string compares as text, which orders ISO dates. A value of another type does not match.
+         *
+         * In a query string, pass it JSON-encoded.
          */
         enrichmentPath?: {
             path: string;
@@ -7309,11 +8045,21 @@ export type ListMessagesData = {
             value?: string | number | boolean | null;
         };
         /**
-         * Where the answer comes from. `local` (default): the mail InboxCNX stores. `provider`: the mailbox at the provider, also mail past the retention or older than the backfill. Without `label` it searches all folders but sent, drafts, junk and trash; `label=all` searches every folder. The provider sets the order, usually newest first, and its own text search semantics; there is no `total`. The filter takes `label` (at most once, and not below `OR` or `NOT`; required for an IMAP mailbox), `after`, `before`, `from` and `q`, combined with AND, OR and NOT, and `mailboxId` or `mailboxGroupId` beside them. Any other field, and a `sort` other than the default, is refused with `provider_filter_unsupported`. A hit InboxCNX does not store comes back with `stored: false` and only what the provider’s list carries: Gmail lists ids alone, M365 and IMAP add sender, recipients, subject, date and preview. Several mailboxes are listed one after another, each in its provider’s order, so a page may be empty and still carry a `nextCursor`. With `source=provider` the list only pages forward, `prevCursor` is always `null`. A revoked mailbox refuses `provider` with `mailbox_revoked`; held mail the provider no longer has shows only in `local`.
+         * Where the answer comes from. `local`, the default, is the mail InboxCNX stores, and messages no longer stored that carry your own enrichment. `provider` is the mailbox at the provider, also mail past the retention or older than the backfill. The rest is about the provider.
+         *
+         * Without a label it searches all folders but sent, drafts, junk and trash. `label=all` searches every folder. The provider sets the order, usually newest first, and its own text search semantics. There is no total.
+         *
+         * The filter takes label, after, before, from and q, combined with AND, OR and NOT, and a mailbox or mailbox group beside them. The label stands at most once, and not below OR or NOT. An IMAP mailbox requires it. Any other field, and a sort other than the default, is refused with `provider_filter_unsupported`.
+         *
+         * A hit InboxCNX does not store has `stored` false and only what the provider’s list carries: Gmail lists ids alone, M365 and IMAP add sender, recipients, subject, date and preview.
+         *
+         * Several mailboxes are listed one after another, each in its provider’s order, so a page may be empty and still carry a `nextCursor`. The list only pages forward: `prevCursor` is always null.
+         *
+         * A revoked mailbox is refused with `mailbox_revoked`. Held mail the provider no longer has shows only in the stored mail.
          */
         source?: 'local' | 'provider';
         /**
-         * Sort axis. `relevance` requires `q` and is reachable to at most 1000 results. Narrow the query instead of paging further. Default: `receivedAt`.
+         * Sort axis, by default the time a mail was received. `relevance` requires `q` and is reachable to at most 1000 results. Narrow the query instead of paging further.
          */
         sort?: 'receivedAt' | 'sentAt' | 'relevance';
         /**
@@ -7329,11 +8075,17 @@ export type ListMessagesData = {
          */
         limit?: number;
         /**
-         * Extra content, comma-separated without spaces. `total` adds the number of matching results, counted up to 10000. `body` makes each item the whole message, as `GET /v1/messages/{id}` returns it: `body` in the formats of `bodyFormat`, `attachments` with `cid` and `downloadUrl`, and `lifecycle`. A message InboxCNX does not store (`stored: false`) is read live from the provider and counts against the provider budget of its connection: Gmail covers 25 such reads a minute, M365 1,250 in 10 minutes and IMAP 60 a minute, less the provider search with `source=provider`. The page then ends before the first such message the budget no longer covers, and `nextCursor` goes on there; when that is the first message of the page, the answer is `429 provider_budget_exhausted` with `Retry-After`. For bodies of mail InboxCNX does not store on Gmail, use `limit=24` or less. Stored mail costs nothing.
+         * Extra content, comma-separated without spaces. `total` adds the number of matching results, counted up to 10000.
+         *
+         * `body` makes each item the whole message, as `GET /v1/messages/{id}` returns it, with its attachments and their download URLs.
+         *
+         * A message InboxCNX does not store is read live from the provider and counts against the provider budget of its connection: Gmail covers 25 such reads a minute, M365 1,250 in 10 minutes and IMAP 60 a minute, less the searches at the provider. For bodies of mail InboxCNX does not store on Gmail, use a `limit` of 24 or less. Stored mail does not count against the budget.
+         *
+         * The page ends before the first such message the budget no longer covers, and `nextCursor` goes on there. When that is the first message of the page, the answer is `429 provider_budget_exhausted` and says when to retry.
          */
         include?: string;
         /**
-         * Only with `include=body`: the body formats to return, `html`, `text`, `markdown`. Default `html,text`. Comma-separated without spaces.
+         * Only with `include=body`: the body formats to return, any of html, text and markdown. HTML and text by default. Comma-separated without spaces.
          */
         bodyFormat?: string;
     };
@@ -7342,7 +8094,15 @@ export type ListMessagesData = {
 
 export type ListMessagesErrors = {
     /**
-     * Invalid query or malformed cursor. `invalid_request` also for `bodyFormat` without `include=body`. With `source=provider`: `provider_filter_unsupported`, named in `field`: the provider cannot answer that field, `sort`, `order` or `include=total`; query it with `source=local`. `provider_label_required`: an IMAP mailbox needs `label`. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
+     * Invalid query or malformed cursor.
+     *
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `relevance_requires_q` | `sort=relevance` needs `q`. |
+     * | `invalid_request` | Also `bodyFormat` without `include=body`. A parameter or the body is not as described, see `issues`. |
+     * | `provider_filter_unsupported` | The provider cannot answer the filter, sort, order or total named in `field`. Query it with `source=local`. |
+     * | `provider_label_required` | An IMAP mailbox searched at the provider needs `label`. |
+     * | `unknown_api_version` | `X-InboxCNX-Version` names no version. |
      */
     400: {
         error: {
@@ -7353,7 +8113,7 @@ export type ListMessagesErrors = {
              */
             requestId?: string;
             /**
-             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             * With `invalid_request`: What is wrong, one entry per problem, each with the path of the field in the request. Empty when the message says it all.
              */
             issues?: Array<{
                 path: Array<string | number>;
@@ -7366,7 +8126,12 @@ export type ListMessagesErrors = {
         };
     };
     /**
-     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `missing_authorization` | No credential was sent. |
+     * | `invalid_api_key` | It is malformed or unknown. |
+     * | `revoked` | It no longer works. |
+     * | `expired` | It no longer works. |
      */
     401: {
         error: {
@@ -7379,7 +8144,11 @@ export type ListMessagesErrors = {
         };
     };
     /**
-     * The credential lacks the `read:messages` scope. `access_not_requested`: the access token’s profile does not request `read_mail`
+     * The credential lacks the `read:messages` scope.
+     *
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `access_not_requested` | The access token’s profile does not request `read_mail`. |
      */
     403: {
         error: {
@@ -7390,7 +8159,14 @@ export type ListMessagesErrors = {
              */
             requestId?: string;
             /**
-             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             * What the block, pause or limit applies to.
+             *
+             * Set with these codes:
+             *
+             * - `blocked`
+             * - `organization_suspended`
+             * - `organization_terminated`
+             * - `application_terminated`
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
             /**
@@ -7400,7 +8176,13 @@ export type ListMessagesErrors = {
         };
     };
     /**
-     * `mailbox_revoked`: the credential is bound to a revoked mailbox. `access_not_granted`: the end user has not granted `read_mail` to the mailbox, a reconnect asks for it. With `source=provider`: `mailbox_revoked`: the mailbox is revoked, so its provider is not asked. `connection_unreadable`: the mailbox cannot be reached and may need a reconnect
+     * The provider is asked with `source=provider`, or for a message InboxCNX does not store.
+     *
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `mailbox_revoked` | The credential is bound to a revoked mailbox. The mailbox is revoked, so its provider is not asked. |
+     * | `access_not_granted` | The end user has not granted `read_mail` to the mailbox, a reconnect asks for it. |
+     * | `connection_unreadable` | The mailbox cannot be reached and may need a reconnect. |
      */
     409: {
         error: {
@@ -7411,7 +8193,7 @@ export type ListMessagesErrors = {
              */
             requestId?: string;
             /**
-             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             * With `mailbox_revoked` and `mailbox_group_deleted`: What the block, pause or limit applies to.
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
             /**
@@ -7421,7 +8203,10 @@ export type ListMessagesErrors = {
         };
     };
     /**
-     * `provider_budget_exhausted`: InboxCNX keeps live access to one provider account at a quarter of the provider’s limit, so the sync of the mailbox never waits. Retry after `Retry-After` seconds. `rate_limited`: too many requests, retry after `Retry-After` seconds
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `provider_budget_exhausted` | InboxCNX limits live access to each provider account, so the sync of the mailbox never waits. Retry after `Retry-After` seconds. |
+     * | `rate_limited` | Too many requests, retry after `Retry-After` seconds. |
      */
     429: {
         error: {
@@ -7447,7 +8232,12 @@ export type ListMessagesErrors = {
         };
     };
     /**
-     * `query_too_slow`: the query exceeded the read timeout. `provider_rate_limited`: the provider throttles the mailbox. `provider_unavailable`: the provider did not answer. Retry after `Retry-After` seconds. `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `query_too_slow` | The query exceeded the read timeout. |
+     * | `provider_rate_limited` | The provider throttles the mailbox. |
+     * | `provider_unavailable` | The provider did not answer. Retry after `Retry-After` seconds. |
+     * | `dependency_unavailable` | A part of InboxCNX does not answer, retry shortly. |
      */
     503: {
         error: {
@@ -7465,7 +8255,7 @@ export type ListMessagesError = ListMessagesErrors[keyof ListMessagesErrors];
 
 export type ListMessagesResponses = {
     /**
-     * A page of message summaries, without `body`, `attachments` and `lifecycle`. With `include=body`, a page of whole messages
+     * A page of message summaries, without the body, the attachments and the lifecycle. With `include=body`, a page of whole messages
      */
     200: {
         data: Array<Message | MessageSummary>;
@@ -7478,7 +8268,7 @@ export type ListMessagesResponses = {
          */
         prevCursor: string | null;
         /**
-         * Present only when requested with `include`. `exact` is false once the count reaches 10000 (or the depth cap of a relevance search); `count` is then that cap.
+         * Present only when requested with `include`. The count stops at 10000 (or the depth cap of a relevance search), and `exact` is then false.
          */
         total?: {
             count: number;
@@ -7500,12 +8290,22 @@ export type ListMessagesResponse = ListMessagesResponses[keyof ListMessagesRespo
 export type QueryMessagesData = {
     body?: {
         /**
-         * Where the answer comes from. `local` (default): the mail InboxCNX stores. `provider`: the mailbox at the provider, also mail past the retention or older than the backfill. Without `label` it searches all folders but sent, drafts, junk and trash; `label=all` searches every folder. The provider sets the order, usually newest first, and its own text search semantics; there is no `total`. The filter takes `label` (at most once, and not below `OR` or `NOT`; required for an IMAP mailbox), `after`, `before`, `from` and `q`, combined with AND, OR and NOT, and `mailboxId` or `mailboxGroupId` beside them. Any other field, and a `sort` other than the default, is refused with `provider_filter_unsupported`. A hit InboxCNX does not store comes back with `stored: false` and only what the provider’s list carries: Gmail lists ids alone, M365 and IMAP add sender, recipients, subject, date and preview. Several mailboxes are listed one after another, each in its provider’s order, so a page may be empty and still carry a `nextCursor`. With `source=provider` the list only pages forward, `prevCursor` is always `null`. A revoked mailbox refuses `provider` with `mailbox_revoked`; held mail the provider no longer has shows only in `local`.
+         * Where the answer comes from. `local`, the default, is the mail InboxCNX stores, and messages no longer stored that carry your own enrichment. `provider` is the mailbox at the provider, also mail past the retention or older than the backfill. The rest is about the provider.
+         *
+         * Without a label it searches all folders but sent, drafts, junk and trash. `label=all` searches every folder. The provider sets the order, usually newest first, and its own text search semantics. There is no total.
+         *
+         * The filter takes label, after, before, from and q, combined with AND, OR and NOT, and a mailbox or mailbox group beside them. The label stands at most once, and not below OR or NOT. An IMAP mailbox requires it. Any other field, and a sort other than the default, is refused with `provider_filter_unsupported`.
+         *
+         * A hit InboxCNX does not store has `stored` false and only what the provider’s list carries: Gmail lists ids alone, M365 and IMAP add sender, recipients, subject, date and preview.
+         *
+         * Several mailboxes are listed one after another, each in its provider’s order, so a page may be empty and still carry a `nextCursor`. The list only pages forward: `prevCursor` is always null.
+         *
+         * A revoked mailbox is refused with `mailbox_revoked`. Held mail the provider no longer has shows only in the stored mail.
          */
         source?: 'local' | 'provider';
         filter?: MessageFilterNode;
         /**
-         * How to sort the results, as an array with exactly one entry: `[{ property, isAscending }]`. A longer array is rejected. Omit to sort by `receivedAt` descending (newest first). Relevance sorting is not available here; use `sort=relevance` on `GET /v1/messages` instead.
+         * How to sort the results, as an array with exactly one entry: `[{ property, isAscending }]`. A longer array is rejected. Omit it to get the newest mail first. Relevance sorting is not available here: use `GET /v1/messages` instead.
          */
         sort?: Array<{
             property: 'receivedAt' | 'sentAt';
@@ -7520,11 +8320,17 @@ export type QueryMessagesData = {
          */
         limit?: number;
         /**
-         * `total` adds the number of matching results, counted up to 10000. `body` makes each item the whole message, as `GET /v1/messages/{id}` returns it: `body` in the formats of `bodyFormat`, `attachments` with `cid` and `downloadUrl`, and `lifecycle`. A message InboxCNX does not store (`stored: false`) is read live from the provider and counts against the provider budget of its connection: Gmail covers 25 such reads a minute, M365 1,250 in 10 minutes and IMAP 60 a minute, less the provider search with `source=provider`. The page then ends before the first such message the budget no longer covers, and `nextCursor` goes on there; when that is the first message of the page, the answer is `429 provider_budget_exhausted` with `Retry-After`. For bodies of mail InboxCNX does not store on Gmail, use `limit=24` or less. Stored mail costs nothing.
+         * `total` adds the number of matching results, counted up to 10000.
+         *
+         * `body` makes each item the whole message, as `GET /v1/messages/{id}` returns it, with its attachments and their download URLs.
+         *
+         * A message InboxCNX does not store is read live from the provider and counts against the provider budget of its connection: Gmail covers 25 such reads a minute, M365 1,250 in 10 minutes and IMAP 60 a minute, less the searches at the provider. For bodies of mail InboxCNX does not store on Gmail, use a `limit` of 24 or less. Stored mail does not count against the budget.
+         *
+         * The page ends before the first such message the budget no longer covers, and `nextCursor` goes on there. When that is the first message of the page, the answer is `429 provider_budget_exhausted` and says when to retry.
          */
         include?: Array<'total' | 'body'>;
         /**
-         * Only with `include=body`: the body formats to return, `html`, `text`, `markdown`. Default `html,text`.
+         * Only with `include=body`: the body formats to return, any of html, text and markdown. HTML and text by default.
          */
         bodyFormat?: Array<'html' | 'text' | 'markdown'>;
     };
@@ -7541,7 +8347,14 @@ export type QueryMessagesData = {
 
 export type QueryMessagesErrors = {
     /**
-     * Invalid filter tree, malformed cursor, or a tree past the depth/count limit. `invalid_request` also for `bodyFormat` without `include=body`. With `source=provider`: `provider_filter_unsupported`, named in `field`: the provider cannot answer that field, `sort`, `order` or `include=total`; query it with `source=local`. `provider_label_required`: an IMAP mailbox needs `label`. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
+     * Invalid filter tree, malformed cursor, or a tree past the depth/count limit.
+     *
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `invalid_request` | Also `bodyFormat` without `include=body`. A parameter or the body is not as described, see `issues`. |
+     * | `provider_filter_unsupported` | The provider cannot answer the filter, sort, order or total named in `field`. Query it with `source=local`. |
+     * | `provider_label_required` | An IMAP mailbox searched at the provider needs `label`. |
+     * | `unknown_api_version` | `X-InboxCNX-Version` names no version. |
      */
     400: {
         error: {
@@ -7552,7 +8365,7 @@ export type QueryMessagesErrors = {
              */
             requestId?: string;
             /**
-             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             * With `invalid_request`: What is wrong, one entry per problem, each with the path of the field in the request. Empty when the message says it all.
              */
             issues?: Array<{
                 path: Array<string | number>;
@@ -7565,7 +8378,12 @@ export type QueryMessagesErrors = {
         };
     };
     /**
-     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `missing_authorization` | No credential was sent. |
+     * | `invalid_api_key` | It is malformed or unknown. |
+     * | `revoked` | It no longer works. |
+     * | `expired` | It no longer works. |
      */
     401: {
         error: {
@@ -7578,7 +8396,11 @@ export type QueryMessagesErrors = {
         };
     };
     /**
-     * The credential lacks the `read:messages` scope. `access_not_requested`: the access token’s profile does not request `read_mail`
+     * The credential lacks the `read:messages` scope.
+     *
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `access_not_requested` | The access token’s profile does not request `read_mail`. |
      */
     403: {
         error: {
@@ -7589,7 +8411,14 @@ export type QueryMessagesErrors = {
              */
             requestId?: string;
             /**
-             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             * What the block, pause or limit applies to.
+             *
+             * Set with these codes:
+             *
+             * - `blocked`
+             * - `organization_suspended`
+             * - `organization_terminated`
+             * - `application_terminated`
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
             /**
@@ -7599,7 +8428,13 @@ export type QueryMessagesErrors = {
         };
     };
     /**
-     * `mailbox_revoked`: the credential is bound to a revoked mailbox. `access_not_granted`: the end user has not granted `read_mail` to the mailbox, a reconnect asks for it. With `source=provider`: `mailbox_revoked`: the mailbox is revoked, so its provider is not asked. `connection_unreadable`: the mailbox cannot be reached and may need a reconnect
+     * The provider is asked with `source=provider`, or for a message InboxCNX does not store.
+     *
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `mailbox_revoked` | The credential is bound to a revoked mailbox. The mailbox is revoked, so its provider is not asked. |
+     * | `access_not_granted` | The end user has not granted `read_mail` to the mailbox, a reconnect asks for it. |
+     * | `connection_unreadable` | The mailbox cannot be reached and may need a reconnect. |
      */
     409: {
         error: {
@@ -7610,7 +8445,7 @@ export type QueryMessagesErrors = {
              */
             requestId?: string;
             /**
-             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             * With `mailbox_revoked` and `mailbox_group_deleted`: What the block, pause or limit applies to.
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
             /**
@@ -7646,7 +8481,10 @@ export type QueryMessagesErrors = {
         };
     };
     /**
-     * `provider_budget_exhausted`: InboxCNX keeps live access to one provider account at a quarter of the provider’s limit, so the sync of the mailbox never waits. Retry after `Retry-After` seconds. `rate_limited`: too many requests, retry after `Retry-After` seconds
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `provider_budget_exhausted` | InboxCNX limits live access to each provider account, so the sync of the mailbox never waits. Retry after `Retry-After` seconds. |
+     * | `rate_limited` | Too many requests, retry after `Retry-After` seconds. |
      */
     429: {
         error: {
@@ -7672,7 +8510,12 @@ export type QueryMessagesErrors = {
         };
     };
     /**
-     * `query_too_slow`: the query exceeded the read timeout. `provider_rate_limited`: the provider throttles the mailbox. `provider_unavailable`: the provider did not answer. Retry after `Retry-After` seconds. `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `query_too_slow` | The query exceeded the read timeout. |
+     * | `provider_rate_limited` | The provider throttles the mailbox. |
+     * | `provider_unavailable` | The provider did not answer. Retry after `Retry-After` seconds. |
+     * | `dependency_unavailable` | A part of InboxCNX does not answer, retry shortly. |
      */
     503: {
         error: {
@@ -7690,7 +8533,7 @@ export type QueryMessagesError = QueryMessagesErrors[keyof QueryMessagesErrors];
 
 export type QueryMessagesResponses = {
     /**
-     * A page of message summaries, without `body`, `attachments` and `lifecycle`. With `include=body`, a page of whole messages
+     * A page of message summaries, without the body, the attachments and the lifecycle. With `include=body`, a page of whole messages
      */
     200: {
         data: Array<Message | MessageSummary>;
@@ -7703,7 +8546,7 @@ export type QueryMessagesResponses = {
          */
         prevCursor: string | null;
         /**
-         * Present only when requested with `include`. `exact` is false once the count reaches 10000 (or the depth cap of a relevance search); `count` is then that cap.
+         * Present only when requested with `include`. The count stops at 10000 (or the depth cap of a relevance search), and `exact` is then false.
          */
         total?: {
             count: number;
@@ -7739,7 +8582,10 @@ export type GetMessageSealData = {
 
 export type GetMessageSealErrors = {
     /**
-     * `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `invalid_request` | A parameter or the body is not as described, see `issues`. |
+     * | `unknown_api_version` | `X-InboxCNX-Version` names no version. |
      */
     400: {
         error: {
@@ -7750,7 +8596,7 @@ export type GetMessageSealErrors = {
              */
             requestId?: string;
             /**
-             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             * With `invalid_request`: What is wrong, one entry per problem, each with the path of the field in the request. Empty when the message says it all.
              */
             issues?: Array<{
                 path: Array<string | number>;
@@ -7759,7 +8605,12 @@ export type GetMessageSealErrors = {
         };
     };
     /**
-     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `missing_authorization` | No credential was sent. |
+     * | `invalid_api_key` | It is malformed or unknown. |
+     * | `revoked` | It no longer works. |
+     * | `expired` | It no longer works. |
      */
     401: {
         error: {
@@ -7772,7 +8623,11 @@ export type GetMessageSealErrors = {
         };
     };
     /**
-     * The credential lacks the `read:messages` scope. `access_not_requested`: the access token’s profile does not request `read_mail`
+     * The credential lacks the `read:messages` scope.
+     *
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `access_not_requested` | The access token’s profile does not request `read_mail`. |
      */
     403: {
         error: {
@@ -7783,7 +8638,14 @@ export type GetMessageSealErrors = {
              */
             requestId?: string;
             /**
-             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             * What the block, pause or limit applies to.
+             *
+             * Set with these codes:
+             *
+             * - `blocked`
+             * - `organization_suspended`
+             * - `organization_terminated`
+             * - `application_terminated`
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
             /**
@@ -7793,7 +8655,10 @@ export type GetMessageSealErrors = {
         };
     };
     /**
-     * `message_not_found`: no such message. `seal_pending`: the mail has no seal yet. A draft is sealed once it is sent.
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `message_not_found` | No such message. |
+     * | `seal_pending` | The mail has no seal yet. A draft is sealed once it is sent. |
      */
     404: {
         error: {
@@ -7806,7 +8671,11 @@ export type GetMessageSealErrors = {
         };
     };
     /**
-     * `mailbox_revoked`: the credential is bound to a revoked mailbox. `access_not_granted`: the end user has not granted `read_mail` to the mailbox, a reconnect asks for it. `message_not_stored`: InboxCNX does not store the message, so it has no seal
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `mailbox_revoked` | The credential is bound to a revoked mailbox. |
+     * | `access_not_granted` | The end user has not granted `read_mail` to the mailbox, a reconnect asks for it. |
+     * | `message_not_stored` | InboxCNX does not store the message, so it has no seal. |
      */
     409: {
         error: {
@@ -7817,7 +8686,7 @@ export type GetMessageSealErrors = {
              */
             requestId?: string;
             /**
-             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             * With `mailbox_revoked` and `mailbox_group_deleted`: What the block, pause or limit applies to.
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
             /**
@@ -7899,7 +8768,7 @@ export type GetMessageSealResponses = {
         timestamps: Array<{
             authority: 'sectigo' | 'freetsa' | (string & {});
             /**
-             * The `TimeStampToken` as base64 DER. `null` until the authority answered.
+             * The `TimeStampToken` as base64 DER. Null until the authority answered.
              */
             token: string | null;
             /**
@@ -7908,7 +8777,7 @@ export type GetMessageSealResponses = {
             stampedAt: string | null;
         }>;
         /**
-         * The earliest `stampedAt` in `timestamps`. `null` until the first time stamp.
+         * The earliest time of the time stamps. Null until the first one.
          */
         sealedAt: string | null;
     };
@@ -7929,7 +8798,7 @@ export type GetMessageData = {
     };
     query?: {
         /**
-         * The body formats to return, comma-separated without spaces: `html`, `text`, `markdown`. Default `html,text`.
+         * The body formats to return, any of html, text and markdown, comma-separated without spaces. HTML and text by default.
          */
         bodyFormat?: string;
     };
@@ -7938,7 +8807,10 @@ export type GetMessageData = {
 
 export type GetMessageErrors = {
     /**
-     * `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `invalid_request` | A parameter or the body is not as described, see `issues`. |
+     * | `unknown_api_version` | `X-InboxCNX-Version` names no version. |
      */
     400: {
         error: {
@@ -7949,7 +8821,7 @@ export type GetMessageErrors = {
              */
             requestId?: string;
             /**
-             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             * With `invalid_request`: What is wrong, one entry per problem, each with the path of the field in the request. Empty when the message says it all.
              */
             issues?: Array<{
                 path: Array<string | number>;
@@ -7958,7 +8830,12 @@ export type GetMessageErrors = {
         };
     };
     /**
-     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `missing_authorization` | No credential was sent. |
+     * | `invalid_api_key` | It is malformed or unknown. |
+     * | `revoked` | It no longer works. |
+     * | `expired` | It no longer works. |
      */
     401: {
         error: {
@@ -7971,7 +8848,11 @@ export type GetMessageErrors = {
         };
     };
     /**
-     * The credential lacks the `read:messages` scope. `access_not_requested`: the access token’s profile does not request `read_mail`
+     * The credential lacks the `read:messages` scope.
+     *
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `access_not_requested` | The access token’s profile does not request `read_mail`. |
      */
     403: {
         error: {
@@ -7982,7 +8863,14 @@ export type GetMessageErrors = {
              */
             requestId?: string;
             /**
-             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             * What the block, pause or limit applies to.
+             *
+             * Set with these codes:
+             *
+             * - `blocked`
+             * - `organization_suspended`
+             * - `organization_terminated`
+             * - `application_terminated`
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
             /**
@@ -8005,7 +8893,11 @@ export type GetMessageErrors = {
         };
     };
     /**
-     * `mailbox_revoked`: the credential is bound to a revoked mailbox. `access_not_granted`: the end user has not granted `read_mail` to the mailbox, a reconnect asks for it. `mailbox_revoked`: the mailbox is revoked, so its provider is not asked. `connection_unreadable`: the mailbox cannot be reached and may need a reconnect
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `mailbox_revoked` | The credential is bound to a revoked mailbox. The mailbox is revoked, so its provider is not asked. |
+     * | `access_not_granted` | The end user has not granted `read_mail` to the mailbox, a reconnect asks for it. |
+     * | `connection_unreadable` | The mailbox cannot be reached and may need a reconnect. |
      */
     409: {
         error: {
@@ -8016,7 +8908,7 @@ export type GetMessageErrors = {
              */
             requestId?: string;
             /**
-             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             * With `mailbox_revoked` and `mailbox_group_deleted`: What the block, pause or limit applies to.
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
             /**
@@ -8026,7 +8918,10 @@ export type GetMessageErrors = {
         };
     };
     /**
-     * `provider_budget_exhausted`: InboxCNX keeps live access to one provider account at a quarter of the provider’s limit, so the sync of the mailbox never waits. Retry after `Retry-After` seconds. `rate_limited`: too many requests, retry after `Retry-After` seconds
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `provider_budget_exhausted` | InboxCNX limits live access to each provider account, so the sync of the mailbox never waits. Retry after `Retry-After` seconds. |
+     * | `rate_limited` | Too many requests, retry after `Retry-After` seconds. |
      */
     429: {
         error: {
@@ -8052,7 +8947,11 @@ export type GetMessageErrors = {
         };
     };
     /**
-     * `provider_rate_limited`: the provider throttles the mailbox. `provider_unavailable`: the provider did not answer. Retry after `Retry-After` seconds. `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `provider_rate_limited` | The provider throttles the mailbox. |
+     * | `provider_unavailable` | The provider did not answer. Retry after `Retry-After` seconds. |
+     * | `dependency_unavailable` | A part of InboxCNX does not answer, retry shortly. |
      */
     503: {
         error: {
@@ -8070,7 +8969,7 @@ export type GetMessageError = GetMessageErrors[keyof GetMessageErrors];
 
 export type GetMessageResponses = {
     /**
-     * The full `message-v1` object
+     * The message
      */
     200: Message;
 };
@@ -8103,7 +9002,14 @@ export type UpdateMessageData = {
 
 export type UpdateMessageErrors = {
     /**
-     * Invalid body. `unknown_labels`: the mailbox has no label with these ids. `invalid_move_target`: the mailbox has no such place to move to, or the folder named in `move` is sent or drafts. Gmail has no folders: use labels. An IMAP mailbox may lack `archive`, `trash` or `junk`: `system.available` of `GET /v1/mailboxes/{id}/labels` lists the roles it has. `capabilities.mail.moveToFolder` of the connection (`GET /v1/mailboxes/{id}`) says whether `move` takes a folder id. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
+     * Invalid body.
+     *
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `unknown_labels` | The mailbox has no label with these ids. |
+     * | `invalid_move_target` | The mailbox has no such place to move to, or the folder is sent or drafts. Gmail has no folders: use labels. An IMAP mailbox may lack the archive, trash or junk: `GET /v1/mailboxes/{id}/labels` lists the roles it has. `moveToFolder` in the capabilities of the mailbox says whether a move takes a folder id. |
+     * | `invalid_request` | A parameter or the body is not as described, see `issues`. |
+     * | `unknown_api_version` | `X-InboxCNX-Version` names no version. |
      */
     400: {
         error: {
@@ -8114,7 +9020,7 @@ export type UpdateMessageErrors = {
              */
             requestId?: string;
             /**
-             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             * With `invalid_request`: What is wrong, one entry per problem, each with the path of the field in the request. Empty when the message says it all.
              */
             issues?: Array<{
                 path: Array<string | number>;
@@ -8131,7 +9037,12 @@ export type UpdateMessageErrors = {
         };
     };
     /**
-     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `missing_authorization` | No credential was sent. |
+     * | `invalid_api_key` | It is malformed or unknown. |
+     * | `revoked` | It no longer works. |
+     * | `expired` | It no longer works. |
      */
     401: {
         error: {
@@ -8144,7 +9055,10 @@ export type UpdateMessageErrors = {
         };
     };
     /**
-     * `insufficient_scope`: the credential lacks `modify:messages`, or the scope a `move` into or out of trash (`delete:messages`) or junk (`report:spam`) needs. `access_not_requested`: the mailbox’s profile does not request `change_mail`
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `insufficient_scope` | The credential lacks `modify:messages`, or the scope a move into or out of trash or junk needs. |
+     * | `access_not_requested` | The mailbox’s profile does not request `change_mail`. |
      */
     403: {
         error: {
@@ -8155,7 +9069,14 @@ export type UpdateMessageErrors = {
              */
             requestId?: string;
             /**
-             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             * What the block, pause or limit applies to.
+             *
+             * Set with these codes:
+             *
+             * - `blocked`
+             * - `organization_suspended`
+             * - `organization_terminated`
+             * - `application_terminated`
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
             /**
@@ -8165,7 +9086,10 @@ export type UpdateMessageErrors = {
         };
     };
     /**
-     * `message_not_found`: no such message. `provider_message_not_found`: the provider no longer has it
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `message_not_found` | No such message. |
+     * | `provider_message_not_found` | The provider no longer has it. |
      */
     404: {
         error: {
@@ -8178,7 +9102,11 @@ export type UpdateMessageErrors = {
         };
     };
     /**
-     * `message_deleted`: the mail is deleted at the provider. `connection_unreadable`: the mailbox cannot be reached and may need a reconnect. `access_not_granted`: the end user has not granted `change_mail`, named in `access`. A reconnect asks for it
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `message_deleted` | The mail is deleted at the provider. |
+     * | `connection_unreadable` | The mailbox cannot be reached and may need a reconnect. |
+     * | `access_not_granted` | The end user has not granted `change_mail`. A reconnect asks for it. |
      */
     409: {
         error: {
@@ -8189,7 +9117,7 @@ export type UpdateMessageErrors = {
              */
             requestId?: string;
             /**
-             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             * With `mailbox_revoked` and `mailbox_group_deleted`: What the block, pause or limit applies to.
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
             /**
@@ -8242,7 +9170,10 @@ export type UpdateMessageErrors = {
         };
     };
     /**
-     * `provider_budget_exhausted`: InboxCNX keeps live access to one provider account at a quarter of the provider’s limit, so the sync of the mailbox never waits. Retry after `Retry-After` seconds. `rate_limited`: too many requests, retry after `Retry-After` seconds
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `provider_budget_exhausted` | InboxCNX limits live access to each provider account, so the sync of the mailbox never waits. Retry after `Retry-After` seconds. |
+     * | `rate_limited` | Too many requests, retry after `Retry-After` seconds. |
      */
     429: {
         error: {
@@ -8268,7 +9199,11 @@ export type UpdateMessageErrors = {
         };
     };
     /**
-     * `provider_unavailable`: the provider is down. `provider_rate_limited`: the provider throttles the mailbox. Retry after `Retry-After` seconds. `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `provider_unavailable` | The provider is down. |
+     * | `provider_rate_limited` | The provider throttles the mailbox. Retry after `Retry-After` seconds. |
+     * | `dependency_unavailable` | A part of InboxCNX does not answer, retry shortly. |
      */
     503: {
         error: {
@@ -8310,7 +9245,10 @@ export type ImportMessageData = {
 
 export type ImportMessageErrors = {
     /**
-     * `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `invalid_request` | A parameter or the body is not as described, see `issues`. |
+     * | `unknown_api_version` | `X-InboxCNX-Version` names no version. |
      */
     400: {
         error: {
@@ -8321,7 +9259,7 @@ export type ImportMessageErrors = {
              */
             requestId?: string;
             /**
-             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             * With `invalid_request`: What is wrong, one entry per problem, each with the path of the field in the request. Empty when the message says it all.
              */
             issues?: Array<{
                 path: Array<string | number>;
@@ -8330,7 +9268,12 @@ export type ImportMessageErrors = {
         };
     };
     /**
-     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `missing_authorization` | No credential was sent. |
+     * | `invalid_api_key` | It is malformed or unknown. |
+     * | `revoked` | It no longer works. |
+     * | `expired` | It no longer works. |
      */
     401: {
         error: {
@@ -8343,7 +9286,11 @@ export type ImportMessageErrors = {
         };
     };
     /**
-     * The credential lacks the `write:mailboxes` scope. `access_not_requested`: the access token’s profile does not request `read_mail`
+     * The credential lacks the `write:mailboxes` scope.
+     *
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `access_not_requested` | The access token’s profile does not request `read_mail`. |
      */
     403: {
         error: {
@@ -8354,7 +9301,14 @@ export type ImportMessageErrors = {
              */
             requestId?: string;
             /**
-             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             * What the block, pause or limit applies to.
+             *
+             * Set with these codes:
+             *
+             * - `blocked`
+             * - `organization_suspended`
+             * - `organization_terminated`
+             * - `application_terminated`
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
             /**
@@ -8377,7 +9331,13 @@ export type ImportMessageErrors = {
         };
     };
     /**
-     * `mailbox_revoked`: the credential is bound to a revoked mailbox. `access_not_granted`: the end user has not granted `read_mail` to the mailbox, a reconnect asks for it. `message_already_stored`: InboxCNX stores the message already. `mailbox_halted`: the mailbox is revoked, blocked or paused and takes no mail. `mailbox_revoked`: the mailbox is revoked, so its provider is not asked. `connection_unreadable`: the mailbox cannot be reached and may need a reconnect
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `mailbox_revoked` | The credential is bound to a revoked mailbox. The mailbox is revoked, so its provider is not asked. |
+     * | `access_not_granted` | The end user has not granted `read_mail` to the mailbox, a reconnect asks for it. |
+     * | `message_already_stored` | InboxCNX stores the message already. |
+     * | `mailbox_halted` | The mailbox is revoked, blocked or paused and takes no mail. |
+     * | `connection_unreadable` | The mailbox cannot be reached and may need a reconnect. |
      */
     409: {
         error: {
@@ -8388,7 +9348,7 @@ export type ImportMessageErrors = {
              */
             requestId?: string;
             /**
-             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             * With `mailbox_revoked` and `mailbox_group_deleted`: What the block, pause or limit applies to.
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
             /**
@@ -8411,7 +9371,10 @@ export type ImportMessageErrors = {
         };
     };
     /**
-     * `provider_budget_exhausted`: InboxCNX keeps live access to one provider account at a quarter of the provider’s limit, so the sync of the mailbox never waits. Retry after `Retry-After` seconds. `rate_limited`: too many requests, retry after `Retry-After` seconds
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `provider_budget_exhausted` | InboxCNX limits live access to each provider account, so the sync of the mailbox never waits. Retry after `Retry-After` seconds. |
+     * | `rate_limited` | Too many requests, retry after `Retry-After` seconds. |
      */
     429: {
         error: {
@@ -8437,7 +9400,11 @@ export type ImportMessageErrors = {
         };
     };
     /**
-     * `provider_rate_limited`: the provider throttles the mailbox. `provider_unavailable`: the provider did not answer. Retry after `Retry-After` seconds. `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `provider_rate_limited` | The provider throttles the mailbox. |
+     * | `provider_unavailable` | The provider did not answer. Retry after `Retry-After` seconds. |
+     * | `dependency_unavailable` | A part of InboxCNX does not answer, retry shortly. |
      */
     503: {
         error: {
@@ -8477,7 +9444,10 @@ export type DownloadAttachmentData = {
 
 export type DownloadAttachmentErrors = {
     /**
-     * `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `invalid_request` | A parameter or the body is not as described, see `issues`. |
+     * | `unknown_api_version` | `X-InboxCNX-Version` names no version. |
      */
     400: {
         error: {
@@ -8488,7 +9458,7 @@ export type DownloadAttachmentErrors = {
              */
             requestId?: string;
             /**
-             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             * With `invalid_request`: What is wrong, one entry per problem, each with the path of the field in the request. Empty when the message says it all.
              */
             issues?: Array<{
                 path: Array<string | number>;
@@ -8497,7 +9467,12 @@ export type DownloadAttachmentErrors = {
         };
     };
     /**
-     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `missing_authorization` | No credential was sent. |
+     * | `invalid_api_key` | It is malformed or unknown. |
+     * | `revoked` | It no longer works. |
+     * | `expired` | It no longer works. |
      */
     401: {
         error: {
@@ -8510,7 +9485,12 @@ export type DownloadAttachmentErrors = {
         };
     };
     /**
-     * The credential lacks the `read:messages` scope, the Application requires a mailbox token (`access_token_required`), or the credential is blocked. `access_not_requested`: the access token’s profile does not request `read_mail`
+     * The credential lacks the `read:messages` scope or is blocked.
+     *
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `access_token_required` | A Whitelabel application needs an access token. |
+     * | `access_not_requested` | The access token’s profile does not request `read_mail`. |
      */
     403: {
         error: {
@@ -8521,7 +9501,14 @@ export type DownloadAttachmentErrors = {
              */
             requestId?: string;
             /**
-             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             * What the block, pause or limit applies to.
+             *
+             * Set with these codes:
+             *
+             * - `blocked`
+             * - `organization_suspended`
+             * - `organization_terminated`
+             * - `application_terminated`
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
             /**
@@ -8548,7 +9535,13 @@ export type DownloadAttachmentErrors = {
         };
     };
     /**
-     * `mailbox_revoked`: the credential is bound to a revoked mailbox. `access_not_granted`: the end user has not granted `read_mail` to the mailbox, a reconnect asks for it. For a message InboxCNX does not store: `mailbox_revoked`: the mailbox is revoked, so its provider is not asked. `connection_unreadable`: the mailbox cannot be reached and may need a reconnect
+     * The provider is asked only for a message InboxCNX does not store.
+     *
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `mailbox_revoked` | The credential is bound to a revoked mailbox. The mailbox is revoked, so its provider is not asked. |
+     * | `access_not_granted` | The end user has not granted `read_mail` to the mailbox, a reconnect asks for it. |
+     * | `connection_unreadable` | The mailbox cannot be reached and may need a reconnect. |
      */
     409: {
         error: {
@@ -8559,7 +9552,7 @@ export type DownloadAttachmentErrors = {
              */
             requestId?: string;
             /**
-             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             * With `mailbox_revoked` and `mailbox_group_deleted`: What the block, pause or limit applies to.
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
             /**
@@ -8569,7 +9562,10 @@ export type DownloadAttachmentErrors = {
         };
     };
     /**
-     * `provider_budget_exhausted`: InboxCNX keeps live access to one provider account at a quarter of the provider’s limit, so the sync of the mailbox never waits. Retry after `Retry-After` seconds. `rate_limited`: the API key's rate limit, for a message InboxCNX does not store
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `provider_budget_exhausted` | InboxCNX limits live access to each provider account, so the sync of the mailbox never waits. Retry after `Retry-After` seconds. |
+     * | `rate_limited` | The API key's rate limit, for a message InboxCNX does not store. |
      */
     429: {
         error: {
@@ -8595,7 +9591,11 @@ export type DownloadAttachmentErrors = {
         };
     };
     /**
-     * `provider_rate_limited`: the provider throttles the mailbox. `provider_unavailable`: the provider did not answer. Retry after `Retry-After` seconds. `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `provider_rate_limited` | The provider throttles the mailbox. |
+     * | `provider_unavailable` | The provider did not answer. Retry after `Retry-After` seconds. |
+     * | `dependency_unavailable` | A part of InboxCNX does not answer, retry shortly. |
      */
     503: {
         error: {
@@ -8637,7 +9637,10 @@ export type DownloadRawMessageData = {
 
 export type DownloadRawMessageErrors = {
     /**
-     * `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `invalid_request` | A parameter or the body is not as described, see `issues`. |
+     * | `unknown_api_version` | `X-InboxCNX-Version` names no version. |
      */
     400: {
         error: {
@@ -8648,7 +9651,7 @@ export type DownloadRawMessageErrors = {
              */
             requestId?: string;
             /**
-             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             * With `invalid_request`: What is wrong, one entry per problem, each with the path of the field in the request. Empty when the message says it all.
              */
             issues?: Array<{
                 path: Array<string | number>;
@@ -8657,7 +9660,12 @@ export type DownloadRawMessageErrors = {
         };
     };
     /**
-     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `missing_authorization` | No credential was sent. |
+     * | `invalid_api_key` | It is malformed or unknown. |
+     * | `revoked` | It no longer works. |
+     * | `expired` | It no longer works. |
      */
     401: {
         error: {
@@ -8670,7 +9678,12 @@ export type DownloadRawMessageErrors = {
         };
     };
     /**
-     * The credential lacks the `read:messages` scope, the Application requires a mailbox token (`access_token_required`), or the credential is blocked. `access_not_requested`: the access token’s profile does not request `read_mail`
+     * The credential lacks the `read:messages` scope or is blocked.
+     *
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `access_token_required` | A Whitelabel application needs an access token. |
+     * | `access_not_requested` | The access token’s profile does not request `read_mail`. |
      */
     403: {
         error: {
@@ -8681,7 +9694,14 @@ export type DownloadRawMessageErrors = {
              */
             requestId?: string;
             /**
-             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             * What the block, pause or limit applies to.
+             *
+             * Set with these codes:
+             *
+             * - `blocked`
+             * - `organization_suspended`
+             * - `organization_terminated`
+             * - `application_terminated`
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
             /**
@@ -8691,7 +9711,10 @@ export type DownloadRawMessageErrors = {
         };
     };
     /**
-     * `message_not_found`: no such message for the caller. `raw_not_found`: InboxCNX has no raw source of the message. A draft written with the API gets one only when the mailbox’s copy is read
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `message_not_found` | No such message for the caller. |
+     * | `raw_not_found` | InboxCNX has no raw source of the message. A draft written with the API gets one only when the mailbox’s copy is read. |
      */
     404: {
         error: {
@@ -8704,7 +9727,11 @@ export type DownloadRawMessageErrors = {
         };
     };
     /**
-     * `mailbox_revoked`: the credential is bound to a revoked mailbox. `access_not_granted`: the end user has not granted `read_mail` to the mailbox, a reconnect asks for it. `message_not_stored`: InboxCNX does not store this message, and the seven days after its webhook are over
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `mailbox_revoked` | The credential is bound to a revoked mailbox. |
+     * | `access_not_granted` | The end user has not granted `read_mail` to the mailbox, a reconnect asks for it. |
+     * | `message_not_stored` | InboxCNX does not store this message, and the seven days after its webhook are over. |
      */
     409: {
         error: {
@@ -8715,7 +9742,7 @@ export type DownloadRawMessageErrors = {
              */
             requestId?: string;
             /**
-             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             * With `mailbox_revoked` and `mailbox_group_deleted`: What the block, pause or limit applies to.
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
             /**
@@ -8780,7 +9807,10 @@ export type VerifyMessageData = {
 
 export type VerifyMessageErrors = {
     /**
-     * `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `invalid_request` | A parameter or the body is not as described, see `issues`. |
+     * | `unknown_api_version` | `X-InboxCNX-Version` names no version. |
      */
     400: {
         error: {
@@ -8791,7 +9821,7 @@ export type VerifyMessageErrors = {
              */
             requestId?: string;
             /**
-             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             * With `invalid_request`: What is wrong, one entry per problem, each with the path of the field in the request. Empty when the message says it all.
              */
             issues?: Array<{
                 path: Array<string | number>;
@@ -8800,7 +9830,12 @@ export type VerifyMessageErrors = {
         };
     };
     /**
-     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `missing_authorization` | No credential was sent. |
+     * | `invalid_api_key` | It is malformed or unknown. |
+     * | `revoked` | It no longer works. |
+     * | `expired` | It no longer works. |
      */
     401: {
         error: {
@@ -8813,7 +9848,12 @@ export type VerifyMessageErrors = {
         };
     };
     /**
-     * The credential lacks the `read:messages` scope, the Application requires a mailbox token (`access_token_required`), or the credential is blocked. `access_not_requested`: the access token’s profile does not request `read_mail`
+     * The credential lacks the `read:messages` scope or is blocked.
+     *
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `access_token_required` | A Whitelabel application needs an access token. |
+     * | `access_not_requested` | The access token’s profile does not request `read_mail`. |
      */
     403: {
         error: {
@@ -8824,7 +9864,14 @@ export type VerifyMessageErrors = {
              */
             requestId?: string;
             /**
-             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             * What the block, pause or limit applies to.
+             *
+             * Set with these codes:
+             *
+             * - `blocked`
+             * - `organization_suspended`
+             * - `organization_terminated`
+             * - `application_terminated`
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
             /**
@@ -8834,7 +9881,10 @@ export type VerifyMessageErrors = {
         };
     };
     /**
-     * `message_not_found`: no such message. `seal_pending`: the mail has no seal yet. A draft is sealed once it is sent.
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `message_not_found` | No such message. |
+     * | `seal_pending` | The mail has no seal yet. A draft is sealed once it is sent. |
      */
     404: {
         error: {
@@ -8847,7 +9897,11 @@ export type VerifyMessageErrors = {
         };
     };
     /**
-     * `mailbox_revoked`: the credential is bound to a revoked mailbox. `access_not_granted`: the end user has not granted `read_mail` to the mailbox, a reconnect asks for it. `message_not_stored`: InboxCNX does not store the message, so it has no seal
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `mailbox_revoked` | The credential is bound to a revoked mailbox. |
+     * | `access_not_granted` | The end user has not granted `read_mail` to the mailbox, a reconnect asks for it. |
+     * | `message_not_stored` | InboxCNX does not store the message, so it has no seal. |
      */
     409: {
         error: {
@@ -8858,7 +9912,7 @@ export type VerifyMessageErrors = {
              */
             requestId?: string;
             /**
-             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             * With `mailbox_revoked` and `mailbox_group_deleted`: What the block, pause or limit applies to.
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
             /**
@@ -8916,7 +9970,7 @@ export type VerifyMessageResponses = {
      */
     200: {
         /**
-         * `true` when every step is `ok`, at least one time stamp is `ok` and none `failed`. `false` without a `failed` step means that something is still missing.
+         * True when every step is ok, at least one time stamp is ok and none failed. False without a failed step means that something is still missing.
          */
         valid: boolean;
         record: 'ok' | 'failed' | 'missing' | (string & {});
@@ -8927,7 +9981,7 @@ export type VerifyMessageResponses = {
             authority: 'sectigo' | 'freetsa' | (string & {});
             status: 'ok' | 'failed' | 'missing' | (string & {});
             /**
-             * The time in the stamp. `null` unless `status` is `ok`.
+             * The time in the stamp. Null unless its `status` is ok.
              */
             stampedAt: string | null;
         }>;
@@ -8964,7 +10018,13 @@ export type UploadAttachmentData = {
 
 export type UploadAttachmentErrors = {
     /**
-     * Missing or invalid `mailboxId`, `name` or `Content-Type`. `blocked_file_type`: an executable, by the extension of `name` or by `Content-Type`; the list follows Gmail’s blocked file types. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
+     * The mailbox id, the name or the content type is missing or invalid.
+     *
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `blocked_file_type` | An executable, by the extension of its name or by its content type. The list follows Gmail’s blocked file types. |
+     * | `invalid_request` | A parameter or the body is not as described, see `issues`. |
+     * | `unknown_api_version` | `X-InboxCNX-Version` names no version. |
      */
     400: {
         error: {
@@ -8975,7 +10035,7 @@ export type UploadAttachmentErrors = {
              */
             requestId?: string;
             /**
-             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             * With `invalid_request`: What is wrong, one entry per problem, each with the path of the field in the request. Empty when the message says it all.
              */
             issues?: Array<{
                 path: Array<string | number>;
@@ -8984,7 +10044,12 @@ export type UploadAttachmentErrors = {
         };
     };
     /**
-     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `missing_authorization` | No credential was sent. |
+     * | `invalid_api_key` | It is malformed or unknown. |
+     * | `revoked` | It no longer works. |
+     * | `expired` | It no longer works. |
      */
     401: {
         error: {
@@ -8997,7 +10062,11 @@ export type UploadAttachmentErrors = {
         };
     };
     /**
-     * `access_token_required`: a Whitelabel application uploads with an access token. The credential has neither `send:messages` nor `write:drafts`, or is blocked
+     * The credential has neither `send:messages` nor `write:drafts`, or is blocked.
+     *
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `access_token_required` | A Whitelabel application uploads with an access token. |
      */
     403: {
         error: {
@@ -9008,7 +10077,14 @@ export type UploadAttachmentErrors = {
              */
             requestId?: string;
             /**
-             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             * What the block, pause or limit applies to.
+             *
+             * Set with these codes:
+             *
+             * - `blocked`
+             * - `organization_suspended`
+             * - `organization_terminated`
+             * - `application_terminated`
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
@@ -9027,7 +10103,10 @@ export type UploadAttachmentErrors = {
         };
     };
     /**
-     * `mailbox_revoked`: the mailbox is revoked. `mailbox_group_deleted`: the credential’s group is deleted
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `mailbox_revoked` | The mailbox is revoked. |
+     * | `mailbox_group_deleted` | The credential’s group is deleted. |
      */
     409: {
         error: {
@@ -9038,7 +10117,7 @@ export type UploadAttachmentErrors = {
              */
             requestId?: string;
             /**
-             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             * With `mailbox_revoked` and `mailbox_group_deleted`: What the block, pause or limit applies to.
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
@@ -9140,7 +10219,7 @@ export type ListAssetsData = {
          */
         externalTenantId?: string;
         /**
-         * `true`: only the assets of the whole application, without a tenant. `false`: only those of a tenant.
+         * True: only the assets of the whole application, without a tenant. False: only those of a tenant.
          */
         tenantless?: 'true' | 'false';
         /**
@@ -9165,7 +10244,11 @@ export type ListAssetsData = {
 
 export type ListAssetsErrors = {
     /**
-     * `invalid_request`: an invalid query. `invalid_cursor`: a malformed cursor. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `invalid_request` | An invalid query. A parameter or the body is not as described, see `issues`. |
+     * | `invalid_cursor` | A malformed cursor. |
+     * | `unknown_api_version` | `X-InboxCNX-Version` names no version. |
      */
     400: {
         error: {
@@ -9176,7 +10259,7 @@ export type ListAssetsErrors = {
              */
             requestId?: string;
             /**
-             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             * With `invalid_request`: What is wrong, one entry per problem, each with the path of the field in the request. Empty when the message says it all.
              */
             issues?: Array<{
                 path: Array<string | number>;
@@ -9185,7 +10268,12 @@ export type ListAssetsErrors = {
         };
     };
     /**
-     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `missing_authorization` | No credential was sent. |
+     * | `invalid_api_key` | It is malformed or unknown. |
+     * | `revoked` | It no longer works. |
+     * | `expired` | It no longer works. |
      */
     401: {
         error: {
@@ -9209,13 +10297,23 @@ export type ListAssetsErrors = {
              */
             requestId?: string;
             /**
-             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             * What the block, pause or limit applies to.
+             *
+             * Set with these codes:
+             *
+             * - `blocked`
+             * - `organization_suspended`
+             * - `organization_terminated`
+             * - `application_terminated`
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
     };
     /**
-     * `mailbox_revoked`: the credential is bound to a revoked mailbox. `mailbox_group_deleted`: it is bound to a deleted mailbox group
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `mailbox_revoked` | The credential is bound to a revoked mailbox. |
+     * | `mailbox_group_deleted` | It is bound to a deleted mailbox group. |
      */
     409: {
         error: {
@@ -9226,7 +10324,7 @@ export type ListAssetsErrors = {
              */
             requestId?: string;
             /**
-             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             * With `mailbox_revoked` and `mailbox_group_deleted`: What the block, pause or limit applies to.
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
@@ -9276,7 +10374,7 @@ export type ListAssetsResponses = {
          */
         prevCursor: string | null;
         /**
-         * Present only when requested with `include`. `exact` is false once the count reaches 10000 (or the depth cap of a relevance search); `count` is then that cap.
+         * Present only when requested with `include`. The count stops at 10000 (or the depth cap of a relevance search), and `exact` is then false.
          */
         total?: {
             count: number;
@@ -9314,7 +10412,13 @@ export type UploadAssetData = {
 
 export type UploadAssetErrors = {
     /**
-     * Missing or invalid `name` or `externalTenantId`. `external_tenant_id_not_allowed`: a Direct application has no tenants. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
+     * Missing or invalid `name` or `externalTenantId`.
+     *
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `external_tenant_id_not_allowed` | A Direct application has no tenants. |
+     * | `invalid_request` | A parameter or the body is not as described, see `issues`. |
+     * | `unknown_api_version` | `X-InboxCNX-Version` names no version. |
      */
     400: {
         error: {
@@ -9325,7 +10429,7 @@ export type UploadAssetErrors = {
              */
             requestId?: string;
             /**
-             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             * With `invalid_request`: What is wrong, one entry per problem, each with the path of the field in the request. Empty when the message says it all.
              */
             issues?: Array<{
                 path: Array<string | number>;
@@ -9334,7 +10438,12 @@ export type UploadAssetErrors = {
         };
     };
     /**
-     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `missing_authorization` | No credential was sent. |
+     * | `invalid_api_key` | It is malformed or unknown. |
+     * | `revoked` | It no longer works. |
+     * | `expired` | It no longer works. |
      */
     401: {
         error: {
@@ -9358,7 +10467,14 @@ export type UploadAssetErrors = {
              */
             requestId?: string;
             /**
-             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             * What the block, pause or limit applies to.
+             *
+             * Set with these codes:
+             *
+             * - `blocked`
+             * - `organization_suspended`
+             * - `organization_terminated`
+             * - `application_terminated`
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
@@ -9388,7 +10504,7 @@ export type UploadAssetErrors = {
              */
             requestId?: string;
             /**
-             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             * With `mailbox_revoked` and `mailbox_group_deleted`: What the block, pause or limit applies to.
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
@@ -9475,7 +10591,10 @@ export type DeleteAssetData = {
 
 export type DeleteAssetErrors = {
     /**
-     * `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `invalid_request` | A parameter or the body is not as described, see `issues`. |
+     * | `unknown_api_version` | `X-InboxCNX-Version` names no version. |
      */
     400: {
         error: {
@@ -9486,7 +10605,7 @@ export type DeleteAssetErrors = {
              */
             requestId?: string;
             /**
-             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             * With `invalid_request`: What is wrong, one entry per problem, each with the path of the field in the request. Empty when the message says it all.
              */
             issues?: Array<{
                 path: Array<string | number>;
@@ -9495,7 +10614,12 @@ export type DeleteAssetErrors = {
         };
     };
     /**
-     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `missing_authorization` | No credential was sent. |
+     * | `invalid_api_key` | It is malformed or unknown. |
+     * | `revoked` | It no longer works. |
+     * | `expired` | It no longer works. |
      */
     401: {
         error: {
@@ -9519,7 +10643,14 @@ export type DeleteAssetErrors = {
              */
             requestId?: string;
             /**
-             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             * What the block, pause or limit applies to.
+             *
+             * Set with these codes:
+             *
+             * - `blocked`
+             * - `organization_suspended`
+             * - `organization_terminated`
+             * - `application_terminated`
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
@@ -9538,7 +10669,7 @@ export type DeleteAssetErrors = {
         };
     };
     /**
-     * `asset_in_use` with `usedBy`: a template or signature references the asset. Remove it there, then delete. `usedBy` lists the ones the credential can see as `{ kind, id, name, mailboxId }`, `kind` being `template` or `signature`. `mailboxId` is set for a mailbox’s own signature, else `null`
+     * `asset_in_use`: a template or signature references the asset. Remove it there, then delete. `usedBy` lists the ones the credential can see
      */
     409: {
         error: {
@@ -9549,7 +10680,7 @@ export type DeleteAssetErrors = {
              */
             requestId?: string;
             /**
-             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             * With `mailbox_revoked` and `mailbox_group_deleted`: What the block, pause or limit applies to.
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
             /**
@@ -9619,7 +10750,10 @@ export type GetAssetData = {
 
 export type GetAssetErrors = {
     /**
-     * `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `invalid_request` | A parameter or the body is not as described, see `issues`. |
+     * | `unknown_api_version` | `X-InboxCNX-Version` names no version. |
      */
     400: {
         error: {
@@ -9630,7 +10764,7 @@ export type GetAssetErrors = {
              */
             requestId?: string;
             /**
-             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             * With `invalid_request`: What is wrong, one entry per problem, each with the path of the field in the request. Empty when the message says it all.
              */
             issues?: Array<{
                 path: Array<string | number>;
@@ -9639,7 +10773,12 @@ export type GetAssetErrors = {
         };
     };
     /**
-     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `missing_authorization` | No credential was sent. |
+     * | `invalid_api_key` | It is malformed or unknown. |
+     * | `revoked` | It no longer works. |
+     * | `expired` | It no longer works. |
      */
     401: {
         error: {
@@ -9663,7 +10802,14 @@ export type GetAssetErrors = {
              */
             requestId?: string;
             /**
-             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             * What the block, pause or limit applies to.
+             *
+             * Set with these codes:
+             *
+             * - `blocked`
+             * - `organization_suspended`
+             * - `organization_terminated`
+             * - `application_terminated`
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
@@ -9682,7 +10828,10 @@ export type GetAssetErrors = {
         };
     };
     /**
-     * `mailbox_revoked`: the credential is bound to a revoked mailbox. `mailbox_group_deleted`: it is bound to a deleted mailbox group
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `mailbox_revoked` | The credential is bound to a revoked mailbox. |
+     * | `mailbox_group_deleted` | It is bound to a deleted mailbox group. |
      */
     409: {
         error: {
@@ -9693,7 +10842,7 @@ export type GetAssetErrors = {
              */
             requestId?: string;
             /**
-             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             * With `mailbox_revoked` and `mailbox_group_deleted`: What the block, pause or limit applies to.
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
@@ -9754,7 +10903,10 @@ export type DownloadAssetData = {
 
 export type DownloadAssetErrors = {
     /**
-     * `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `invalid_request` | A parameter or the body is not as described, see `issues`. |
+     * | `unknown_api_version` | `X-InboxCNX-Version` names no version. |
      */
     400: {
         error: {
@@ -9765,7 +10917,7 @@ export type DownloadAssetErrors = {
              */
             requestId?: string;
             /**
-             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             * With `invalid_request`: What is wrong, one entry per problem, each with the path of the field in the request. Empty when the message says it all.
              */
             issues?: Array<{
                 path: Array<string | number>;
@@ -9774,7 +10926,12 @@ export type DownloadAssetErrors = {
         };
     };
     /**
-     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `missing_authorization` | No credential was sent. |
+     * | `invalid_api_key` | It is malformed or unknown. |
+     * | `revoked` | It no longer works. |
+     * | `expired` | It no longer works. |
      */
     401: {
         error: {
@@ -9798,7 +10955,14 @@ export type DownloadAssetErrors = {
              */
             requestId?: string;
             /**
-             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             * What the block, pause or limit applies to.
+             *
+             * Set with these codes:
+             *
+             * - `blocked`
+             * - `organization_suspended`
+             * - `organization_terminated`
+             * - `application_terminated`
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
@@ -9817,7 +10981,10 @@ export type DownloadAssetErrors = {
         };
     };
     /**
-     * `mailbox_revoked`: the credential is bound to a revoked mailbox. `mailbox_group_deleted`: it is bound to a deleted mailbox group
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `mailbox_revoked` | The credential is bound to a revoked mailbox. |
+     * | `mailbox_group_deleted` | It is bound to a deleted mailbox group. |
      */
     409: {
         error: {
@@ -9828,7 +10995,7 @@ export type DownloadAssetErrors = {
              */
             requestId?: string;
             /**
-             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             * With `mailbox_revoked` and `mailbox_group_deleted`: What the block, pause or limit applies to.
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
@@ -9892,7 +11059,10 @@ export type ReplaceAssetData = {
 
 export type ReplaceAssetErrors = {
     /**
-     * `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `invalid_request` | A parameter or the body is not as described, see `issues`. |
+     * | `unknown_api_version` | `X-InboxCNX-Version` names no version. |
      */
     400: {
         error: {
@@ -9903,7 +11073,7 @@ export type ReplaceAssetErrors = {
              */
             requestId?: string;
             /**
-             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             * With `invalid_request`: What is wrong, one entry per problem, each with the path of the field in the request. Empty when the message says it all.
              */
             issues?: Array<{
                 path: Array<string | number>;
@@ -9912,7 +11082,12 @@ export type ReplaceAssetErrors = {
         };
     };
     /**
-     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `missing_authorization` | No credential was sent. |
+     * | `invalid_api_key` | It is malformed or unknown. |
+     * | `revoked` | It no longer works. |
+     * | `expired` | It no longer works. |
      */
     401: {
         error: {
@@ -9936,7 +11111,14 @@ export type ReplaceAssetErrors = {
              */
             requestId?: string;
             /**
-             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             * What the block, pause or limit applies to.
+             *
+             * Set with these codes:
+             *
+             * - `blocked`
+             * - `organization_suspended`
+             * - `organization_terminated`
+             * - `application_terminated`
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
@@ -9955,7 +11137,10 @@ export type ReplaceAssetErrors = {
         };
     };
     /**
-     * `mailbox_revoked`: the credential is bound to a revoked mailbox. `mailbox_group_deleted`: it is bound to a deleted mailbox group
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `mailbox_revoked` | The credential is bound to a revoked mailbox. |
+     * | `mailbox_group_deleted` | It is bound to a deleted mailbox group. |
      */
     409: {
         error: {
@@ -9966,7 +11151,7 @@ export type ReplaceAssetErrors = {
              */
             requestId?: string;
             /**
-             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             * With `mailbox_revoked` and `mailbox_group_deleted`: What the block, pause or limit applies to.
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
@@ -10051,7 +11236,7 @@ export type ListTemplatesData = {
          */
         externalTenantId?: string;
         /**
-         * `true`: only the templates of the whole application, without a tenant. `false`: only those of a tenant.
+         * True: only the templates of the whole application, without a tenant. False: only those of a tenant.
          */
         tenantless?: 'true' | 'false';
         /**
@@ -10076,7 +11261,12 @@ export type ListTemplatesData = {
 
 export type ListTemplatesErrors = {
     /**
-     * Invalid query or malformed cursor. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
+     * Invalid query or malformed cursor.
+     *
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `invalid_request` | A parameter or the body is not as described, see `issues`. |
+     * | `unknown_api_version` | `X-InboxCNX-Version` names no version. |
      */
     400: {
         error: {
@@ -10087,7 +11277,7 @@ export type ListTemplatesErrors = {
              */
             requestId?: string;
             /**
-             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             * With `invalid_request`: What is wrong, one entry per problem, each with the path of the field in the request. Empty when the message says it all.
              */
             issues?: Array<{
                 path: Array<string | number>;
@@ -10096,7 +11286,12 @@ export type ListTemplatesErrors = {
         };
     };
     /**
-     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `missing_authorization` | No credential was sent. |
+     * | `invalid_api_key` | It is malformed or unknown. |
+     * | `revoked` | It no longer works. |
+     * | `expired` | It no longer works. |
      */
     401: {
         error: {
@@ -10120,13 +11315,23 @@ export type ListTemplatesErrors = {
              */
             requestId?: string;
             /**
-             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             * What the block, pause or limit applies to.
+             *
+             * Set with these codes:
+             *
+             * - `blocked`
+             * - `organization_suspended`
+             * - `organization_terminated`
+             * - `application_terminated`
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
     };
     /**
-     * `mailbox_revoked`: the credential is bound to a revoked mailbox. `mailbox_group_deleted`: it is bound to a deleted mailbox group
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `mailbox_revoked` | The credential is bound to a revoked mailbox. |
+     * | `mailbox_group_deleted` | It is bound to a deleted mailbox group. |
      */
     409: {
         error: {
@@ -10137,7 +11342,7 @@ export type ListTemplatesErrors = {
              */
             requestId?: string;
             /**
-             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             * With `mailbox_revoked` and `mailbox_group_deleted`: What the block, pause or limit applies to.
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
@@ -10200,7 +11405,7 @@ export type ListTemplatesResponses = {
          */
         prevCursor: string | null;
         /**
-         * Present only when requested with `include`. `exact` is false once the count reaches 10000 (or the depth cap of a relevance search); `count` is then that cap.
+         * Present only when requested with `include`. The count stops at 10000 (or the depth cap of a relevance search), and `exact` is then false.
          */
         total?: {
             count: number;
@@ -10215,11 +11420,11 @@ export type CreateTemplateData = {
     body: {
         name: string;
         /**
-         * A note for the people managing it, at most 500 characters. Never part of a mail. Trimmed, an empty string is stored as null. On an update `null` clears it and a missing field leaves it as it is.
+         * A note for the people managing it, at most 500 characters. Never part of a mail. Trimmed, an empty string is stored as null. On an update null clears it and a missing field leaves it as it is.
          */
         description?: string | null;
         /**
-         * The language `source` is written in. `markdown` suits signatures. A Markdown layout works too: `{{content}}`, `{{signature}}` and `{{quote}}` stand in it as plain text
+         * The language the source is written in. Markdown suits signatures. A Markdown layout works too: its slots, such as `{{content}}`, stand in it as plain text
          */
         format?: 'html' | 'markdown';
         /**
@@ -10227,7 +11432,7 @@ export type CreateTemplateData = {
          */
         source: string;
         /**
-         * The text part as written. `null`, or left out on create, derives `text` from the rendered HTML. Left out on an update, a given text stays and a derived one follows a changed `source` or `format`
+         * The text part as written. Null, or left out on create, derives it from the rendered HTML. Left out on an update, a given text stays and a derived one follows a changed source or format
          */
         textSource?: string | null;
         subject?: string | null;
@@ -10246,7 +11451,13 @@ export type CreateTemplateData = {
 
 export type CreateTemplateErrors = {
     /**
-     * Invalid body. `external_tenant_id_not_allowed`: a Direct application has no tenants. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
+     * Invalid body.
+     *
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `external_tenant_id_not_allowed` | A Direct application has no tenants. |
+     * | `invalid_request` | A parameter or the body is not as described, see `issues`. |
+     * | `unknown_api_version` | `X-InboxCNX-Version` names no version. |
      */
     400: {
         error: {
@@ -10257,7 +11468,7 @@ export type CreateTemplateErrors = {
              */
             requestId?: string;
             /**
-             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             * With `invalid_request`: What is wrong, one entry per problem, each with the path of the field in the request. Empty when the message says it all.
              */
             issues?: Array<{
                 path: Array<string | number>;
@@ -10266,7 +11477,12 @@ export type CreateTemplateErrors = {
         };
     };
     /**
-     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `missing_authorization` | No credential was sent. |
+     * | `invalid_api_key` | It is malformed or unknown. |
+     * | `revoked` | It no longer works. |
+     * | `expired` | It no longer works. |
      */
     401: {
         error: {
@@ -10290,7 +11506,14 @@ export type CreateTemplateErrors = {
              */
             requestId?: string;
             /**
-             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             * What the block, pause or limit applies to.
+             *
+             * Set with these codes:
+             *
+             * - `blocked`
+             * - `organization_suspended`
+             * - `organization_terminated`
+             * - `application_terminated`
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
@@ -10309,7 +11532,10 @@ export type CreateTemplateErrors = {
         };
     };
     /**
-     * `mailbox_revoked`: the credential is bound to a revoked mailbox. `mailbox_group_deleted`: it is bound to a deleted mailbox group
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `mailbox_revoked` | The credential is bound to a revoked mailbox. |
+     * | `mailbox_group_deleted` | It is bound to a deleted mailbox group. |
      */
     409: {
         error: {
@@ -10320,7 +11546,7 @@ export type CreateTemplateErrors = {
              */
             requestId?: string;
             /**
-             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             * With `mailbox_revoked` and `mailbox_group_deleted`: What the block, pause or limit applies to.
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
@@ -10352,7 +11578,10 @@ export type CreateTemplateErrors = {
         };
     };
     /**
-     * `template_invalid` with `issues`: a slot, placeholder or CSS rule is refused. `template_asset_not_found` with `names`: an `asset:<name>` names no asset the template can use
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `template_invalid` | A slot, placeholder or CSS rule is refused, see `issues`. |
+     * | `template_asset_not_found` | The template uses assets it cannot reach, see `names`. |
      */
     422: {
         error: {
@@ -10363,7 +11592,7 @@ export type CreateTemplateErrors = {
              */
             requestId?: string;
             /**
-             * With `template_invalid`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             * With `template_invalid`: What is wrong, one entry per problem, each with the path of the field in the request. Empty when the message says it all.
              */
             issues?: Array<{
                 path: Array<string | number>;
@@ -10444,7 +11673,10 @@ export type DeleteTemplateData = {
 
 export type DeleteTemplateErrors = {
     /**
-     * `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `invalid_request` | A parameter or the body is not as described, see `issues`. |
+     * | `unknown_api_version` | `X-InboxCNX-Version` names no version. |
      */
     400: {
         error: {
@@ -10455,7 +11687,7 @@ export type DeleteTemplateErrors = {
              */
             requestId?: string;
             /**
-             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             * With `invalid_request`: What is wrong, one entry per problem, each with the path of the field in the request. Empty when the message says it all.
              */
             issues?: Array<{
                 path: Array<string | number>;
@@ -10464,7 +11696,12 @@ export type DeleteTemplateErrors = {
         };
     };
     /**
-     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `missing_authorization` | No credential was sent. |
+     * | `invalid_api_key` | It is malformed or unknown. |
+     * | `revoked` | It no longer works. |
+     * | `expired` | It no longer works. |
      */
     401: {
         error: {
@@ -10488,7 +11725,14 @@ export type DeleteTemplateErrors = {
              */
             requestId?: string;
             /**
-             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             * What the block, pause or limit applies to.
+             *
+             * Set with these codes:
+             *
+             * - `blocked`
+             * - `organization_suspended`
+             * - `organization_terminated`
+             * - `application_terminated`
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
@@ -10507,7 +11751,10 @@ export type DeleteTemplateErrors = {
         };
     };
     /**
-     * `mailbox_revoked`: the credential is bound to a revoked mailbox. `mailbox_group_deleted`: it is bound to a deleted mailbox group
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `mailbox_revoked` | The credential is bound to a revoked mailbox. |
+     * | `mailbox_group_deleted` | It is bound to a deleted mailbox group. |
      */
     409: {
         error: {
@@ -10518,7 +11765,7 @@ export type DeleteTemplateErrors = {
              */
             requestId?: string;
             /**
-             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             * With `mailbox_revoked` and `mailbox_group_deleted`: What the block, pause or limit applies to.
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
@@ -10592,7 +11839,10 @@ export type GetTemplateData = {
 
 export type GetTemplateErrors = {
     /**
-     * `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `invalid_request` | A parameter or the body is not as described, see `issues`. |
+     * | `unknown_api_version` | `X-InboxCNX-Version` names no version. |
      */
     400: {
         error: {
@@ -10603,7 +11853,7 @@ export type GetTemplateErrors = {
              */
             requestId?: string;
             /**
-             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             * With `invalid_request`: What is wrong, one entry per problem, each with the path of the field in the request. Empty when the message says it all.
              */
             issues?: Array<{
                 path: Array<string | number>;
@@ -10612,7 +11862,12 @@ export type GetTemplateErrors = {
         };
     };
     /**
-     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `missing_authorization` | No credential was sent. |
+     * | `invalid_api_key` | It is malformed or unknown. |
+     * | `revoked` | It no longer works. |
+     * | `expired` | It no longer works. |
      */
     401: {
         error: {
@@ -10636,7 +11891,14 @@ export type GetTemplateErrors = {
              */
             requestId?: string;
             /**
-             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             * What the block, pause or limit applies to.
+             *
+             * Set with these codes:
+             *
+             * - `blocked`
+             * - `organization_suspended`
+             * - `organization_terminated`
+             * - `application_terminated`
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
@@ -10655,7 +11917,10 @@ export type GetTemplateErrors = {
         };
     };
     /**
-     * `mailbox_revoked`: the credential is bound to a revoked mailbox. `mailbox_group_deleted`: it is bound to a deleted mailbox group
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `mailbox_revoked` | The credential is bound to a revoked mailbox. |
+     * | `mailbox_group_deleted` | It is bound to a deleted mailbox group. |
      */
     409: {
         error: {
@@ -10666,7 +11931,7 @@ export type GetTemplateErrors = {
              */
             requestId?: string;
             /**
-             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             * With `mailbox_revoked` and `mailbox_group_deleted`: What the block, pause or limit applies to.
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
@@ -10727,11 +11992,11 @@ export type UpdateTemplateData = {
     body: {
         name?: string;
         /**
-         * A note for the people managing it, at most 500 characters. Never part of a mail. Trimmed, an empty string is stored as null. On an update `null` clears it and a missing field leaves it as it is.
+         * A note for the people managing it, at most 500 characters. Never part of a mail. Trimmed, an empty string is stored as null. On an update null clears it and a missing field leaves it as it is.
          */
         description?: string | null;
         /**
-         * The language `source` is written in. `markdown` suits signatures. A Markdown layout works too: `{{content}}`, `{{signature}}` and `{{quote}}` stand in it as plain text
+         * The language the source is written in. Markdown suits signatures. A Markdown layout works too: its slots, such as `{{content}}`, stand in it as plain text
          */
         format?: 'html' | 'markdown';
         /**
@@ -10739,7 +12004,7 @@ export type UpdateTemplateData = {
          */
         source?: string;
         /**
-         * The text part as written. `null`, or left out on create, derives `text` from the rendered HTML. Left out on an update, a given text stays and a derived one follows a changed `source` or `format`
+         * The text part as written. Null, or left out on create, derives it from the rendered HTML. Left out on an update, a given text stays and a derived one follows a changed source or format
          */
         textSource?: string | null;
         subject?: string | null;
@@ -10759,7 +12024,12 @@ export type UpdateTemplateData = {
 
 export type UpdateTemplateErrors = {
     /**
-     * Invalid body. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
+     * Invalid body.
+     *
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `invalid_request` | A parameter or the body is not as described, see `issues`. |
+     * | `unknown_api_version` | `X-InboxCNX-Version` names no version. |
      */
     400: {
         error: {
@@ -10770,7 +12040,7 @@ export type UpdateTemplateErrors = {
              */
             requestId?: string;
             /**
-             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             * With `invalid_request`: What is wrong, one entry per problem, each with the path of the field in the request. Empty when the message says it all.
              */
             issues?: Array<{
                 path: Array<string | number>;
@@ -10779,7 +12049,12 @@ export type UpdateTemplateErrors = {
         };
     };
     /**
-     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `missing_authorization` | No credential was sent. |
+     * | `invalid_api_key` | It is malformed or unknown. |
+     * | `revoked` | It no longer works. |
+     * | `expired` | It no longer works. |
      */
     401: {
         error: {
@@ -10803,7 +12078,14 @@ export type UpdateTemplateErrors = {
              */
             requestId?: string;
             /**
-             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             * What the block, pause or limit applies to.
+             *
+             * Set with these codes:
+             *
+             * - `blocked`
+             * - `organization_suspended`
+             * - `organization_terminated`
+             * - `application_terminated`
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
@@ -10822,7 +12104,10 @@ export type UpdateTemplateErrors = {
         };
     };
     /**
-     * `mailbox_revoked`: the credential is bound to a revoked mailbox. `mailbox_group_deleted`: it is bound to a deleted mailbox group
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `mailbox_revoked` | The credential is bound to a revoked mailbox. |
+     * | `mailbox_group_deleted` | It is bound to a deleted mailbox group. |
      */
     409: {
         error: {
@@ -10833,7 +12118,7 @@ export type UpdateTemplateErrors = {
              */
             requestId?: string;
             /**
-             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             * With `mailbox_revoked` and `mailbox_group_deleted`: What the block, pause or limit applies to.
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
@@ -10865,7 +12150,10 @@ export type UpdateTemplateErrors = {
         };
     };
     /**
-     * `template_invalid` with `issues`: a slot, placeholder or CSS rule is refused. `template_asset_not_found` with `names`: an `asset:<name>` names no asset the template can use
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `template_invalid` | A slot, placeholder or CSS rule is refused, see `issues`. |
+     * | `template_asset_not_found` | The template uses assets it cannot reach, see `names`. |
      */
     422: {
         error: {
@@ -10876,7 +12164,7 @@ export type UpdateTemplateErrors = {
              */
             requestId?: string;
             /**
-             * With `template_invalid`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             * With `template_invalid`: What is wrong, one entry per problem, each with the path of the field in the request. Empty when the message says it all.
              */
             issues?: Array<{
                 path: Array<string | number>;
@@ -10955,7 +12243,7 @@ export type ListSignaturesData = {
          */
         externalTenantId?: string;
         /**
-         * `true`: only the signatures of the whole application, without a tenant. `false`: only those of a tenant.
+         * True: only the signatures of the whole application, without a tenant. False: only those of a tenant.
          */
         tenantless?: 'true' | 'false';
         /**
@@ -10967,7 +12255,7 @@ export type ListSignaturesData = {
          */
         mailboxId?: string;
         /**
-         * `true`: only personal signatures, of one mailbox. `false`: only those without a mailbox.
+         * True: only personal signatures, of one mailbox. False: only those without a mailbox.
          */
         personal?: 'true' | 'false';
         /**
@@ -10988,7 +12276,12 @@ export type ListSignaturesData = {
 
 export type ListSignaturesErrors = {
     /**
-     * Invalid query or malformed cursor. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
+     * Invalid query or malformed cursor.
+     *
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `invalid_request` | A parameter or the body is not as described, see `issues`. |
+     * | `unknown_api_version` | `X-InboxCNX-Version` names no version. |
      */
     400: {
         error: {
@@ -10999,7 +12292,7 @@ export type ListSignaturesErrors = {
              */
             requestId?: string;
             /**
-             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             * With `invalid_request`: What is wrong, one entry per problem, each with the path of the field in the request. Empty when the message says it all.
              */
             issues?: Array<{
                 path: Array<string | number>;
@@ -11008,7 +12301,12 @@ export type ListSignaturesErrors = {
         };
     };
     /**
-     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `missing_authorization` | No credential was sent. |
+     * | `invalid_api_key` | It is malformed or unknown. |
+     * | `revoked` | It no longer works. |
+     * | `expired` | It no longer works. |
      */
     401: {
         error: {
@@ -11032,13 +12330,23 @@ export type ListSignaturesErrors = {
              */
             requestId?: string;
             /**
-             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             * What the block, pause or limit applies to.
+             *
+             * Set with these codes:
+             *
+             * - `blocked`
+             * - `organization_suspended`
+             * - `organization_terminated`
+             * - `application_terminated`
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
     };
     /**
-     * `mailbox_revoked`: the credential is bound to a revoked mailbox. `mailbox_group_deleted`: it is bound to a deleted mailbox group
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `mailbox_revoked` | The credential is bound to a revoked mailbox. |
+     * | `mailbox_group_deleted` | It is bound to a deleted mailbox group. |
      */
     409: {
         error: {
@@ -11049,7 +12357,7 @@ export type ListSignaturesErrors = {
              */
             requestId?: string;
             /**
-             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             * With `mailbox_revoked` and `mailbox_group_deleted`: What the block, pause or limit applies to.
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
@@ -11112,7 +12420,7 @@ export type ListSignaturesResponses = {
          */
         prevCursor: string | null;
         /**
-         * Present only when requested with `include`. `exact` is false once the count reaches 10000 (or the depth cap of a relevance search); `count` is then that cap.
+         * Present only when requested with `include`. The count stops at 10000 (or the depth cap of a relevance search), and `exact` is then false.
          */
         total?: {
             count: number;
@@ -11127,11 +12435,11 @@ export type CreateSignatureData = {
     body: {
         name: string;
         /**
-         * A note for the people managing it, at most 500 characters. Never part of a mail. Trimmed, an empty string is stored as null. On an update `null` clears it and a missing field leaves it as it is.
+         * A note for the people managing it, at most 500 characters. Never part of a mail. Trimmed, an empty string is stored as null. On an update null clears it and a missing field leaves it as it is.
          */
         description?: string | null;
         /**
-         * The language `source` is written in. `markdown` suits signatures. A Markdown layout works too: `{{content}}`, `{{signature}}` and `{{quote}}` stand in it as plain text
+         * The language the source is written in. Markdown suits signatures. A Markdown layout works too: its slots, such as `{{content}}`, stand in it as plain text
          */
         format?: 'html' | 'markdown';
         /**
@@ -11139,7 +12447,7 @@ export type CreateSignatureData = {
          */
         source: string;
         /**
-         * The text part as written. `null`, or left out on create, derives `text` from the rendered HTML. Left out on an update, a given text stays and a derived one follows a changed `source` or `format`
+         * The text part as written. Null, or left out on create, derives it from the rendered HTML. Left out on an update, a given text stays and a derived one follows a changed source or format
          */
         textSource?: string | null;
         externalTenantId?: string;
@@ -11158,7 +12466,13 @@ export type CreateSignatureData = {
 
 export type CreateSignatureErrors = {
     /**
-     * Invalid body. `external_tenant_id_not_allowed`: a Direct application has no tenants. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
+     * Invalid body.
+     *
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `external_tenant_id_not_allowed` | A Direct application has no tenants. |
+     * | `invalid_request` | A parameter or the body is not as described, see `issues`. |
+     * | `unknown_api_version` | `X-InboxCNX-Version` names no version. |
      */
     400: {
         error: {
@@ -11169,7 +12483,7 @@ export type CreateSignatureErrors = {
              */
             requestId?: string;
             /**
-             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             * With `invalid_request`: What is wrong, one entry per problem, each with the path of the field in the request. Empty when the message says it all.
              */
             issues?: Array<{
                 path: Array<string | number>;
@@ -11178,7 +12492,12 @@ export type CreateSignatureErrors = {
         };
     };
     /**
-     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `missing_authorization` | No credential was sent. |
+     * | `invalid_api_key` | It is malformed or unknown. |
+     * | `revoked` | It no longer works. |
+     * | `expired` | It no longer works. |
      */
     401: {
         error: {
@@ -11202,13 +12521,23 @@ export type CreateSignatureErrors = {
              */
             requestId?: string;
             /**
-             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             * What the block, pause or limit applies to.
+             *
+             * Set with these codes:
+             *
+             * - `blocked`
+             * - `organization_suspended`
+             * - `organization_terminated`
+             * - `application_terminated`
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
     };
     /**
-     * `mailbox_not_found`: a mailbox out of the caller’s reach. `external_tenant_not_found`: another tenant than the caller’s or the mailbox’s
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `mailbox_not_found` | A mailbox out of the caller’s reach. |
+     * | `external_tenant_not_found` | Another tenant than the caller’s or the mailbox’s. |
      */
     404: {
         error: {
@@ -11221,7 +12550,10 @@ export type CreateSignatureErrors = {
         };
     };
     /**
-     * `mailbox_revoked`: the credential is bound to a revoked mailbox. `mailbox_group_deleted`: it is bound to a deleted mailbox group
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `mailbox_revoked` | The credential is bound to a revoked mailbox. |
+     * | `mailbox_group_deleted` | It is bound to a deleted mailbox group. |
      */
     409: {
         error: {
@@ -11232,7 +12564,7 @@ export type CreateSignatureErrors = {
              */
             requestId?: string;
             /**
-             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             * With `mailbox_revoked` and `mailbox_group_deleted`: What the block, pause or limit applies to.
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
@@ -11264,7 +12596,10 @@ export type CreateSignatureErrors = {
         };
     };
     /**
-     * `signature_invalid` with `issues`: a slot, `<style>`, placeholder or CSS rule is refused. `template_asset_not_found` with `names`: an `asset:<name>` names no asset the signature can use
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `signature_invalid` | A slot, style block, placeholder or CSS rule is refused, see `issues`. |
+     * | `template_asset_not_found` | The signature uses assets it cannot reach, see `names`. |
      */
     422: {
         error: {
@@ -11275,7 +12610,7 @@ export type CreateSignatureErrors = {
              */
             requestId?: string;
             /**
-             * With `signature_invalid`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             * With `signature_invalid`: What is wrong, one entry per problem, each with the path of the field in the request. Empty when the message says it all.
              */
             issues?: Array<{
                 path: Array<string | number>;
@@ -11356,7 +12691,10 @@ export type DeleteSignatureData = {
 
 export type DeleteSignatureErrors = {
     /**
-     * `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `invalid_request` | A parameter or the body is not as described, see `issues`. |
+     * | `unknown_api_version` | `X-InboxCNX-Version` names no version. |
      */
     400: {
         error: {
@@ -11367,7 +12705,7 @@ export type DeleteSignatureErrors = {
              */
             requestId?: string;
             /**
-             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             * With `invalid_request`: What is wrong, one entry per problem, each with the path of the field in the request. Empty when the message says it all.
              */
             issues?: Array<{
                 path: Array<string | number>;
@@ -11376,7 +12714,12 @@ export type DeleteSignatureErrors = {
         };
     };
     /**
-     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `missing_authorization` | No credential was sent. |
+     * | `invalid_api_key` | It is malformed or unknown. |
+     * | `revoked` | It no longer works. |
+     * | `expired` | It no longer works. |
      */
     401: {
         error: {
@@ -11400,7 +12743,14 @@ export type DeleteSignatureErrors = {
              */
             requestId?: string;
             /**
-             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             * What the block, pause or limit applies to.
+             *
+             * Set with these codes:
+             *
+             * - `blocked`
+             * - `organization_suspended`
+             * - `organization_terminated`
+             * - `application_terminated`
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
@@ -11419,7 +12769,10 @@ export type DeleteSignatureErrors = {
         };
     };
     /**
-     * `mailbox_revoked`: the credential is bound to a revoked mailbox. `mailbox_group_deleted`: it is bound to a deleted mailbox group
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `mailbox_revoked` | The credential is bound to a revoked mailbox. |
+     * | `mailbox_group_deleted` | It is bound to a deleted mailbox group. |
      */
     409: {
         error: {
@@ -11430,7 +12783,7 @@ export type DeleteSignatureErrors = {
              */
             requestId?: string;
             /**
-             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             * With `mailbox_revoked` and `mailbox_group_deleted`: What the block, pause or limit applies to.
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
@@ -11504,7 +12857,10 @@ export type GetSignatureData = {
 
 export type GetSignatureErrors = {
     /**
-     * `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `invalid_request` | A parameter or the body is not as described, see `issues`. |
+     * | `unknown_api_version` | `X-InboxCNX-Version` names no version. |
      */
     400: {
         error: {
@@ -11515,7 +12871,7 @@ export type GetSignatureErrors = {
              */
             requestId?: string;
             /**
-             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             * With `invalid_request`: What is wrong, one entry per problem, each with the path of the field in the request. Empty when the message says it all.
              */
             issues?: Array<{
                 path: Array<string | number>;
@@ -11524,7 +12880,12 @@ export type GetSignatureErrors = {
         };
     };
     /**
-     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `missing_authorization` | No credential was sent. |
+     * | `invalid_api_key` | It is malformed or unknown. |
+     * | `revoked` | It no longer works. |
+     * | `expired` | It no longer works. |
      */
     401: {
         error: {
@@ -11548,7 +12909,14 @@ export type GetSignatureErrors = {
              */
             requestId?: string;
             /**
-             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             * What the block, pause or limit applies to.
+             *
+             * Set with these codes:
+             *
+             * - `blocked`
+             * - `organization_suspended`
+             * - `organization_terminated`
+             * - `application_terminated`
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
@@ -11567,7 +12935,10 @@ export type GetSignatureErrors = {
         };
     };
     /**
-     * `mailbox_revoked`: the credential is bound to a revoked mailbox. `mailbox_group_deleted`: it is bound to a deleted mailbox group
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `mailbox_revoked` | The credential is bound to a revoked mailbox. |
+     * | `mailbox_group_deleted` | It is bound to a deleted mailbox group. |
      */
     409: {
         error: {
@@ -11578,7 +12949,7 @@ export type GetSignatureErrors = {
              */
             requestId?: string;
             /**
-             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             * With `mailbox_revoked` and `mailbox_group_deleted`: What the block, pause or limit applies to.
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
@@ -11639,11 +13010,11 @@ export type UpdateSignatureData = {
     body: {
         name?: string;
         /**
-         * A note for the people managing it, at most 500 characters. Never part of a mail. Trimmed, an empty string is stored as null. On an update `null` clears it and a missing field leaves it as it is.
+         * A note for the people managing it, at most 500 characters. Never part of a mail. Trimmed, an empty string is stored as null. On an update null clears it and a missing field leaves it as it is.
          */
         description?: string | null;
         /**
-         * The language `source` is written in. `markdown` suits signatures. A Markdown layout works too: `{{content}}`, `{{signature}}` and `{{quote}}` stand in it as plain text
+         * The language the source is written in. Markdown suits signatures. A Markdown layout works too: its slots, such as `{{content}}`, stand in it as plain text
          */
         format?: 'html' | 'markdown';
         /**
@@ -11651,7 +13022,7 @@ export type UpdateSignatureData = {
          */
         source?: string;
         /**
-         * The text part as written. `null`, or left out on create, derives `text` from the rendered HTML. Left out on an update, a given text stays and a derived one follows a changed `source` or `format`
+         * The text part as written. Null, or left out on create, derives it from the rendered HTML. Left out on an update, a given text stays and a derived one follows a changed source or format
          */
         textSource?: string | null;
     };
@@ -11670,7 +13041,12 @@ export type UpdateSignatureData = {
 
 export type UpdateSignatureErrors = {
     /**
-     * Invalid body. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
+     * Invalid body.
+     *
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `invalid_request` | A parameter or the body is not as described, see `issues`. |
+     * | `unknown_api_version` | `X-InboxCNX-Version` names no version. |
      */
     400: {
         error: {
@@ -11681,7 +13057,7 @@ export type UpdateSignatureErrors = {
              */
             requestId?: string;
             /**
-             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             * With `invalid_request`: What is wrong, one entry per problem, each with the path of the field in the request. Empty when the message says it all.
              */
             issues?: Array<{
                 path: Array<string | number>;
@@ -11690,7 +13066,12 @@ export type UpdateSignatureErrors = {
         };
     };
     /**
-     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `missing_authorization` | No credential was sent. |
+     * | `invalid_api_key` | It is malformed or unknown. |
+     * | `revoked` | It no longer works. |
+     * | `expired` | It no longer works. |
      */
     401: {
         error: {
@@ -11714,7 +13095,14 @@ export type UpdateSignatureErrors = {
              */
             requestId?: string;
             /**
-             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             * What the block, pause or limit applies to.
+             *
+             * Set with these codes:
+             *
+             * - `blocked`
+             * - `organization_suspended`
+             * - `organization_terminated`
+             * - `application_terminated`
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
@@ -11733,7 +13121,10 @@ export type UpdateSignatureErrors = {
         };
     };
     /**
-     * `mailbox_revoked`: the credential is bound to a revoked mailbox. `mailbox_group_deleted`: it is bound to a deleted mailbox group
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `mailbox_revoked` | The credential is bound to a revoked mailbox. |
+     * | `mailbox_group_deleted` | It is bound to a deleted mailbox group. |
      */
     409: {
         error: {
@@ -11744,7 +13135,7 @@ export type UpdateSignatureErrors = {
              */
             requestId?: string;
             /**
-             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             * With `mailbox_revoked` and `mailbox_group_deleted`: What the block, pause or limit applies to.
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
@@ -11776,7 +13167,10 @@ export type UpdateSignatureErrors = {
         };
     };
     /**
-     * `signature_invalid` with `issues`: a slot, `<style>`, placeholder or CSS rule is refused. `template_asset_not_found` with `names`: an `asset:<name>` names no asset the signature can use
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `signature_invalid` | A slot, style block, placeholder or CSS rule is refused, see `issues`. |
+     * | `template_asset_not_found` | The signature uses assets it cannot reach, see `names`. |
      */
     422: {
         error: {
@@ -11787,7 +13181,7 @@ export type UpdateSignatureErrors = {
              */
             requestId?: string;
             /**
-             * With `signature_invalid`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             * With `signature_invalid`: What is wrong, one entry per problem, each with the path of the field in the request. Empty when the message says it all.
              */
             issues?: Array<{
                 path: Array<string | number>;
@@ -11871,7 +13265,12 @@ export type GetSendDefaultsData = {
 
 export type GetSendDefaultsErrors = {
     /**
-     * `mailboxId` is not a valid id. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
+     * `mailboxId` is not a valid id.
+     *
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `invalid_request` | A parameter or the body is not as described, see `issues`. |
+     * | `unknown_api_version` | `X-InboxCNX-Version` names no version. |
      */
     400: {
         error: {
@@ -11882,7 +13281,7 @@ export type GetSendDefaultsErrors = {
              */
             requestId?: string;
             /**
-             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             * With `invalid_request`: What is wrong, one entry per problem, each with the path of the field in the request. Empty when the message says it all.
              */
             issues?: Array<{
                 path: Array<string | number>;
@@ -11891,7 +13290,12 @@ export type GetSendDefaultsErrors = {
         };
     };
     /**
-     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `missing_authorization` | No credential was sent. |
+     * | `invalid_api_key` | It is malformed or unknown. |
+     * | `revoked` | It no longer works. |
+     * | `expired` | It no longer works. |
      */
     401: {
         error: {
@@ -11915,7 +13319,14 @@ export type GetSendDefaultsErrors = {
              */
             requestId?: string;
             /**
-             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             * What the block, pause or limit applies to.
+             *
+             * Set with these codes:
+             *
+             * - `blocked`
+             * - `organization_suspended`
+             * - `organization_terminated`
+             * - `application_terminated`
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
@@ -11934,7 +13345,10 @@ export type GetSendDefaultsErrors = {
         };
     };
     /**
-     * `mailbox_revoked`: the credential is bound to a revoked mailbox. `mailbox_group_deleted`: it is bound to a deleted mailbox group
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `mailbox_revoked` | The credential is bound to a revoked mailbox. |
+     * | `mailbox_group_deleted` | It is bound to a deleted mailbox group. |
      */
     409: {
         error: {
@@ -11945,7 +13359,7 @@ export type GetSendDefaultsErrors = {
              */
             requestId?: string;
             /**
-             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             * With `mailbox_revoked` and `mailbox_group_deleted`: What the block, pause or limit applies to.
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
@@ -12030,7 +13444,12 @@ export type ListTenantSendDefaultsData = {
 
 export type ListTenantSendDefaultsErrors = {
     /**
-     * Invalid query or malformed cursor. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
+     * Invalid query or malformed cursor.
+     *
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `invalid_request` | A parameter or the body is not as described, see `issues`. |
+     * | `unknown_api_version` | `X-InboxCNX-Version` names no version. |
      */
     400: {
         error: {
@@ -12041,7 +13460,7 @@ export type ListTenantSendDefaultsErrors = {
              */
             requestId?: string;
             /**
-             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             * With `invalid_request`: What is wrong, one entry per problem, each with the path of the field in the request. Empty when the message says it all.
              */
             issues?: Array<{
                 path: Array<string | number>;
@@ -12050,7 +13469,12 @@ export type ListTenantSendDefaultsErrors = {
         };
     };
     /**
-     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `missing_authorization` | No credential was sent. |
+     * | `invalid_api_key` | It is malformed or unknown. |
+     * | `revoked` | It no longer works. |
+     * | `expired` | It no longer works. |
      */
     401: {
         error: {
@@ -12074,13 +13498,23 @@ export type ListTenantSendDefaultsErrors = {
              */
             requestId?: string;
             /**
-             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             * What the block, pause or limit applies to.
+             *
+             * Set with these codes:
+             *
+             * - `blocked`
+             * - `organization_suspended`
+             * - `organization_terminated`
+             * - `application_terminated`
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
     };
     /**
-     * `mailbox_revoked`: the credential is bound to a revoked mailbox. `mailbox_group_deleted`: it is bound to a deleted mailbox group
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `mailbox_revoked` | The credential is bound to a revoked mailbox. |
+     * | `mailbox_group_deleted` | It is bound to a deleted mailbox group. |
      */
     409: {
         error: {
@@ -12091,7 +13525,7 @@ export type ListTenantSendDefaultsErrors = {
              */
             requestId?: string;
             /**
-             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             * With `mailbox_revoked` and `mailbox_group_deleted`: What the block, pause or limit applies to.
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
@@ -12162,7 +13596,7 @@ export type ListTenantSendDefaultsResponses = {
          */
         prevCursor: string | null;
         /**
-         * Present only when requested with `include`. `exact` is false once the count reaches 10000 (or the depth cap of a relevance search); `count` is then that cap.
+         * Present only when requested with `include`. The count stops at 10000 (or the depth cap of a relevance search), and `exact` is then false.
          */
         total?: {
             count: number;
@@ -12178,7 +13612,13 @@ export type SetApplicationSendDefaultsData = {
         templateId?: string | null;
         signatureId?: string | null;
         /**
-         * The sender name a send without `fromName` goes out under. At most 200 characters, no line break, no `<`, `>` or `"`. Placeholders: `{{mailbox.name}}` (the display name at the provider), `{{mailbox.address}}`, `{{custom.<key>}}` from the send’s `context`. Ignored by a provider that sends under the mailbox’s own name
+         * The sender name of a send that gives none. At most 200 characters, no line break, no angle bracket or double quote. It can hold placeholders:
+         *
+         * - `{{mailbox.name}}`: the display name at the provider.
+         * - `{{mailbox.address}}`: the mailbox’s address.
+         * - `{{custom.<key>}}`: a value from the send’s `context`.
+         *
+         * Ignored by a provider that sends under the mailbox’s own name.
          */
         fromName?: string | null;
     };
@@ -12195,7 +13635,12 @@ export type SetApplicationSendDefaultsData = {
 
 export type SetApplicationSendDefaultsErrors = {
     /**
-     * Invalid body. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
+     * Invalid body.
+     *
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `invalid_request` | A parameter or the body is not as described, see `issues`. |
+     * | `unknown_api_version` | `X-InboxCNX-Version` names no version. |
      */
     400: {
         error: {
@@ -12206,7 +13651,7 @@ export type SetApplicationSendDefaultsErrors = {
              */
             requestId?: string;
             /**
-             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             * With `invalid_request`: What is wrong, one entry per problem, each with the path of the field in the request. Empty when the message says it all.
              */
             issues?: Array<{
                 path: Array<string | number>;
@@ -12215,7 +13660,12 @@ export type SetApplicationSendDefaultsErrors = {
         };
     };
     /**
-     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `missing_authorization` | No credential was sent. |
+     * | `invalid_api_key` | It is malformed or unknown. |
+     * | `revoked` | It no longer works. |
+     * | `expired` | It no longer works. |
      */
     401: {
         error: {
@@ -12239,13 +13689,24 @@ export type SetApplicationSendDefaultsErrors = {
              */
             requestId?: string;
             /**
-             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             * What the block, pause or limit applies to.
+             *
+             * Set with these codes:
+             *
+             * - `blocked`
+             * - `organization_suspended`
+             * - `organization_terminated`
+             * - `application_terminated`
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
     };
     /**
-     * `not_found`: a credential narrowed to a tenant or mailbox. `template_not_found`, `signature_not_found`: the target does not exist for the caller or does not fit the carrier
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `not_found` | A credential narrowed to a tenant or mailbox. |
+     * | `template_not_found` | The target does not exist for the caller, or cannot be the default here. |
+     * | `signature_not_found` | The target does not exist for the caller, or cannot be the default here. |
      */
     404: {
         error: {
@@ -12258,7 +13719,10 @@ export type SetApplicationSendDefaultsErrors = {
         };
     };
     /**
-     * `mailbox_revoked`: the credential is bound to a revoked mailbox. `mailbox_group_deleted`: it is bound to a deleted mailbox group
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `mailbox_revoked` | The credential is bound to a revoked mailbox. |
+     * | `mailbox_group_deleted` | It is bound to a deleted mailbox group. |
      */
     409: {
         error: {
@@ -12269,7 +13733,7 @@ export type SetApplicationSendDefaultsErrors = {
              */
             requestId?: string;
             /**
-             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             * With `mailbox_revoked` and `mailbox_group_deleted`: What the block, pause or limit applies to.
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
@@ -12364,7 +13828,13 @@ export type SetTenantSendDefaultsData = {
         templateId?: string | null;
         signatureId?: string | null;
         /**
-         * The sender name a send without `fromName` goes out under. At most 200 characters, no line break, no `<`, `>` or `"`. Placeholders: `{{mailbox.name}}` (the display name at the provider), `{{mailbox.address}}`, `{{custom.<key>}}` from the send’s `context`. Ignored by a provider that sends under the mailbox’s own name
+         * The sender name of a send that gives none. At most 200 characters, no line break, no angle bracket or double quote. It can hold placeholders:
+         *
+         * - `{{mailbox.name}}`: the display name at the provider.
+         * - `{{mailbox.address}}`: the mailbox’s address.
+         * - `{{custom.<key>}}`: a value from the send’s `context`.
+         *
+         * Ignored by a provider that sends under the mailbox’s own name.
          */
         fromName?: string | null;
     };
@@ -12386,7 +13856,13 @@ export type SetTenantSendDefaultsData = {
 
 export type SetTenantSendDefaultsErrors = {
     /**
-     * Invalid body. `external_tenant_id_not_allowed`: a Direct application has no tenants. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
+     * Invalid body.
+     *
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `external_tenant_id_not_allowed` | A Direct application has no tenants. |
+     * | `invalid_request` | A parameter or the body is not as described, see `issues`. |
+     * | `unknown_api_version` | `X-InboxCNX-Version` names no version. |
      */
     400: {
         error: {
@@ -12397,7 +13873,7 @@ export type SetTenantSendDefaultsErrors = {
              */
             requestId?: string;
             /**
-             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             * With `invalid_request`: What is wrong, one entry per problem, each with the path of the field in the request. Empty when the message says it all.
              */
             issues?: Array<{
                 path: Array<string | number>;
@@ -12406,7 +13882,12 @@ export type SetTenantSendDefaultsErrors = {
         };
     };
     /**
-     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `missing_authorization` | No credential was sent. |
+     * | `invalid_api_key` | It is malformed or unknown. |
+     * | `revoked` | It no longer works. |
+     * | `expired` | It no longer works. |
      */
     401: {
         error: {
@@ -12430,13 +13911,24 @@ export type SetTenantSendDefaultsErrors = {
              */
             requestId?: string;
             /**
-             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             * What the block, pause or limit applies to.
+             *
+             * Set with these codes:
+             *
+             * - `blocked`
+             * - `organization_suspended`
+             * - `organization_terminated`
+             * - `application_terminated`
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
     };
     /**
-     * `external_tenant_not_found`: another tenant’s token, or a mailbox or group credential. `template_not_found`, `signature_not_found`: the target does not exist for the caller or does not fit the carrier
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `external_tenant_not_found` | Another tenant’s token, or a mailbox or group credential. |
+     * | `template_not_found` | The target does not exist for the caller, or cannot be the default here. |
+     * | `signature_not_found` | The target does not exist for the caller, or cannot be the default here. |
      */
     404: {
         error: {
@@ -12449,7 +13941,10 @@ export type SetTenantSendDefaultsErrors = {
         };
     };
     /**
-     * `mailbox_revoked`: the credential is bound to a revoked mailbox. `mailbox_group_deleted`: it is bound to a deleted mailbox group
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `mailbox_revoked` | The credential is bound to a revoked mailbox. |
+     * | `mailbox_group_deleted` | It is bound to a deleted mailbox group. |
      */
     409: {
         error: {
@@ -12460,7 +13955,7 @@ export type SetTenantSendDefaultsErrors = {
              */
             requestId?: string;
             /**
-             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             * With `mailbox_revoked` and `mailbox_group_deleted`: What the block, pause or limit applies to.
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
@@ -12555,7 +14050,13 @@ export type SetMailboxSendDefaultsData = {
         templateId?: string | null;
         signatureId?: string | null;
         /**
-         * The sender name a send without `fromName` goes out under. At most 200 characters, no line break, no `<`, `>` or `"`. Placeholders: `{{mailbox.name}}` (the display name at the provider), `{{mailbox.address}}`, `{{custom.<key>}}` from the send’s `context`. Ignored by a provider that sends under the mailbox’s own name
+         * The sender name of a send that gives none. At most 200 characters, no line break, no angle bracket or double quote. It can hold placeholders:
+         *
+         * - `{{mailbox.name}}`: the display name at the provider.
+         * - `{{mailbox.address}}`: the mailbox’s address.
+         * - `{{custom.<key>}}`: a value from the send’s `context`.
+         *
+         * Ignored by a provider that sends under the mailbox’s own name.
          */
         fromName?: string | null;
     };
@@ -12574,7 +14075,12 @@ export type SetMailboxSendDefaultsData = {
 
 export type SetMailboxSendDefaultsErrors = {
     /**
-     * Invalid body. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
+     * Invalid body.
+     *
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `invalid_request` | A parameter or the body is not as described, see `issues`. |
+     * | `unknown_api_version` | `X-InboxCNX-Version` names no version. |
      */
     400: {
         error: {
@@ -12585,7 +14091,7 @@ export type SetMailboxSendDefaultsErrors = {
              */
             requestId?: string;
             /**
-             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             * With `invalid_request`: What is wrong, one entry per problem, each with the path of the field in the request. Empty when the message says it all.
              */
             issues?: Array<{
                 path: Array<string | number>;
@@ -12594,7 +14100,12 @@ export type SetMailboxSendDefaultsErrors = {
         };
     };
     /**
-     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `missing_authorization` | No credential was sent. |
+     * | `invalid_api_key` | It is malformed or unknown. |
+     * | `revoked` | It no longer works. |
+     * | `expired` | It no longer works. |
      */
     401: {
         error: {
@@ -12618,13 +14129,24 @@ export type SetMailboxSendDefaultsErrors = {
              */
             requestId?: string;
             /**
-             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             * What the block, pause or limit applies to.
+             *
+             * Set with these codes:
+             *
+             * - `blocked`
+             * - `organization_suspended`
+             * - `organization_terminated`
+             * - `application_terminated`
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
     };
     /**
-     * `mailbox_not_found`: no such mailbox for the caller. `template_not_found`, `signature_not_found`: the target does not exist for the caller or does not fit the carrier
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `mailbox_not_found` | No such mailbox for the caller. |
+     * | `template_not_found` | The target does not exist for the caller, or cannot be the default here. |
+     * | `signature_not_found` | The target does not exist for the caller, or cannot be the default here. |
      */
     404: {
         error: {
@@ -12637,7 +14159,10 @@ export type SetMailboxSendDefaultsErrors = {
         };
     };
     /**
-     * `mailbox_revoked`: the credential is bound to a revoked mailbox. `mailbox_group_deleted`: it is bound to a deleted mailbox group
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `mailbox_revoked` | The credential is bound to a revoked mailbox. |
+     * | `mailbox_group_deleted` | It is bound to a deleted mailbox group. |
      */
     409: {
         error: {
@@ -12648,7 +14173,7 @@ export type SetMailboxSendDefaultsErrors = {
              */
             requestId?: string;
             /**
-             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             * With `mailbox_revoked` and `mailbox_group_deleted`: What the block, pause or limit applies to.
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
@@ -12760,7 +14285,7 @@ export type PreviewSendData = {
          */
         template?: {
             /**
-             * The language `source` is written in. `markdown` suits signatures. A Markdown layout works too: `{{content}}`, `{{signature}}` and `{{quote}}` stand in it as plain text
+             * The language the source is written in. Markdown suits signatures. A Markdown layout works too: its slots, such as `{{content}}`, stand in it as plain text
              */
             format?: 'html' | 'markdown';
             /**
@@ -12768,7 +14293,7 @@ export type PreviewSendData = {
              */
             source: string;
             /**
-             * The text part as written. `null`, or left out on create, derives `text` from the rendered HTML. Left out on an update, a given text stays and a derived one follows a changed `source` or `format`
+             * The text part as written. Null, or left out on create, derives it from the rendered HTML. Left out on an update, a given text stays and a derived one follows a changed source or format
              */
             textSource?: string | null;
             subject?: string | null;
@@ -12778,7 +14303,7 @@ export type PreviewSendData = {
          */
         signature?: {
             /**
-             * The language `source` is written in. `markdown` suits signatures. A Markdown layout works too: `{{content}}`, `{{signature}}` and `{{quote}}` stand in it as plain text
+             * The language the source is written in. Markdown suits signatures. A Markdown layout works too: its slots, such as `{{content}}`, stand in it as plain text
              */
             format?: 'html' | 'markdown';
             /**
@@ -12786,18 +14311,18 @@ export type PreviewSendData = {
              */
             source: string;
             /**
-             * The text part as written. `null`, or left out on create, derives `text` from the rendered HTML. Left out on an update, a given text stays and a derived one follows a changed `source` or `format`
+             * The text part as written. Null, or left out on create, derives it from the rendered HTML. Left out on an update, a given text stays and a derived one follows a changed source or format
              */
             textSource?: string | null;
         };
         /**
-         * Values for the `custom.*` placeholders of the template and signature, keyed without the prefix: `{ "firstName": "Anna" }` fills `{{custom.firstName}}`. Values are strings of at most 2000 characters, an empty string is a value. At most 100 keys. Keys no placeholder uses are ignored.
+         * Values for the custom placeholders of the template and signature, keyed without the prefix: `{ "firstName": "Anna" }` fills `{{custom.firstName}}`. Values are strings of at most 2000 characters, an empty string is a value. At most 100 keys. Keys no placeholder uses are ignored.
          */
         context?: {
             [key: string]: string;
         };
         /**
-         * An unsaved default sender name: checked as a stored one, filled from `context` and `mailbox`. The filled name is `{{mailbox.name}}` for the template and signature
+         * An unsaved default sender name, checked and filled as a stored one. The filled name is `{{mailbox.name}}` for the template and signature
          */
         fromName?: string;
         /**
@@ -12808,13 +14333,13 @@ export type PreviewSendData = {
             address: string;
         };
         /**
-         * A stored mail to preview a reply to, by our id. With `quote`, the preview shows its quote. Needs `read:messages`
+         * A stored mail to preview a reply to, by its message id. With `quote`, the preview shows its quote. Needs `read:messages`
          */
         reply?: {
             id: string;
         };
         /**
-         * With `reply`: quote the original mail where the template has `{{quote}}`, else after the content and signature. Default `false`. Ignored without `reply`.
+         * Quote the original mail in a reply, where the template has `{{quote}}`, else after the content and signature. False by default. Ignored without a reply.
          */
         quote?: boolean;
         /**
@@ -12849,7 +14374,13 @@ export type PreviewSendData = {
 
 export type PreviewSendErrors = {
     /**
-     * Invalid body, also an id and inline content for the same part, or a `fromName` with a line break, `<`, `>`, `"` or a placeholder other than `mailbox.*` and `custom.*`. `body_too_complex`: the HTML nests too deep to convert to text. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
+     * Invalid body, also an id and inline content for the same part, or a sender name with a line break, an angle bracket, a double quote or an unknown placeholder.
+     *
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `body_too_complex` | The HTML nests too deep to convert to text. |
+     * | `invalid_request` | A parameter or the body is not as described, see `issues`. |
+     * | `unknown_api_version` | `X-InboxCNX-Version` names no version. |
      */
     400: {
         error: {
@@ -12860,7 +14391,7 @@ export type PreviewSendErrors = {
              */
             requestId?: string;
             /**
-             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             * With `invalid_request`: What is wrong, one entry per problem, each with the path of the field in the request. Empty when the message says it all.
              */
             issues?: Array<{
                 path: Array<string | number>;
@@ -12869,7 +14400,12 @@ export type PreviewSendErrors = {
         };
     };
     /**
-     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `missing_authorization` | No credential was sent. |
+     * | `invalid_api_key` | It is malformed or unknown. |
+     * | `revoked` | It no longer works. |
+     * | `expired` | It no longer works. |
      */
     401: {
         error: {
@@ -12882,7 +14418,7 @@ export type PreviewSendErrors = {
         };
     };
     /**
-     * The credential has neither `send:messages` nor `write:drafts`. A preview with `reply` also needs `read:messages`, since it shows the quoted mail
+     * The credential can neither send nor write drafts. A preview of a reply also needs `read:messages`, since it shows the quoted mail
      */
     403: {
         error: {
@@ -12893,7 +14429,14 @@ export type PreviewSendErrors = {
              */
             requestId?: string;
             /**
-             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             * What the block, pause or limit applies to.
+             *
+             * Set with these codes:
+             *
+             * - `blocked`
+             * - `organization_suspended`
+             * - `organization_terminated`
+             * - `application_terminated`
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
             /**
@@ -12903,7 +14446,11 @@ export type PreviewSendErrors = {
         };
     };
     /**
-     * `template_not_found`, `signature_not_found`: no such template or signature for the caller. `reply_target_not_found`: the mail of `reply` is unknown or not readable by the credential
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `template_not_found` | No such template or signature for the caller. |
+     * | `signature_not_found` | No such template or signature for the caller. |
+     * | `reply_target_not_found` | The mail of `reply` is unknown or not readable by the credential. |
      */
     404: {
         error: {
@@ -12916,7 +14463,14 @@ export type PreviewSendErrors = {
         };
     };
     /**
-     * `mailbox_revoked`, `mailbox_group_deleted`: the credential is bound to a revoked mailbox or a deleted mailbox group. `access_not_granted`: with an access token or a key of one mailbox, also without `quote`. Only when `quote` is set and InboxCNX does not store the mail of `reply`: `mailbox_revoked`: the mailbox is revoked, so its provider is not asked. `connection_unreadable`: the mailbox cannot be reached and may need a reconnect
+     * The provider is asked only when `quote` is set and InboxCNX does not store the mail to reply to.
+     *
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `mailbox_revoked` | The credential is bound to a revoked mailbox or a deleted mailbox group. The mailbox is revoked, so its provider is not asked. |
+     * | `mailbox_group_deleted` | The credential is bound to a revoked mailbox or a deleted mailbox group. |
+     * | `access_not_granted` | With an access token or a key of one mailbox, also without a quote. |
+     * | `connection_unreadable` | The mailbox cannot be reached and may need a reconnect. |
      */
     409: {
         error: {
@@ -12927,7 +14481,7 @@ export type PreviewSendErrors = {
              */
             requestId?: string;
             /**
-             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             * With `mailbox_revoked` and `mailbox_group_deleted`: What the block, pause or limit applies to.
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
             /**
@@ -12963,7 +14517,15 @@ export type PreviewSendErrors = {
         };
     };
     /**
-     * `template_placeholder_missing` with `missing`: `context` lacks a value. `template_placeholder_invalid`: a value breaks the subject or the sender name, or the sender name is over 200 characters. For inline content: `template_invalid` or `signature_invalid` with `issues`, `template_asset_not_found` with `names`. `reply_quote_unavailable`: the mail of `reply` has no date to quote it by. `message_body_too_large`: the rendered text or HTML is over 2 MiB, after Markdown, template, signature and quote
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `template_placeholder_missing` | The context lacks a value, named in `missing`. |
+     * | `template_placeholder_invalid` | A value breaks the subject or the sender name, or the sender name is over 200 characters. |
+     * | `template_invalid` | The inline content breaks a rule, see `issues`. |
+     * | `signature_invalid` | The inline content breaks a rule, see `issues`. |
+     * | `template_asset_not_found` | The inline content uses assets that do not exist, see `names`. |
+     * | `reply_quote_unavailable` | The mail to reply to has no date to quote it by. |
+     * | `message_body_too_large` | The rendered text or HTML is over 2 MiB, after Markdown, template, signature and quote. |
      */
     422: {
         error: {
@@ -12974,7 +14536,7 @@ export type PreviewSendErrors = {
              */
             requestId?: string;
             /**
-             * With `template_invalid`, `signature_invalid`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             * With `template_invalid` and `signature_invalid`: What is wrong, one entry per problem, each with the path of the field in the request. Empty when the message says it all.
              */
             issues?: Array<{
                 path: Array<string | number>;
@@ -12993,13 +14555,16 @@ export type PreviewSendErrors = {
              */
             reason?: 'line_break' | 'subject_too_long' | 'from_name_too_long' | (string & {});
             /**
-             * With `template_placeholder_invalid`: The placeholder at fault, `null` when it is the text around it.
+             * With `template_placeholder_invalid`: The placeholder at fault, null when it is the text around it.
              */
             placeholder?: string | null;
         };
     };
     /**
-     * `provider_budget_exhausted`: InboxCNX keeps live access to one provider account at a quarter of the provider’s limit, so the sync of the mailbox never waits. Retry after `Retry-After` seconds. `rate_limited`: too many requests, retry after `Retry-After` seconds
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `provider_budget_exhausted` | InboxCNX limits live access to each provider account, so the sync of the mailbox never waits. Retry after `Retry-After` seconds. |
+     * | `rate_limited` | Too many requests, retry after `Retry-After` seconds. |
      */
     429: {
         error: {
@@ -13025,7 +14590,11 @@ export type PreviewSendErrors = {
         };
     };
     /**
-     * `provider_rate_limited`: the provider throttles the mailbox. `provider_unavailable`: the provider did not answer. Retry after `Retry-After` seconds. `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `provider_rate_limited` | The provider throttles the mailbox. |
+     * | `provider_unavailable` | The provider did not answer. Retry after `Retry-After` seconds. |
+     * | `dependency_unavailable` | A part of InboxCNX does not answer, retry shortly. |
      */
     503: {
         error: {
@@ -13043,7 +14612,7 @@ export type PreviewSendError = PreviewSendErrors[keyof PreviewSendErrors];
 
 export type PreviewSendResponses = {
     /**
-     * The rendered mail. A part the mail would not carry is `null`
+     * The rendered mail. A part the mail would not carry is null
      */
     200: SendPreview;
 };
@@ -13072,7 +14641,11 @@ export type RemoveMessageLockData = {
 
 export type RemoveMessageLockErrors = {
     /**
-     * `external_actor_not_allowed`: a lock takes `externalActorId` only with an API key. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `external_actor_not_allowed` | A lock takes `externalActorId` only with an API key. |
+     * | `invalid_request` | A parameter or the body is not as described, see `issues`. |
+     * | `unknown_api_version` | `X-InboxCNX-Version` names no version. |
      */
     400: {
         error: {
@@ -13083,7 +14656,7 @@ export type RemoveMessageLockErrors = {
              */
             requestId?: string;
             /**
-             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             * With `invalid_request`: What is wrong, one entry per problem, each with the path of the field in the request. Empty when the message says it all.
              */
             issues?: Array<{
                 path: Array<string | number>;
@@ -13092,7 +14665,12 @@ export type RemoveMessageLockErrors = {
         };
     };
     /**
-     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `missing_authorization` | No credential was sent. |
+     * | `invalid_api_key` | It is malformed or unknown. |
+     * | `revoked` | It no longer works. |
+     * | `expired` | It no longer works. |
      */
     401: {
         error: {
@@ -13105,7 +14683,10 @@ export type RemoveMessageLockErrors = {
         };
     };
     /**
-     * `insufficient_scope`: the credential lacks the scope, or it is neither an API key of the application nor a dashboard user’s token. `application_terminated`: no lock or hold of a terminated application changes
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `insufficient_scope` | The credential lacks the scope, or it is neither an API key of the application nor a dashboard user’s token. |
+     * | `application_terminated` | No lock or hold of a terminated application changes. |
      */
     403: {
         error: {
@@ -13116,7 +14697,14 @@ export type RemoveMessageLockErrors = {
              */
             requestId?: string;
             /**
-             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             * What the block, pause or limit applies to.
+             *
+             * Set with these codes:
+             *
+             * - `blocked`
+             * - `organization_suspended`
+             * - `organization_terminated`
+             * - `application_terminated`
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
@@ -13135,7 +14723,11 @@ export type RemoveMessageLockErrors = {
         };
     };
     /**
-     * `lock_compliance`: a running compliance lock cannot be weakened. `mailbox_revoked`: the mailbox is revoked, and no lock or legal hold keeps this message. `message_not_stored`: InboxCNX does not store the message, so there is nothing to keep
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `lock_compliance` | A running compliance lock cannot be weakened. |
+     * | `mailbox_revoked` | The mailbox is revoked, and no lock or legal hold keeps this message. |
+     * | `message_not_stored` | InboxCNX does not store the message, so there is nothing to keep. |
      */
     409: {
         error: {
@@ -13146,7 +14738,7 @@ export type RemoveMessageLockErrors = {
              */
             requestId?: string;
             /**
-             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             * With `mailbox_revoked` and `mailbox_group_deleted`: What the block, pause or limit applies to.
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
@@ -13206,11 +14798,14 @@ export type RemoveMessageLockResponse = RemoveMessageLockResponses[keyof RemoveM
 export type SetMessageLockData = {
     body: {
         /**
-         * `governance`: a key with `bypass:lock` can shorten or remove the lock. `compliance`: nobody can.
+         * Who can shorten or remove the lock:
+         *
+         * - `governance`: a key with the scope `bypass:lock`.
+         * - `compliance`: nobody.
          */
         mode: 'compliance' | 'governance';
         /**
-         * The instant the lock ends, at most 50 years from now. `null` locks without end.
+         * The instant the lock ends, at most 50 years from now. Null locks without end.
          */
         retainUntil: string | null;
         /**
@@ -13233,7 +14828,15 @@ export type SetMessageLockData = {
 
 export type SetMessageLockErrors = {
     /**
-     * Invalid body. `lock_in_past`: `retainUntil` lies in the past. `lock_too_long`: it lies more than 50 years ahead. `external_actor_not_allowed`: a lock takes `externalActorId` only with an API key. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
+     * Invalid body.
+     *
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `lock_in_past` | `retainUntil` lies in the past. |
+     * | `lock_too_long` | It lies more than 50 years ahead. |
+     * | `external_actor_not_allowed` | A lock takes `externalActorId` only with an API key. |
+     * | `invalid_request` | A parameter or the body is not as described, see `issues`. |
+     * | `unknown_api_version` | `X-InboxCNX-Version` names no version. |
      */
     400: {
         error: {
@@ -13244,7 +14847,7 @@ export type SetMessageLockErrors = {
              */
             requestId?: string;
             /**
-             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             * With `invalid_request`: What is wrong, one entry per problem, each with the path of the field in the request. Empty when the message says it all.
              */
             issues?: Array<{
                 path: Array<string | number>;
@@ -13253,7 +14856,12 @@ export type SetMessageLockErrors = {
         };
     };
     /**
-     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `missing_authorization` | No credential was sent. |
+     * | `invalid_api_key` | It is malformed or unknown. |
+     * | `revoked` | It no longer works. |
+     * | `expired` | It no longer works. |
      */
     401: {
         error: {
@@ -13266,7 +14874,10 @@ export type SetMessageLockErrors = {
         };
     };
     /**
-     * `insufficient_scope`: the credential lacks `lock:messages`, or the change shortens a lock and it lacks `bypass:lock`, or it is neither an API key of the application nor a dashboard user’s token. `application_terminated`: no lock or hold of a terminated application changes
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `insufficient_scope` | The credential lacks `lock:messages`, or the change shortens a lock and it lacks `bypass:lock`, or it is neither an API key of the application nor a dashboard user’s token. |
+     * | `application_terminated` | No lock or hold of a terminated application changes. |
      */
     403: {
         error: {
@@ -13277,7 +14888,14 @@ export type SetMessageLockErrors = {
              */
             requestId?: string;
             /**
-             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             * What the block, pause or limit applies to.
+             *
+             * Set with these codes:
+             *
+             * - `blocked`
+             * - `organization_suspended`
+             * - `organization_terminated`
+             * - `application_terminated`
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
@@ -13296,7 +14914,12 @@ export type SetMessageLockErrors = {
         };
     };
     /**
-     * `lock_compliance`: a running compliance lock cannot be weakened. `mailbox_revoked`: the mailbox is revoked, and no lock or legal hold keeps this message. `message_is_draft`: a draft changes until it is sent and takes no lock or legal hold. `message_not_stored`: InboxCNX does not store the message, so there is nothing to keep
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `lock_compliance` | A running compliance lock cannot be weakened. |
+     * | `mailbox_revoked` | The mailbox is revoked, and no lock or legal hold keeps this message. |
+     * | `message_is_draft` | A draft changes until it is sent and takes no lock or legal hold. |
+     * | `message_not_stored` | InboxCNX does not store the message, so there is nothing to keep. |
      */
     409: {
         error: {
@@ -13307,7 +14930,7 @@ export type SetMessageLockErrors = {
              */
             requestId?: string;
             /**
-             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             * With `mailbox_revoked` and `mailbox_group_deleted`: What the block, pause or limit applies to.
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
@@ -13426,7 +15049,13 @@ export type SetMessageLegalHoldData = {
 
 export type SetMessageLegalHoldErrors = {
     /**
-     * Invalid body. `external_actor_not_allowed`: a lock takes `externalActorId` only with an API key. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
+     * Invalid body.
+     *
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `external_actor_not_allowed` | A lock takes `externalActorId` only with an API key. |
+     * | `invalid_request` | A parameter or the body is not as described, see `issues`. |
+     * | `unknown_api_version` | `X-InboxCNX-Version` names no version. |
      */
     400: {
         error: {
@@ -13437,7 +15066,7 @@ export type SetMessageLegalHoldErrors = {
              */
             requestId?: string;
             /**
-             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             * With `invalid_request`: What is wrong, one entry per problem, each with the path of the field in the request. Empty when the message says it all.
              */
             issues?: Array<{
                 path: Array<string | number>;
@@ -13446,7 +15075,12 @@ export type SetMessageLegalHoldErrors = {
         };
     };
     /**
-     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `missing_authorization` | No credential was sent. |
+     * | `invalid_api_key` | It is malformed or unknown. |
+     * | `revoked` | It no longer works. |
+     * | `expired` | It no longer works. |
      */
     401: {
         error: {
@@ -13459,7 +15093,10 @@ export type SetMessageLegalHoldErrors = {
         };
     };
     /**
-     * `insufficient_scope`: the credential lacks the scope, or it is neither an API key of the application nor a dashboard user’s token. `application_terminated`: no lock or hold of a terminated application changes
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `insufficient_scope` | The credential lacks the scope, or it is neither an API key of the application nor a dashboard user’s token. |
+     * | `application_terminated` | No lock or hold of a terminated application changes. |
      */
     403: {
         error: {
@@ -13470,7 +15107,14 @@ export type SetMessageLegalHoldErrors = {
              */
             requestId?: string;
             /**
-             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             * What the block, pause or limit applies to.
+             *
+             * Set with these codes:
+             *
+             * - `blocked`
+             * - `organization_suspended`
+             * - `organization_terminated`
+             * - `application_terminated`
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
@@ -13489,7 +15133,11 @@ export type SetMessageLegalHoldErrors = {
         };
     };
     /**
-     * `mailbox_revoked`: the mailbox is revoked, and no lock or legal hold keeps this message. `message_is_draft`: a draft changes until it is sent and takes no lock or legal hold. `message_not_stored`: InboxCNX does not store the message, so there is nothing to keep
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `mailbox_revoked` | The mailbox is revoked, and no lock or legal hold keeps this message. |
+     * | `message_is_draft` | A draft changes until it is sent and takes no lock or legal hold. |
+     * | `message_not_stored` | InboxCNX does not store the message, so there is nothing to keep. |
      */
     409: {
         error: {
@@ -13500,7 +15148,7 @@ export type SetMessageLegalHoldErrors = {
              */
             requestId?: string;
             /**
-             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             * With `mailbox_revoked` and `mailbox_group_deleted`: What the block, pause or limit applies to.
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
@@ -13606,7 +15254,13 @@ export type SetMailboxLegalHoldData = {
 
 export type SetMailboxLegalHoldErrors = {
     /**
-     * Invalid body. `external_actor_not_allowed`: a lock takes `externalActorId` only with an API key. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
+     * Invalid body.
+     *
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `external_actor_not_allowed` | A lock takes `externalActorId` only with an API key. |
+     * | `invalid_request` | A parameter or the body is not as described, see `issues`. |
+     * | `unknown_api_version` | `X-InboxCNX-Version` names no version. |
      */
     400: {
         error: {
@@ -13617,7 +15271,7 @@ export type SetMailboxLegalHoldErrors = {
              */
             requestId?: string;
             /**
-             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             * With `invalid_request`: What is wrong, one entry per problem, each with the path of the field in the request. Empty when the message says it all.
              */
             issues?: Array<{
                 path: Array<string | number>;
@@ -13626,7 +15280,12 @@ export type SetMailboxLegalHoldErrors = {
         };
     };
     /**
-     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `missing_authorization` | No credential was sent. |
+     * | `invalid_api_key` | It is malformed or unknown. |
+     * | `revoked` | It no longer works. |
+     * | `expired` | It no longer works. |
      */
     401: {
         error: {
@@ -13639,7 +15298,10 @@ export type SetMailboxLegalHoldErrors = {
         };
     };
     /**
-     * `insufficient_scope`: the credential lacks the scope, or it is neither an API key of the application nor a dashboard user’s token. `application_terminated`: no lock or hold of a terminated application changes
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `insufficient_scope` | The credential lacks the scope, or it is neither an API key of the application nor a dashboard user’s token. |
+     * | `application_terminated` | No lock or hold of a terminated application changes. |
      */
     403: {
         error: {
@@ -13650,7 +15312,14 @@ export type SetMailboxLegalHoldErrors = {
              */
             requestId?: string;
             /**
-             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             * What the block, pause or limit applies to.
+             *
+             * Set with these codes:
+             *
+             * - `blocked`
+             * - `organization_suspended`
+             * - `organization_terminated`
+             * - `application_terminated`
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
@@ -13669,7 +15338,10 @@ export type SetMailboxLegalHoldErrors = {
         };
     };
     /**
-     * `mailbox_stores_no_mail`: the profile or the consent of the mailbox has retention zero. `mailbox_revoked`: the mailbox is revoked, and no hold of it was released in the last 7 days
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `mailbox_stores_no_mail` | The profile or the consent of the mailbox has retention zero. |
+     * | `mailbox_revoked` | The mailbox is revoked, and no hold of it was released in the last 7 days. |
      */
     409: {
         error: {
@@ -13680,7 +15352,7 @@ export type SetMailboxLegalHoldErrors = {
              */
             requestId?: string;
             /**
-             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             * With `mailbox_revoked` and `mailbox_group_deleted`: What the block, pause or limit applies to.
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
@@ -13766,11 +15438,14 @@ export type SetMailboxLegalHoldResponse = SetMailboxLegalHoldResponses[keyof Set
 export type LockMailboxData = {
     body: {
         /**
-         * `governance`: a key with `bypass:lock` can shorten or remove the lock. `compliance`: nobody can.
+         * Who can shorten or remove the lock:
+         *
+         * - `governance`: a key with the scope `bypass:lock`.
+         * - `compliance`: nobody.
          */
         mode: 'compliance' | 'governance';
         /**
-         * The instant the lock ends, at most 50 years from now. `null` locks without end.
+         * The instant the lock ends, at most 50 years from now. Null locks without end.
          */
         retainUntil: string | null;
         /**
@@ -13797,7 +15472,16 @@ export type LockMailboxData = {
 
 export type LockMailboxErrors = {
     /**
-     * Invalid body. `lock_in_past`: `retainUntil` lies in the past. `lock_too_long`: it lies more than 50 years ahead. `external_actor_not_allowed`: a lock takes `externalActorId` only with an API key. `invalid_cursor`. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
+     * Invalid body.
+     *
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `lock_in_past` | `retainUntil` lies in the past. |
+     * | `lock_too_long` | It lies more than 50 years ahead. |
+     * | `external_actor_not_allowed` | A lock takes `externalActorId` only with an API key. |
+     * | `invalid_cursor` | The cursor is malformed. |
+     * | `invalid_request` | A parameter or the body is not as described, see `issues`. |
+     * | `unknown_api_version` | `X-InboxCNX-Version` names no version. |
      */
     400: {
         error: {
@@ -13808,7 +15492,7 @@ export type LockMailboxErrors = {
              */
             requestId?: string;
             /**
-             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             * With `invalid_request`: What is wrong, one entry per problem, each with the path of the field in the request. Empty when the message says it all.
              */
             issues?: Array<{
                 path: Array<string | number>;
@@ -13817,7 +15501,12 @@ export type LockMailboxErrors = {
         };
     };
     /**
-     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `missing_authorization` | No credential was sent. |
+     * | `invalid_api_key` | It is malformed or unknown. |
+     * | `revoked` | It no longer works. |
+     * | `expired` | It no longer works. |
      */
     401: {
         error: {
@@ -13830,7 +15519,10 @@ export type LockMailboxErrors = {
         };
     };
     /**
-     * `insufficient_scope`: the credential lacks the scope, or it is neither an API key of the application nor a dashboard user’s token. `application_terminated`: no lock or hold of a terminated application changes
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `insufficient_scope` | The credential lacks the scope, or it is neither an API key of the application nor a dashboard user’s token. |
+     * | `application_terminated` | No lock or hold of a terminated application changes. |
      */
     403: {
         error: {
@@ -13841,7 +15533,14 @@ export type LockMailboxErrors = {
              */
             requestId?: string;
             /**
-             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             * What the block, pause or limit applies to.
+             *
+             * Set with these codes:
+             *
+             * - `blocked`
+             * - `organization_suspended`
+             * - `organization_terminated`
+             * - `application_terminated`
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
@@ -13860,7 +15559,10 @@ export type LockMailboxErrors = {
         };
     };
     /**
-     * `mailbox_stores_no_mail`: the profile or the consent of the mailbox has retention zero. `mailbox_revoked`: the mailbox is revoked and holds mail that no lock or legal hold keeps
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `mailbox_stores_no_mail` | The profile or the consent of the mailbox has retention zero. |
+     * | `mailbox_revoked` | The mailbox is revoked and holds mail that no lock or legal hold keeps. |
      */
     409: {
         error: {
@@ -13871,7 +15573,7 @@ export type LockMailboxErrors = {
              */
             requestId?: string;
             /**
-             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             * With `mailbox_revoked` and `mailbox_group_deleted`: What the block, pause or limit applies to.
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
@@ -13960,7 +15662,7 @@ export type LockMailboxError = LockMailboxErrors[keyof LockMailboxErrors];
 
 export type LockMailboxResponses = {
     /**
-     * What this call did. `nextCursor` is `null` once `done`.
+     * What this call did. The cursor is null once it is done.
      */
     200: MailboxLockResult;
 };
@@ -13980,7 +15682,7 @@ export type ListLockEventsData = {
         mailboxId?: string;
         messageId?: string;
         /**
-         * Only entries of this kind. `mailbox_legal_hold` entries carry no `messageId`, `locks_end` entries no `mailboxId` either.
+         * Only entries of this kind. Entries of `mailbox_legal_hold` carry no message id, those of `locks_end` no mailbox id either.
          */
         kind?: 'lock' | 'legal_hold' | 'mailbox_legal_hold' | 'deletion' | 'locks_end';
         /**
@@ -14009,7 +15711,12 @@ export type ListLockEventsData = {
 
 export type ListLockEventsErrors = {
     /**
-     * Invalid query or malformed cursor. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
+     * Invalid query or malformed cursor.
+     *
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `invalid_request` | A parameter or the body is not as described, see `issues`. |
+     * | `unknown_api_version` | `X-InboxCNX-Version` names no version. |
      */
     400: {
         error: {
@@ -14020,7 +15727,7 @@ export type ListLockEventsErrors = {
              */
             requestId?: string;
             /**
-             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             * With `invalid_request`: What is wrong, one entry per problem, each with the path of the field in the request. Empty when the message says it all.
              */
             issues?: Array<{
                 path: Array<string | number>;
@@ -14029,7 +15736,12 @@ export type ListLockEventsErrors = {
         };
     };
     /**
-     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `missing_authorization` | No credential was sent. |
+     * | `invalid_api_key` | It is malformed or unknown. |
+     * | `revoked` | It no longer works. |
+     * | `expired` | It no longer works. |
      */
     401: {
         error: {
@@ -14053,13 +15765,23 @@ export type ListLockEventsErrors = {
              */
             requestId?: string;
             /**
-             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             * What the block, pause or limit applies to.
+             *
+             * Set with these codes:
+             *
+             * - `blocked`
+             * - `organization_suspended`
+             * - `organization_terminated`
+             * - `application_terminated`
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
     };
     /**
-     * `mailbox_revoked`: the credential is bound to a revoked mailbox. `mailbox_group_deleted`: it is bound to a deleted mailbox group
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `mailbox_revoked` | The credential is bound to a revoked mailbox. |
+     * | `mailbox_group_deleted` | It is bound to a deleted mailbox group. |
      */
     409: {
         error: {
@@ -14070,7 +15792,7 @@ export type ListLockEventsErrors = {
              */
             requestId?: string;
             /**
-             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             * With `mailbox_revoked` and `mailbox_group_deleted`: What the block, pause or limit applies to.
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
@@ -14133,7 +15855,7 @@ export type ListLockEventsResponses = {
          */
         prevCursor: string | null;
         /**
-         * Present only when requested with `include`. `exact` is false once the count reaches 10000 (or the depth cap of a relevance search); `count` is then that cap.
+         * Present only when requested with `include`. The count stops at 10000 (or the depth cap of a relevance search), and `exact` is then false.
          */
         total?: {
             count: number;
@@ -14161,7 +15883,10 @@ export type GetLockEventSealData = {
 
 export type GetLockEventSealErrors = {
     /**
-     * `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `invalid_request` | A parameter or the body is not as described, see `issues`. |
+     * | `unknown_api_version` | `X-InboxCNX-Version` names no version. |
      */
     400: {
         error: {
@@ -14172,7 +15897,7 @@ export type GetLockEventSealErrors = {
              */
             requestId?: string;
             /**
-             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             * With `invalid_request`: What is wrong, one entry per problem, each with the path of the field in the request. Empty when the message says it all.
              */
             issues?: Array<{
                 path: Array<string | number>;
@@ -14181,7 +15906,12 @@ export type GetLockEventSealErrors = {
         };
     };
     /**
-     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `missing_authorization` | No credential was sent. |
+     * | `invalid_api_key` | It is malformed or unknown. |
+     * | `revoked` | It no longer works. |
+     * | `expired` | It no longer works. |
      */
     401: {
         error: {
@@ -14205,13 +15935,23 @@ export type GetLockEventSealErrors = {
              */
             requestId?: string;
             /**
-             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             * What the block, pause or limit applies to.
+             *
+             * Set with these codes:
+             *
+             * - `blocked`
+             * - `organization_suspended`
+             * - `organization_terminated`
+             * - `application_terminated`
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
     };
     /**
-     * `lock_event_not_found`: no such entry. `seal_pending`: the entry has no seal yet.
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `lock_event_not_found` | No such entry. |
+     * | `seal_pending` | The entry has no seal yet. |
      */
     404: {
         error: {
@@ -14224,7 +15964,10 @@ export type GetLockEventSealErrors = {
         };
     };
     /**
-     * `mailbox_revoked`: the credential is bound to a revoked mailbox. `mailbox_group_deleted`: it is bound to a deleted mailbox group
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `mailbox_revoked` | The credential is bound to a revoked mailbox. |
+     * | `mailbox_group_deleted` | It is bound to a deleted mailbox group. |
      */
     409: {
         error: {
@@ -14235,7 +15978,7 @@ export type GetLockEventSealErrors = {
              */
             requestId?: string;
             /**
-             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             * With `mailbox_revoked` and `mailbox_group_deleted`: What the block, pause or limit applies to.
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
@@ -14313,7 +16056,7 @@ export type GetLockEventSealResponses = {
         timestamps: Array<{
             authority: 'sectigo' | 'freetsa' | (string & {});
             /**
-             * The `TimeStampToken` as base64 DER. `null` until the authority answered.
+             * The `TimeStampToken` as base64 DER. Null until the authority answered.
              */
             token: string | null;
             /**
@@ -14322,7 +16065,7 @@ export type GetLockEventSealResponses = {
             stampedAt: string | null;
         }>;
         /**
-         * The earliest `stampedAt` in `timestamps`. `null` until the first time stamp.
+         * The earliest time of the time stamps. Null until the first one.
          */
         sealedAt: string | null;
     };
@@ -14347,7 +16090,10 @@ export type VerifyLockEventData = {
 
 export type VerifyLockEventErrors = {
     /**
-     * `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `invalid_request` | A parameter or the body is not as described, see `issues`. |
+     * | `unknown_api_version` | `X-InboxCNX-Version` names no version. |
      */
     400: {
         error: {
@@ -14358,7 +16104,7 @@ export type VerifyLockEventErrors = {
              */
             requestId?: string;
             /**
-             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             * With `invalid_request`: What is wrong, one entry per problem, each with the path of the field in the request. Empty when the message says it all.
              */
             issues?: Array<{
                 path: Array<string | number>;
@@ -14367,7 +16113,12 @@ export type VerifyLockEventErrors = {
         };
     };
     /**
-     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `missing_authorization` | No credential was sent. |
+     * | `invalid_api_key` | It is malformed or unknown. |
+     * | `revoked` | It no longer works. |
+     * | `expired` | It no longer works. |
      */
     401: {
         error: {
@@ -14391,13 +16142,23 @@ export type VerifyLockEventErrors = {
              */
             requestId?: string;
             /**
-             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             * What the block, pause or limit applies to.
+             *
+             * Set with these codes:
+             *
+             * - `blocked`
+             * - `organization_suspended`
+             * - `organization_terminated`
+             * - `application_terminated`
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
     };
     /**
-     * `lock_event_not_found`: no such entry. `seal_pending`: the entry has no seal yet.
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `lock_event_not_found` | No such entry. |
+     * | `seal_pending` | The entry has no seal yet. |
      */
     404: {
         error: {
@@ -14410,7 +16171,10 @@ export type VerifyLockEventErrors = {
         };
     };
     /**
-     * `mailbox_revoked`: the credential is bound to a revoked mailbox. `mailbox_group_deleted`: it is bound to a deleted mailbox group
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `mailbox_revoked` | The credential is bound to a revoked mailbox. |
+     * | `mailbox_group_deleted` | It is bound to a deleted mailbox group. |
      */
     409: {
         error: {
@@ -14421,7 +16185,7 @@ export type VerifyLockEventErrors = {
              */
             requestId?: string;
             /**
-             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             * With `mailbox_revoked` and `mailbox_group_deleted`: What the block, pause or limit applies to.
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
@@ -14475,7 +16239,7 @@ export type VerifyLockEventResponses = {
      */
     200: {
         /**
-         * `true` when every step is `ok`, at least one time stamp is `ok` and none `failed`. `false` without a `failed` step means that something is still missing.
+         * True when every step is ok, at least one time stamp is ok and none failed. False without a failed step means that something is still missing.
          */
         valid: boolean;
         record: 'ok' | 'failed' | 'missing' | (string & {});
@@ -14486,7 +16250,7 @@ export type VerifyLockEventResponses = {
             authority: 'sectigo' | 'freetsa' | (string & {});
             status: 'ok' | 'failed' | 'missing' | (string & {});
             /**
-             * The time in the stamp. `null` unless `status` is `ok`.
+             * The time in the stamp. Null unless its `status` is ok.
              */
             stampedAt: string | null;
         }>;
@@ -14520,7 +16284,15 @@ export type BatchUpdateMessagesData = {
 
 export type BatchUpdateMessagesErrors = {
     /**
-     * Invalid body. `mixed_mailboxes`: the ids belong to more than one mailbox. `unknown_labels`: the mailbox has no label with these ids. `invalid_move_target`: the mailbox has no such place to move to, or the folder named in `move` is sent or drafts. Gmail has no folders: use labels. An IMAP mailbox may lack `archive`, `trash` or `junk`: `system.available` of `GET /v1/mailboxes/{id}/labels` lists the roles it has. `capabilities.mail.moveToFolder` of the connection (`GET /v1/mailboxes/{id}`) says whether `move` takes a folder id. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
+     * Invalid body.
+     *
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `mixed_mailboxes` | The ids belong to more than one mailbox. |
+     * | `unknown_labels` | The mailbox has no label with these ids. |
+     * | `invalid_move_target` | The mailbox has no such place to move to, or the folder is sent or drafts. Gmail has no folders: use labels. An IMAP mailbox may lack the archive, trash or junk: `GET /v1/mailboxes/{id}/labels` lists the roles it has. `moveToFolder` in the capabilities of the mailbox says whether a move takes a folder id. |
+     * | `invalid_request` | A parameter or the body is not as described, see `issues`. |
+     * | `unknown_api_version` | `X-InboxCNX-Version` names no version. |
      */
     400: {
         error: {
@@ -14531,7 +16303,7 @@ export type BatchUpdateMessagesErrors = {
              */
             requestId?: string;
             /**
-             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             * With `invalid_request`: What is wrong, one entry per problem, each with the path of the field in the request. Empty when the message says it all.
              */
             issues?: Array<{
                 path: Array<string | number>;
@@ -14548,7 +16320,12 @@ export type BatchUpdateMessagesErrors = {
         };
     };
     /**
-     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `missing_authorization` | No credential was sent. |
+     * | `invalid_api_key` | It is malformed or unknown. |
+     * | `revoked` | It no longer works. |
+     * | `expired` | It no longer works. |
      */
     401: {
         error: {
@@ -14561,7 +16338,10 @@ export type BatchUpdateMessagesErrors = {
         };
     };
     /**
-     * `insufficient_scope`: the credential lacks `modify:messages`, or the scope a `move` into or out of trash (`delete:messages`) or junk (`report:spam`) needs. `access_not_requested`: the mailbox’s profile does not request `change_mail`
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `insufficient_scope` | The credential lacks `modify:messages`, or the scope a move into or out of trash or junk needs. |
+     * | `access_not_requested` | The mailbox’s profile does not request `change_mail`. |
      */
     403: {
         error: {
@@ -14572,7 +16352,14 @@ export type BatchUpdateMessagesErrors = {
              */
             requestId?: string;
             /**
-             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             * What the block, pause or limit applies to.
+             *
+             * Set with these codes:
+             *
+             * - `blocked`
+             * - `organization_suspended`
+             * - `organization_terminated`
+             * - `application_terminated`
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
             /**
@@ -14582,7 +16369,10 @@ export type BatchUpdateMessagesErrors = {
         };
     };
     /**
-     * `messages_not_found`: `ids` lists the unknown ones. `provider_message_not_found`: the provider no longer has one of them
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `messages_not_found` | `ids` lists the unknown ones. |
+     * | `provider_message_not_found` | The provider no longer has one of them. |
      */
     404: {
         error: {
@@ -14599,7 +16389,11 @@ export type BatchUpdateMessagesErrors = {
         };
     };
     /**
-     * `message_deleted`: the mail is deleted at the provider. `connection_unreadable`: the mailbox cannot be reached and may need a reconnect. `access_not_granted`: the end user has not granted `change_mail`, named in `access`. A reconnect asks for it
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `message_deleted` | The mail is deleted at the provider. |
+     * | `connection_unreadable` | The mailbox cannot be reached and may need a reconnect. |
+     * | `access_not_granted` | The end user has not granted `change_mail`. A reconnect asks for it. |
      */
     409: {
         error: {
@@ -14610,7 +16404,7 @@ export type BatchUpdateMessagesErrors = {
              */
             requestId?: string;
             /**
-             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             * With `mailbox_revoked` and `mailbox_group_deleted`: What the block, pause or limit applies to.
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
             /**
@@ -14663,7 +16457,10 @@ export type BatchUpdateMessagesErrors = {
         };
     };
     /**
-     * `provider_budget_exhausted`: InboxCNX keeps live access to one provider account at a quarter of the provider’s limit, so the sync of the mailbox never waits. Retry after `Retry-After` seconds. `rate_limited`: too many requests, retry after `Retry-After` seconds
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `provider_budget_exhausted` | InboxCNX limits live access to each provider account, so the sync of the mailbox never waits. Retry after `Retry-After` seconds. |
+     * | `rate_limited` | Too many requests, retry after `Retry-After` seconds. |
      */
     429: {
         error: {
@@ -14689,7 +16486,11 @@ export type BatchUpdateMessagesErrors = {
         };
     };
     /**
-     * `provider_unavailable`: the provider is down. `provider_rate_limited`: the provider throttles the mailbox. Retry after `Retry-After` seconds. `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `provider_unavailable` | The provider is down. |
+     * | `provider_rate_limited` | The provider throttles the mailbox. Retry after `Retry-After` seconds. |
+     * | `dependency_unavailable` | A part of InboxCNX does not answer, retry shortly. |
      */
     503: {
         error: {
@@ -14737,7 +16538,13 @@ export type BatchTrashMessagesData = {
 
 export type BatchTrashMessagesErrors = {
     /**
-     * Invalid body. `mixed_mailboxes`: the ids belong to more than one mailbox. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
+     * Invalid body.
+     *
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `mixed_mailboxes` | The ids belong to more than one mailbox. |
+     * | `invalid_request` | A parameter or the body is not as described, see `issues`. |
+     * | `unknown_api_version` | `X-InboxCNX-Version` names no version. |
      */
     400: {
         error: {
@@ -14748,7 +16555,7 @@ export type BatchTrashMessagesErrors = {
              */
             requestId?: string;
             /**
-             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             * With `invalid_request`: What is wrong, one entry per problem, each with the path of the field in the request. Empty when the message says it all.
              */
             issues?: Array<{
                 path: Array<string | number>;
@@ -14757,7 +16564,12 @@ export type BatchTrashMessagesErrors = {
         };
     };
     /**
-     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `missing_authorization` | No credential was sent. |
+     * | `invalid_api_key` | It is malformed or unknown. |
+     * | `revoked` | It no longer works. |
+     * | `expired` | It no longer works. |
      */
     401: {
         error: {
@@ -14770,7 +16582,11 @@ export type BatchTrashMessagesErrors = {
         };
     };
     /**
-     * The credential lacks the `delete:messages` scope. `access_not_requested`: the mailbox’s profile does not request `change_mail`
+     * The credential lacks the `delete:messages` scope.
+     *
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `access_not_requested` | The mailbox’s profile does not request `change_mail`. |
      */
     403: {
         error: {
@@ -14781,7 +16597,14 @@ export type BatchTrashMessagesErrors = {
              */
             requestId?: string;
             /**
-             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             * What the block, pause or limit applies to.
+             *
+             * Set with these codes:
+             *
+             * - `blocked`
+             * - `organization_suspended`
+             * - `organization_terminated`
+             * - `application_terminated`
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
             /**
@@ -14791,7 +16614,10 @@ export type BatchTrashMessagesErrors = {
         };
     };
     /**
-     * `messages_not_found`: `ids` lists the unknown ones. `provider_message_not_found`: the provider no longer has one of them
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `messages_not_found` | `ids` lists the unknown ones. |
+     * | `provider_message_not_found` | The provider no longer has one of them. |
      */
     404: {
         error: {
@@ -14808,7 +16634,11 @@ export type BatchTrashMessagesErrors = {
         };
     };
     /**
-     * `message_deleted`: the mail is deleted at the provider. `connection_unreadable`: the mailbox cannot be reached and may need a reconnect. `access_not_granted`: the end user has not granted `change_mail`, named in `access`. A reconnect asks for it
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `message_deleted` | The mail is deleted at the provider. |
+     * | `connection_unreadable` | The mailbox cannot be reached and may need a reconnect. |
+     * | `access_not_granted` | The end user has not granted `change_mail`. A reconnect asks for it. |
      */
     409: {
         error: {
@@ -14819,7 +16649,7 @@ export type BatchTrashMessagesErrors = {
              */
             requestId?: string;
             /**
-             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             * With `mailbox_revoked` and `mailbox_group_deleted`: What the block, pause or limit applies to.
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
             /**
@@ -14872,7 +16702,10 @@ export type BatchTrashMessagesErrors = {
         };
     };
     /**
-     * `provider_budget_exhausted`: InboxCNX keeps live access to one provider account at a quarter of the provider’s limit, so the sync of the mailbox never waits. Retry after `Retry-After` seconds. `rate_limited`: too many requests, retry after `Retry-After` seconds
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `provider_budget_exhausted` | InboxCNX limits live access to each provider account, so the sync of the mailbox never waits. Retry after `Retry-After` seconds. |
+     * | `rate_limited` | Too many requests, retry after `Retry-After` seconds. |
      */
     429: {
         error: {
@@ -14898,7 +16731,11 @@ export type BatchTrashMessagesErrors = {
         };
     };
     /**
-     * `provider_unavailable`: the provider is down. `provider_rate_limited`: the provider throttles the mailbox. Retry after `Retry-After` seconds. `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `provider_unavailable` | The provider is down. |
+     * | `provider_rate_limited` | The provider throttles the mailbox. Retry after `Retry-After` seconds. |
+     * | `dependency_unavailable` | A part of InboxCNX does not answer, retry shortly. |
      */
     503: {
         error: {
@@ -14946,7 +16783,13 @@ export type BatchUntrashMessagesData = {
 
 export type BatchUntrashMessagesErrors = {
     /**
-     * Invalid body. `mixed_mailboxes`: the ids belong to more than one mailbox. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
+     * Invalid body.
+     *
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `mixed_mailboxes` | The ids belong to more than one mailbox. |
+     * | `invalid_request` | A parameter or the body is not as described, see `issues`. |
+     * | `unknown_api_version` | `X-InboxCNX-Version` names no version. |
      */
     400: {
         error: {
@@ -14957,7 +16800,7 @@ export type BatchUntrashMessagesErrors = {
              */
             requestId?: string;
             /**
-             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             * With `invalid_request`: What is wrong, one entry per problem, each with the path of the field in the request. Empty when the message says it all.
              */
             issues?: Array<{
                 path: Array<string | number>;
@@ -14966,7 +16809,12 @@ export type BatchUntrashMessagesErrors = {
         };
     };
     /**
-     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `missing_authorization` | No credential was sent. |
+     * | `invalid_api_key` | It is malformed or unknown. |
+     * | `revoked` | It no longer works. |
+     * | `expired` | It no longer works. |
      */
     401: {
         error: {
@@ -14979,7 +16827,11 @@ export type BatchUntrashMessagesErrors = {
         };
     };
     /**
-     * The credential lacks the `delete:messages` scope. `access_not_requested`: the mailbox’s profile does not request `change_mail`
+     * The credential lacks the `delete:messages` scope.
+     *
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `access_not_requested` | The mailbox’s profile does not request `change_mail`. |
      */
     403: {
         error: {
@@ -14990,7 +16842,14 @@ export type BatchUntrashMessagesErrors = {
              */
             requestId?: string;
             /**
-             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             * What the block, pause or limit applies to.
+             *
+             * Set with these codes:
+             *
+             * - `blocked`
+             * - `organization_suspended`
+             * - `organization_terminated`
+             * - `application_terminated`
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
             /**
@@ -15000,7 +16859,10 @@ export type BatchUntrashMessagesErrors = {
         };
     };
     /**
-     * `messages_not_found`: `ids` lists the unknown ones. `provider_message_not_found`: the provider no longer has one of them
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `messages_not_found` | `ids` lists the unknown ones. |
+     * | `provider_message_not_found` | The provider no longer has one of them. |
      */
     404: {
         error: {
@@ -15017,7 +16879,11 @@ export type BatchUntrashMessagesErrors = {
         };
     };
     /**
-     * `message_deleted`: the mail is deleted at the provider. `connection_unreadable`: the mailbox cannot be reached and may need a reconnect. `access_not_granted`: the end user has not granted `change_mail`, named in `access`. A reconnect asks for it
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `message_deleted` | The mail is deleted at the provider. |
+     * | `connection_unreadable` | The mailbox cannot be reached and may need a reconnect. |
+     * | `access_not_granted` | The end user has not granted `change_mail`. A reconnect asks for it. |
      */
     409: {
         error: {
@@ -15028,7 +16894,7 @@ export type BatchUntrashMessagesErrors = {
              */
             requestId?: string;
             /**
-             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             * With `mailbox_revoked` and `mailbox_group_deleted`: What the block, pause or limit applies to.
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
             /**
@@ -15081,7 +16947,10 @@ export type BatchUntrashMessagesErrors = {
         };
     };
     /**
-     * `provider_budget_exhausted`: InboxCNX keeps live access to one provider account at a quarter of the provider’s limit, so the sync of the mailbox never waits. Retry after `Retry-After` seconds. `rate_limited`: too many requests, retry after `Retry-After` seconds
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `provider_budget_exhausted` | InboxCNX limits live access to each provider account, so the sync of the mailbox never waits. Retry after `Retry-After` seconds. |
+     * | `rate_limited` | Too many requests, retry after `Retry-After` seconds. |
      */
     429: {
         error: {
@@ -15107,7 +16976,11 @@ export type BatchUntrashMessagesErrors = {
         };
     };
     /**
-     * `provider_unavailable`: the provider is down. `provider_rate_limited`: the provider throttles the mailbox. Retry after `Retry-After` seconds. `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `provider_unavailable` | The provider is down. |
+     * | `provider_rate_limited` | The provider throttles the mailbox. Retry after `Retry-After` seconds. |
+     * | `dependency_unavailable` | A part of InboxCNX does not answer, retry shortly. |
      */
     503: {
         error: {
@@ -15155,7 +17028,13 @@ export type BatchReportSpamMessagesData = {
 
 export type BatchReportSpamMessagesErrors = {
     /**
-     * Invalid body. `mixed_mailboxes`: the ids belong to more than one mailbox. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
+     * Invalid body.
+     *
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `mixed_mailboxes` | The ids belong to more than one mailbox. |
+     * | `invalid_request` | A parameter or the body is not as described, see `issues`. |
+     * | `unknown_api_version` | `X-InboxCNX-Version` names no version. |
      */
     400: {
         error: {
@@ -15166,7 +17045,7 @@ export type BatchReportSpamMessagesErrors = {
              */
             requestId?: string;
             /**
-             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             * With `invalid_request`: What is wrong, one entry per problem, each with the path of the field in the request. Empty when the message says it all.
              */
             issues?: Array<{
                 path: Array<string | number>;
@@ -15175,7 +17054,12 @@ export type BatchReportSpamMessagesErrors = {
         };
     };
     /**
-     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `missing_authorization` | No credential was sent. |
+     * | `invalid_api_key` | It is malformed or unknown. |
+     * | `revoked` | It no longer works. |
+     * | `expired` | It no longer works. |
      */
     401: {
         error: {
@@ -15188,7 +17072,11 @@ export type BatchReportSpamMessagesErrors = {
         };
     };
     /**
-     * The credential lacks the `report:spam` scope. `access_not_requested`: the mailbox’s profile does not request `change_mail`
+     * The credential lacks the `report:spam` scope.
+     *
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `access_not_requested` | The mailbox’s profile does not request `change_mail`. |
      */
     403: {
         error: {
@@ -15199,7 +17087,14 @@ export type BatchReportSpamMessagesErrors = {
              */
             requestId?: string;
             /**
-             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             * What the block, pause or limit applies to.
+             *
+             * Set with these codes:
+             *
+             * - `blocked`
+             * - `organization_suspended`
+             * - `organization_terminated`
+             * - `application_terminated`
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
             /**
@@ -15209,7 +17104,10 @@ export type BatchReportSpamMessagesErrors = {
         };
     };
     /**
-     * `messages_not_found`: `ids` lists the unknown ones. `provider_message_not_found`: the provider no longer has one of them
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `messages_not_found` | `ids` lists the unknown ones. |
+     * | `provider_message_not_found` | The provider no longer has one of them. |
      */
     404: {
         error: {
@@ -15226,7 +17124,11 @@ export type BatchReportSpamMessagesErrors = {
         };
     };
     /**
-     * `message_deleted`: the mail is deleted at the provider. `connection_unreadable`: the mailbox cannot be reached and may need a reconnect. `access_not_granted`: the end user has not granted `change_mail`, named in `access`. A reconnect asks for it
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `message_deleted` | The mail is deleted at the provider. |
+     * | `connection_unreadable` | The mailbox cannot be reached and may need a reconnect. |
+     * | `access_not_granted` | The end user has not granted `change_mail`. A reconnect asks for it. |
      */
     409: {
         error: {
@@ -15237,7 +17139,7 @@ export type BatchReportSpamMessagesErrors = {
              */
             requestId?: string;
             /**
-             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             * With `mailbox_revoked` and `mailbox_group_deleted`: What the block, pause or limit applies to.
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
             /**
@@ -15290,7 +17192,10 @@ export type BatchReportSpamMessagesErrors = {
         };
     };
     /**
-     * `provider_budget_exhausted`: InboxCNX keeps live access to one provider account at a quarter of the provider’s limit, so the sync of the mailbox never waits. Retry after `Retry-After` seconds. `rate_limited`: too many requests, retry after `Retry-After` seconds
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `provider_budget_exhausted` | InboxCNX limits live access to each provider account, so the sync of the mailbox never waits. Retry after `Retry-After` seconds. |
+     * | `rate_limited` | Too many requests, retry after `Retry-After` seconds. |
      */
     429: {
         error: {
@@ -15316,7 +17221,11 @@ export type BatchReportSpamMessagesErrors = {
         };
     };
     /**
-     * `provider_unavailable`: the provider is down. `provider_rate_limited`: the provider throttles the mailbox. Retry after `Retry-After` seconds. `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `provider_unavailable` | The provider is down. |
+     * | `provider_rate_limited` | The provider throttles the mailbox. Retry after `Retry-After` seconds. |
+     * | `dependency_unavailable` | A part of InboxCNX does not answer, retry shortly. |
      */
     503: {
         error: {
@@ -15364,7 +17273,13 @@ export type BatchMarkNotSpamMessagesData = {
 
 export type BatchMarkNotSpamMessagesErrors = {
     /**
-     * Invalid body. `mixed_mailboxes`: the ids belong to more than one mailbox. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
+     * Invalid body.
+     *
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `mixed_mailboxes` | The ids belong to more than one mailbox. |
+     * | `invalid_request` | A parameter or the body is not as described, see `issues`. |
+     * | `unknown_api_version` | `X-InboxCNX-Version` names no version. |
      */
     400: {
         error: {
@@ -15375,7 +17290,7 @@ export type BatchMarkNotSpamMessagesErrors = {
              */
             requestId?: string;
             /**
-             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             * With `invalid_request`: What is wrong, one entry per problem, each with the path of the field in the request. Empty when the message says it all.
              */
             issues?: Array<{
                 path: Array<string | number>;
@@ -15384,7 +17299,12 @@ export type BatchMarkNotSpamMessagesErrors = {
         };
     };
     /**
-     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `missing_authorization` | No credential was sent. |
+     * | `invalid_api_key` | It is malformed or unknown. |
+     * | `revoked` | It no longer works. |
+     * | `expired` | It no longer works. |
      */
     401: {
         error: {
@@ -15397,7 +17317,11 @@ export type BatchMarkNotSpamMessagesErrors = {
         };
     };
     /**
-     * The credential lacks the `report:spam` scope. `access_not_requested`: the mailbox’s profile does not request `change_mail`
+     * The credential lacks the `report:spam` scope.
+     *
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `access_not_requested` | The mailbox’s profile does not request `change_mail`. |
      */
     403: {
         error: {
@@ -15408,7 +17332,14 @@ export type BatchMarkNotSpamMessagesErrors = {
              */
             requestId?: string;
             /**
-             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             * What the block, pause or limit applies to.
+             *
+             * Set with these codes:
+             *
+             * - `blocked`
+             * - `organization_suspended`
+             * - `organization_terminated`
+             * - `application_terminated`
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
             /**
@@ -15418,7 +17349,10 @@ export type BatchMarkNotSpamMessagesErrors = {
         };
     };
     /**
-     * `messages_not_found`: `ids` lists the unknown ones. `provider_message_not_found`: the provider no longer has one of them
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `messages_not_found` | `ids` lists the unknown ones. |
+     * | `provider_message_not_found` | The provider no longer has one of them. |
      */
     404: {
         error: {
@@ -15435,7 +17369,11 @@ export type BatchMarkNotSpamMessagesErrors = {
         };
     };
     /**
-     * `message_deleted`: the mail is deleted at the provider. `connection_unreadable`: the mailbox cannot be reached and may need a reconnect. `access_not_granted`: the end user has not granted `change_mail`, named in `access`. A reconnect asks for it
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `message_deleted` | The mail is deleted at the provider. |
+     * | `connection_unreadable` | The mailbox cannot be reached and may need a reconnect. |
+     * | `access_not_granted` | The end user has not granted `change_mail`. A reconnect asks for it. |
      */
     409: {
         error: {
@@ -15446,7 +17384,7 @@ export type BatchMarkNotSpamMessagesErrors = {
              */
             requestId?: string;
             /**
-             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             * With `mailbox_revoked` and `mailbox_group_deleted`: What the block, pause or limit applies to.
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
             /**
@@ -15499,7 +17437,10 @@ export type BatchMarkNotSpamMessagesErrors = {
         };
     };
     /**
-     * `provider_budget_exhausted`: InboxCNX keeps live access to one provider account at a quarter of the provider’s limit, so the sync of the mailbox never waits. Retry after `Retry-After` seconds. `rate_limited`: too many requests, retry after `Retry-After` seconds
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `provider_budget_exhausted` | InboxCNX limits live access to each provider account, so the sync of the mailbox never waits. Retry after `Retry-After` seconds. |
+     * | `rate_limited` | Too many requests, retry after `Retry-After` seconds. |
      */
     429: {
         error: {
@@ -15525,7 +17466,11 @@ export type BatchMarkNotSpamMessagesErrors = {
         };
     };
     /**
-     * `provider_unavailable`: the provider is down. `provider_rate_limited`: the provider throttles the mailbox. Retry after `Retry-After` seconds. `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `provider_unavailable` | The provider is down. |
+     * | `provider_rate_limited` | The provider throttles the mailbox. Retry after `Retry-After` seconds. |
+     * | `dependency_unavailable` | A part of InboxCNX does not answer, retry shortly. |
      */
     503: {
         error: {
@@ -15573,7 +17518,10 @@ export type TrashMessageData = {
 
 export type TrashMessageErrors = {
     /**
-     * `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `invalid_request` | A parameter or the body is not as described, see `issues`. |
+     * | `unknown_api_version` | `X-InboxCNX-Version` names no version. |
      */
     400: {
         error: {
@@ -15584,7 +17532,7 @@ export type TrashMessageErrors = {
              */
             requestId?: string;
             /**
-             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             * With `invalid_request`: What is wrong, one entry per problem, each with the path of the field in the request. Empty when the message says it all.
              */
             issues?: Array<{
                 path: Array<string | number>;
@@ -15593,7 +17541,12 @@ export type TrashMessageErrors = {
         };
     };
     /**
-     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `missing_authorization` | No credential was sent. |
+     * | `invalid_api_key` | It is malformed or unknown. |
+     * | `revoked` | It no longer works. |
+     * | `expired` | It no longer works. |
      */
     401: {
         error: {
@@ -15606,7 +17559,11 @@ export type TrashMessageErrors = {
         };
     };
     /**
-     * The credential lacks the `delete:messages` scope. `access_not_requested`: the mailbox’s profile does not request `change_mail`
+     * The credential lacks the `delete:messages` scope.
+     *
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `access_not_requested` | The mailbox’s profile does not request `change_mail`. |
      */
     403: {
         error: {
@@ -15617,7 +17574,14 @@ export type TrashMessageErrors = {
              */
             requestId?: string;
             /**
-             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             * What the block, pause or limit applies to.
+             *
+             * Set with these codes:
+             *
+             * - `blocked`
+             * - `organization_suspended`
+             * - `organization_terminated`
+             * - `application_terminated`
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
             /**
@@ -15627,7 +17591,10 @@ export type TrashMessageErrors = {
         };
     };
     /**
-     * `message_not_found`: no such message. `provider_message_not_found`: the provider no longer has it
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `message_not_found` | No such message. |
+     * | `provider_message_not_found` | The provider no longer has it. |
      */
     404: {
         error: {
@@ -15640,7 +17607,11 @@ export type TrashMessageErrors = {
         };
     };
     /**
-     * `message_deleted`: the mail is deleted at the provider. `connection_unreadable`: the mailbox cannot be reached and may need a reconnect. `access_not_granted`: the end user has not granted `change_mail`, named in `access`. A reconnect asks for it
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `message_deleted` | The mail is deleted at the provider. |
+     * | `connection_unreadable` | The mailbox cannot be reached and may need a reconnect. |
+     * | `access_not_granted` | The end user has not granted `change_mail`. A reconnect asks for it. |
      */
     409: {
         error: {
@@ -15651,7 +17622,7 @@ export type TrashMessageErrors = {
              */
             requestId?: string;
             /**
-             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             * With `mailbox_revoked` and `mailbox_group_deleted`: What the block, pause or limit applies to.
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
             /**
@@ -15678,7 +17649,10 @@ export type TrashMessageErrors = {
         };
     };
     /**
-     * `provider_budget_exhausted`: InboxCNX keeps live access to one provider account at a quarter of the provider’s limit, so the sync of the mailbox never waits. Retry after `Retry-After` seconds. `rate_limited`: too many requests, retry after `Retry-After` seconds
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `provider_budget_exhausted` | InboxCNX limits live access to each provider account, so the sync of the mailbox never waits. Retry after `Retry-After` seconds. |
+     * | `rate_limited` | Too many requests, retry after `Retry-After` seconds. |
      */
     429: {
         error: {
@@ -15704,7 +17678,11 @@ export type TrashMessageErrors = {
         };
     };
     /**
-     * `provider_unavailable`: the provider is down. `provider_rate_limited`: the provider throttles the mailbox. Retry after `Retry-After` seconds. `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `provider_unavailable` | The provider is down. |
+     * | `provider_rate_limited` | The provider throttles the mailbox. Retry after `Retry-After` seconds. |
+     * | `dependency_unavailable` | A part of InboxCNX does not answer, retry shortly. |
      */
     503: {
         error: {
@@ -15746,7 +17724,10 @@ export type UntrashMessageData = {
 
 export type UntrashMessageErrors = {
     /**
-     * `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `invalid_request` | A parameter or the body is not as described, see `issues`. |
+     * | `unknown_api_version` | `X-InboxCNX-Version` names no version. |
      */
     400: {
         error: {
@@ -15757,7 +17738,7 @@ export type UntrashMessageErrors = {
              */
             requestId?: string;
             /**
-             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             * With `invalid_request`: What is wrong, one entry per problem, each with the path of the field in the request. Empty when the message says it all.
              */
             issues?: Array<{
                 path: Array<string | number>;
@@ -15766,7 +17747,12 @@ export type UntrashMessageErrors = {
         };
     };
     /**
-     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `missing_authorization` | No credential was sent. |
+     * | `invalid_api_key` | It is malformed or unknown. |
+     * | `revoked` | It no longer works. |
+     * | `expired` | It no longer works. |
      */
     401: {
         error: {
@@ -15779,7 +17765,11 @@ export type UntrashMessageErrors = {
         };
     };
     /**
-     * The credential lacks the `delete:messages` scope. `access_not_requested`: the mailbox’s profile does not request `change_mail`
+     * The credential lacks the `delete:messages` scope.
+     *
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `access_not_requested` | The mailbox’s profile does not request `change_mail`. |
      */
     403: {
         error: {
@@ -15790,7 +17780,14 @@ export type UntrashMessageErrors = {
              */
             requestId?: string;
             /**
-             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             * What the block, pause or limit applies to.
+             *
+             * Set with these codes:
+             *
+             * - `blocked`
+             * - `organization_suspended`
+             * - `organization_terminated`
+             * - `application_terminated`
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
             /**
@@ -15800,7 +17797,10 @@ export type UntrashMessageErrors = {
         };
     };
     /**
-     * `message_not_found`: no such message. `provider_message_not_found`: the provider no longer has it
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `message_not_found` | No such message. |
+     * | `provider_message_not_found` | The provider no longer has it. |
      */
     404: {
         error: {
@@ -15813,7 +17813,11 @@ export type UntrashMessageErrors = {
         };
     };
     /**
-     * `message_deleted`: the mail is deleted at the provider. `connection_unreadable`: the mailbox cannot be reached and may need a reconnect. `access_not_granted`: the end user has not granted `change_mail`, named in `access`. A reconnect asks for it
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `message_deleted` | The mail is deleted at the provider. |
+     * | `connection_unreadable` | The mailbox cannot be reached and may need a reconnect. |
+     * | `access_not_granted` | The end user has not granted `change_mail`. A reconnect asks for it. |
      */
     409: {
         error: {
@@ -15824,7 +17828,7 @@ export type UntrashMessageErrors = {
              */
             requestId?: string;
             /**
-             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             * With `mailbox_revoked` and `mailbox_group_deleted`: What the block, pause or limit applies to.
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
             /**
@@ -15851,7 +17855,10 @@ export type UntrashMessageErrors = {
         };
     };
     /**
-     * `provider_budget_exhausted`: InboxCNX keeps live access to one provider account at a quarter of the provider’s limit, so the sync of the mailbox never waits. Retry after `Retry-After` seconds. `rate_limited`: too many requests, retry after `Retry-After` seconds
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `provider_budget_exhausted` | InboxCNX limits live access to each provider account, so the sync of the mailbox never waits. Retry after `Retry-After` seconds. |
+     * | `rate_limited` | Too many requests, retry after `Retry-After` seconds. |
      */
     429: {
         error: {
@@ -15877,7 +17884,11 @@ export type UntrashMessageErrors = {
         };
     };
     /**
-     * `provider_unavailable`: the provider is down. `provider_rate_limited`: the provider throttles the mailbox. Retry after `Retry-After` seconds. `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `provider_unavailable` | The provider is down. |
+     * | `provider_rate_limited` | The provider throttles the mailbox. Retry after `Retry-After` seconds. |
+     * | `dependency_unavailable` | A part of InboxCNX does not answer, retry shortly. |
      */
     503: {
         error: {
@@ -15919,7 +17930,10 @@ export type ReportSpamMessageData = {
 
 export type ReportSpamMessageErrors = {
     /**
-     * `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `invalid_request` | A parameter or the body is not as described, see `issues`. |
+     * | `unknown_api_version` | `X-InboxCNX-Version` names no version. |
      */
     400: {
         error: {
@@ -15930,7 +17944,7 @@ export type ReportSpamMessageErrors = {
              */
             requestId?: string;
             /**
-             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             * With `invalid_request`: What is wrong, one entry per problem, each with the path of the field in the request. Empty when the message says it all.
              */
             issues?: Array<{
                 path: Array<string | number>;
@@ -15939,7 +17953,12 @@ export type ReportSpamMessageErrors = {
         };
     };
     /**
-     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `missing_authorization` | No credential was sent. |
+     * | `invalid_api_key` | It is malformed or unknown. |
+     * | `revoked` | It no longer works. |
+     * | `expired` | It no longer works. |
      */
     401: {
         error: {
@@ -15952,7 +17971,11 @@ export type ReportSpamMessageErrors = {
         };
     };
     /**
-     * The credential lacks the `report:spam` scope. `access_not_requested`: the mailbox’s profile does not request `change_mail`
+     * The credential lacks the `report:spam` scope.
+     *
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `access_not_requested` | The mailbox’s profile does not request `change_mail`. |
      */
     403: {
         error: {
@@ -15963,7 +17986,14 @@ export type ReportSpamMessageErrors = {
              */
             requestId?: string;
             /**
-             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             * What the block, pause or limit applies to.
+             *
+             * Set with these codes:
+             *
+             * - `blocked`
+             * - `organization_suspended`
+             * - `organization_terminated`
+             * - `application_terminated`
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
             /**
@@ -15973,7 +18003,10 @@ export type ReportSpamMessageErrors = {
         };
     };
     /**
-     * `message_not_found`: no such message. `provider_message_not_found`: the provider no longer has it
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `message_not_found` | No such message. |
+     * | `provider_message_not_found` | The provider no longer has it. |
      */
     404: {
         error: {
@@ -15986,7 +18019,11 @@ export type ReportSpamMessageErrors = {
         };
     };
     /**
-     * `message_deleted`: the mail is deleted at the provider. `connection_unreadable`: the mailbox cannot be reached and may need a reconnect. `access_not_granted`: the end user has not granted `change_mail`, named in `access`. A reconnect asks for it
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `message_deleted` | The mail is deleted at the provider. |
+     * | `connection_unreadable` | The mailbox cannot be reached and may need a reconnect. |
+     * | `access_not_granted` | The end user has not granted `change_mail`. A reconnect asks for it. |
      */
     409: {
         error: {
@@ -15997,7 +18034,7 @@ export type ReportSpamMessageErrors = {
              */
             requestId?: string;
             /**
-             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             * With `mailbox_revoked` and `mailbox_group_deleted`: What the block, pause or limit applies to.
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
             /**
@@ -16024,7 +18061,10 @@ export type ReportSpamMessageErrors = {
         };
     };
     /**
-     * `provider_budget_exhausted`: InboxCNX keeps live access to one provider account at a quarter of the provider’s limit, so the sync of the mailbox never waits. Retry after `Retry-After` seconds. `rate_limited`: too many requests, retry after `Retry-After` seconds
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `provider_budget_exhausted` | InboxCNX limits live access to each provider account, so the sync of the mailbox never waits. Retry after `Retry-After` seconds. |
+     * | `rate_limited` | Too many requests, retry after `Retry-After` seconds. |
      */
     429: {
         error: {
@@ -16050,7 +18090,11 @@ export type ReportSpamMessageErrors = {
         };
     };
     /**
-     * `provider_unavailable`: the provider is down. `provider_rate_limited`: the provider throttles the mailbox. Retry after `Retry-After` seconds. `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `provider_unavailable` | The provider is down. |
+     * | `provider_rate_limited` | The provider throttles the mailbox. Retry after `Retry-After` seconds. |
+     * | `dependency_unavailable` | A part of InboxCNX does not answer, retry shortly. |
      */
     503: {
         error: {
@@ -16092,7 +18136,10 @@ export type MarkNotSpamMessageData = {
 
 export type MarkNotSpamMessageErrors = {
     /**
-     * `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `invalid_request` | A parameter or the body is not as described, see `issues`. |
+     * | `unknown_api_version` | `X-InboxCNX-Version` names no version. |
      */
     400: {
         error: {
@@ -16103,7 +18150,7 @@ export type MarkNotSpamMessageErrors = {
              */
             requestId?: string;
             /**
-             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             * With `invalid_request`: What is wrong, one entry per problem, each with the path of the field in the request. Empty when the message says it all.
              */
             issues?: Array<{
                 path: Array<string | number>;
@@ -16112,7 +18159,12 @@ export type MarkNotSpamMessageErrors = {
         };
     };
     /**
-     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `missing_authorization` | No credential was sent. |
+     * | `invalid_api_key` | It is malformed or unknown. |
+     * | `revoked` | It no longer works. |
+     * | `expired` | It no longer works. |
      */
     401: {
         error: {
@@ -16125,7 +18177,11 @@ export type MarkNotSpamMessageErrors = {
         };
     };
     /**
-     * The credential lacks the `report:spam` scope. `access_not_requested`: the mailbox’s profile does not request `change_mail`
+     * The credential lacks the `report:spam` scope.
+     *
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `access_not_requested` | The mailbox’s profile does not request `change_mail`. |
      */
     403: {
         error: {
@@ -16136,7 +18192,14 @@ export type MarkNotSpamMessageErrors = {
              */
             requestId?: string;
             /**
-             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             * What the block, pause or limit applies to.
+             *
+             * Set with these codes:
+             *
+             * - `blocked`
+             * - `organization_suspended`
+             * - `organization_terminated`
+             * - `application_terminated`
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
             /**
@@ -16146,7 +18209,10 @@ export type MarkNotSpamMessageErrors = {
         };
     };
     /**
-     * `message_not_found`: no such message. `provider_message_not_found`: the provider no longer has it
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `message_not_found` | No such message. |
+     * | `provider_message_not_found` | The provider no longer has it. |
      */
     404: {
         error: {
@@ -16159,7 +18225,11 @@ export type MarkNotSpamMessageErrors = {
         };
     };
     /**
-     * `message_deleted`: the mail is deleted at the provider. `connection_unreadable`: the mailbox cannot be reached and may need a reconnect. `access_not_granted`: the end user has not granted `change_mail`, named in `access`. A reconnect asks for it
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `message_deleted` | The mail is deleted at the provider. |
+     * | `connection_unreadable` | The mailbox cannot be reached and may need a reconnect. |
+     * | `access_not_granted` | The end user has not granted `change_mail`. A reconnect asks for it. |
      */
     409: {
         error: {
@@ -16170,7 +18240,7 @@ export type MarkNotSpamMessageErrors = {
              */
             requestId?: string;
             /**
-             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             * With `mailbox_revoked` and `mailbox_group_deleted`: What the block, pause or limit applies to.
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
             /**
@@ -16197,7 +18267,10 @@ export type MarkNotSpamMessageErrors = {
         };
     };
     /**
-     * `provider_budget_exhausted`: InboxCNX keeps live access to one provider account at a quarter of the provider’s limit, so the sync of the mailbox never waits. Retry after `Retry-After` seconds. `rate_limited`: too many requests, retry after `Retry-After` seconds
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `provider_budget_exhausted` | InboxCNX limits live access to each provider account, so the sync of the mailbox never waits. Retry after `Retry-After` seconds. |
+     * | `rate_limited` | Too many requests, retry after `Retry-After` seconds. |
      */
     429: {
         error: {
@@ -16223,7 +18296,11 @@ export type MarkNotSpamMessageErrors = {
         };
     };
     /**
-     * `provider_unavailable`: the provider is down. `provider_rate_limited`: the provider throttles the mailbox. Retry after `Retry-After` seconds. `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `provider_unavailable` | The provider is down. |
+     * | `provider_rate_limited` | The provider throttles the mailbox. Retry after `Retry-After` seconds. |
+     * | `dependency_unavailable` | A part of InboxCNX does not answer, retry shortly. |
      */
     503: {
         error: {
@@ -16273,17 +18350,23 @@ export type SendMessageData = {
              */
             text?: string;
             /**
-             * The HTML part, sent as given. Without `text`, InboxCNX adds a text part converted from it: links as `text [url]`, images as their alt text. Refer to an inline attachment as `cid:<cid>`.
+             * The HTML part, sent as given. Without a text part, InboxCNX adds one converted from it: links as `text [url]`, images as their alt text. Refer to an inline attachment as `cid:<cid>`.
              */
             html?: string;
         } | {
             /**
-             * CommonMark with GitHub’s tables, strikethrough and autolinks, sent as an HTML part and a text part converted from that HTML. A single line break stays a line break. Raw HTML passes through. `![alt](cid:<cid>)` shows an inline attachment. Send `markdown` on its own, without `text` or `html`.
+             * CommonMark with GitHub’s tables, strikethrough and autolinks, sent as an HTML part and a text part converted from that HTML. A single line break stays a line break. Raw HTML passes through. `![alt](cid:<cid>)` shows an inline attachment. Send it on its own, without a text or HTML part.
              */
             markdown: string;
         };
         /**
-         * The display name the mail goes out under. Without it, the default sender name of the mailbox, else its tenant’s, else the Application’s (`PATCH /v1/send-defaults*`), its placeholders filled from `context`; without a default, the mailbox’s own display name, else the bare address. M365 refuses it with `from_name_unsupported` and skips an inherited default.
+         * The display name the mail goes out under. Without it, the first of these that is set:
+         *
+         * 1. The default sender name of the mailbox, of its tenant or of the Application, in this order, its placeholders filled from `context`.
+         * 2. The mailbox’s own display name.
+         * 3. The bare address.
+         *
+         * M365 refuses it with `from_name_unsupported` and skips an inherited default.
          */
         fromName?: string;
         reply?: {
@@ -16294,12 +18377,12 @@ export type SendMessageData = {
         forward?: {
             id: string;
             /**
-             * Attach the original’s attachments. Default `true`.
+             * Attach the original’s attachments. Default true.
              */
             includeAttachments?: boolean;
         };
         /**
-         * With `reply`: quote the original mail where the template has `{{quote}}`, else after the content and signature. Default `false`. Ignored without `reply`.
+         * Quote the original mail in a reply, where the template has `{{quote}}`, else after the content and signature. False by default. Ignored without a reply.
          */
         quote?: boolean;
         /**
@@ -16323,11 +18406,11 @@ export type SendMessageData = {
             cid?: string;
         }>;
         /**
-         * The template to apply. Without the field, the mailbox's default, else the tenant's, else the Application's. `null` sends without a template.
+         * The template to apply. Without the field, the mailbox's default, else the tenant's, else the Application's. Null sends without a template.
          */
         templateId?: string | null;
         /**
-         * The signature to apply. Without the field, the mailbox's default, else the tenant's, else the Application's. `null` sends without a signature.
+         * The signature to apply. Without the field, the mailbox's default, else the tenant's, else the Application's. Null sends without a signature.
          */
         signatureId?: string | null;
         /**
@@ -16356,7 +18439,13 @@ export type SendMessageData = {
 
 export type SendMessageErrors = {
     /**
-     * Invalid body, including an inline attachment of a blocked file type, or the `Idempotency-Key` header is missing. `body_too_complex`: the HTML from `body.html` or `body.markdown` nests too deep to convert to text. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
+     * Invalid body, including an inline attachment of a blocked file type, or the `Idempotency-Key` header is missing.
+     *
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `body_too_complex` | The HTML from `body.html` or `body.markdown` nests too deep to convert to text. |
+     * | `invalid_request` | A parameter or the body is not as described, see `issues`. |
+     * | `unknown_api_version` | `X-InboxCNX-Version` names no version. |
      */
     400: {
         error: {
@@ -16367,7 +18456,7 @@ export type SendMessageErrors = {
              */
             requestId?: string;
             /**
-             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             * With `invalid_request`: What is wrong, one entry per problem, each with the path of the field in the request. Empty when the message says it all.
              */
             issues?: Array<{
                 path: Array<string | number>;
@@ -16376,7 +18465,12 @@ export type SendMessageErrors = {
         };
     };
     /**
-     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `missing_authorization` | No credential was sent. |
+     * | `invalid_api_key` | It is malformed or unknown. |
+     * | `revoked` | It no longer works. |
+     * | `expired` | It no longer works. |
      */
     401: {
         error: {
@@ -16389,7 +18483,13 @@ export type SendMessageErrors = {
         };
     };
     /**
-     * `sending_not_approved`: sending is not approved for your organization. `access_token_required`: a Whitelabel application sends with an access token. `access_not_requested`: the mailbox’s profile does not request `send_mail`, or `read_mail` for a reply or forward, named in `access`. The credential lacks `send:messages`, or the organization, application or mailbox is blocked, suspended or terminated
+     * The credential lacks `send:messages`, or the organization, application or mailbox is blocked, suspended or terminated.
+     *
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `sending_not_approved` | Sending is not approved for your organization. |
+     * | `access_token_required` | A Whitelabel application sends with an access token. |
+     * | `access_not_requested` | The mailbox’s profile does not request `send_mail`, or `read_mail` for a reply or forward. |
      */
     403: {
         error: {
@@ -16400,7 +18500,14 @@ export type SendMessageErrors = {
              */
             requestId?: string;
             /**
-             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             * What the block, pause or limit applies to.
+             *
+             * Set with these codes:
+             *
+             * - `blocked`
+             * - `organization_suspended`
+             * - `organization_terminated`
+             * - `application_terminated`
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
             /**
@@ -16410,7 +18517,15 @@ export type SendMessageErrors = {
         };
     };
     /**
-     * `mailbox_not_found`: no such mailbox, or an access token of another mailbox. `reply_target_not_found`: the mail to reply to is unknown. `forward_target_not_found`: the mail to forward is unknown. `upload_not_found`: an `uploadId` is unknown or expired. `attachment_not_found`: an `attachmentId` is not a stored attachment of the forwarded mail. `template_not_found`, `signature_not_found`: `templateId` or `signatureId` names none this mailbox may use
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `mailbox_not_found` | No such mailbox, or an access token of another mailbox. |
+     * | `reply_target_not_found` | The mail to reply to is unknown. |
+     * | `forward_target_not_found` | The mail to forward is unknown. |
+     * | `upload_not_found` | An `uploadId` is unknown or expired. |
+     * | `attachment_not_found` | An `attachmentId` is not a stored attachment of the forwarded mail. |
+     * | `template_not_found` | `templateId` or `signatureId` names none this mailbox may use. |
+     * | `signature_not_found` | `templateId` or `signatureId` names none this mailbox may use. |
      */
     404: {
         error: {
@@ -16431,7 +18546,16 @@ export type SendMessageErrors = {
         };
     };
     /**
-     * `sending_paused`: the application or mailbox is paused, named in `level`. `access_not_granted`: the end user has not granted `send_mail`, or `read_mail` for a reply or forward, named in `access`; a reconnect asks for it. `connection_unreadable`: the mailbox may need a reconnect. `mailbox_revoked`. `message_not_stored`: InboxCNX has just deleted the content of the mail of `reply` or `forward`; a retry reads it from the provider. `send_in_progress`: a send with this key is still running. `send_outcome_unknown`: a send with this key never got an answer from the provider; check the mailbox before sending again with a new key. `sent_folder_missing`: the IMAP mailbox has no Sent folder; the end user sets one in the connection’s folder roles
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `sending_paused` | The application or mailbox is paused, named in `level`. |
+     * | `access_not_granted` | The end user has not granted `send_mail`, or `read_mail` for a reply or forward. A reconnect asks for it. |
+     * | `connection_unreadable` | The mailbox may need a reconnect. |
+     * | `mailbox_revoked` | This mailbox is revoked. |
+     * | `message_not_stored` | InboxCNX has just deleted the content of the mail to reply to or forward. A retry reads it from the provider. |
+     * | `send_in_progress` | A send with this key is still running. |
+     * | `send_outcome_unknown` | A send with this key never got an answer from the provider. Check the mailbox before sending again with a new key. |
+     * | `sent_folder_missing` | The IMAP mailbox has no Sent folder. The end user sets one in the connection’s folder roles. |
      */
     409: {
         error: {
@@ -16442,7 +18566,13 @@ export type SendMessageErrors = {
              */
             requestId?: string;
             /**
-             * With `mailbox_revoked`, `mailbox_group_deleted`, `sending_paused`: What the block, pause or limit applies to.
+             * What the block, pause or limit applies to.
+             *
+             * Set with these codes:
+             *
+             * - `mailbox_revoked`
+             * - `mailbox_group_deleted`
+             * - `sending_paused`
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
             /**
@@ -16452,7 +18582,10 @@ export type SendMessageErrors = {
         };
     };
     /**
-     * `message_too_large`: the mail is over the provider’s limit, see `maxSizeAttachmentsPerEmail`. `payload_too_large`: the request body is too large
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `message_too_large` | The mail is over the provider’s limit, see `maxSizeAttachmentsPerEmail`. |
+     * | `payload_too_large` | The request body is too large. |
      */
     413: {
         error: {
@@ -16463,7 +18596,7 @@ export type SendMessageErrors = {
              */
             requestId?: string;
             /**
-             * With `message_too_large`: The provider’s limit in bytes for all attachments of one mail, `null` when it is not known.
+             * With `message_too_large`: The provider’s limit in bytes for all attachments of one mail, null when it is not known.
              */
             maxSizeAttachmentsPerEmail?: number | null;
         };
@@ -16482,7 +18615,16 @@ export type SendMessageErrors = {
         };
     };
     /**
-     * `too_many_recipients`: more than 25. `invalid_recipient`: the provider refused an address. `from_name_unsupported`: the provider sends under the mailbox’s own name and takes no `fromName`. `idempotency_key_reused`: the key was used with another body. `template_placeholder_missing`: `context` lacks the values named in `missing`. `template_placeholder_invalid`: a value would break the subject. `reply_quote_unavailable`: `quote` is set and InboxCNX knows no mail of the provider id replied to, or the mail has no date to quote it by. `message_body_too_large`: the rendered text or HTML is over 2 MiB, after Markdown, template, signature and quote
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `too_many_recipients` | More than 25. |
+     * | `invalid_recipient` | The provider refused an address. |
+     * | `from_name_unsupported` | The provider sends under the mailbox’s own name and takes no `fromName`. |
+     * | `idempotency_key_reused` | The key was used with another body. |
+     * | `template_placeholder_missing` | `context` lacks the values named in `missing`. |
+     * | `template_placeholder_invalid` | A value would break the subject. |
+     * | `reply_quote_unavailable` | `quote` is set and InboxCNX knows no mail of the provider id replied to, or the mail has no date to quote it by. |
+     * | `message_body_too_large` | The rendered text or HTML is over 2 MiB, after Markdown, template, signature and quote. |
      */
     422: {
         error: {
@@ -16505,13 +18647,19 @@ export type SendMessageErrors = {
              */
             reason?: 'line_break' | 'subject_too_long' | 'from_name_too_long' | (string & {});
             /**
-             * With `template_placeholder_invalid`: The placeholder at fault, `null` when it is the text around it.
+             * With `template_placeholder_invalid`: The placeholder at fault, null when it is the text around it.
              */
             placeholder?: string | null;
         };
     };
     /**
-     * `send_rate_limited`: the InboxCNX send limit for the mailbox, named in `level`. `mailbox_cap_reached`: the profile’s monthly sent limit (`cap: "sent"`). `provider_send_limit`: the provider’s own sending limit for the mailbox. Retry after `Retry-After` seconds where given. `provider_budget_exhausted`: InboxCNX keeps live access to one provider account at a quarter of the provider’s limit, so the sync of the mailbox never waits. Retry after `Retry-After` seconds. `rate_limited`: too many requests, retry after `Retry-After` seconds
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `send_rate_limited` | A mailbox sends to at most 50 recipients per hour and 300 per day. |
+     * | `mailbox_cap_reached` | The profile’s monthly sent limit (`cap: "sent"`). |
+     * | `provider_send_limit` | The provider’s own sending limit for the mailbox. Retry after `Retry-After` seconds where given. |
+     * | `provider_budget_exhausted` | InboxCNX limits live access to each provider account, so the sync of the mailbox never waits. Retry after `Retry-After` seconds. |
+     * | `rate_limited` | Too many requests, retry after `Retry-After` seconds. |
      */
     429: {
         error: {
@@ -16553,7 +18701,13 @@ export type SendMessageErrors = {
         };
     };
     /**
-     * `provider_unavailable`: the provider did not answer. `provider_rate_limited`: another operation on this M365 mailbox is running. A retry with the same `Idempotency-Key` is safe: it never sends twice. `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
+     * A retry with the same `Idempotency-Key` is safe: it never sends twice.
+     *
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `provider_unavailable` | The provider did not answer. |
+     * | `provider_rate_limited` | Another operation on this M365 mailbox is running. |
+     * | `dependency_unavailable` | A part of InboxCNX does not answer, retry shortly. |
      */
     503: {
         error: {
@@ -16575,11 +18729,11 @@ export type SendMessageResponses = {
      */
     200: {
         /**
-         * The InboxCNX id of the sent mail, the one its `message.received` carries. `GET /v1/messages/{id}` finds it once the sync has stored the mail. `null` when `providerMessageId` is. A sent draft keeps the id it had.
+         * The InboxCNX id of the sent mail, the one its `message.received` carries. The message can be read by it once the sync has stored the mail. Null when `providerMessageId` is. A sent draft keeps the id it had.
          */
         id: string | null;
         /**
-         * The `Message-ID` header of the sent mail in the form `<…>`. The recipient’s answer carries it in `In-Reply-To`. `null` when InboxCNX does not know the header.
+         * The `Message-ID` header of the sent mail in the form `<…>`. The recipient’s answer names it as the mail it replies to. Null when InboxCNX does not know the header.
          */
         internetMessageId: string | null;
         providerMessageId: string | null;
@@ -16609,11 +18763,17 @@ export type CreateDraftData = {
         }>;
         subject?: string;
         /**
-         * The display name the mail goes out under. Without it, the default sender name of the mailbox, else its tenant’s, else the Application’s (`PATCH /v1/send-defaults*`), its placeholders filled from `context`; without a default, the mailbox’s own display name, else the bare address. M365 refuses it with `from_name_unsupported` and skips an inherited default. A draft without it shows the filled default, and sending it keeps that name.
+         * The display name the mail goes out under. Without it, the first of these that is set:
+         *
+         * 1. The default sender name of the mailbox, of its tenant or of the Application, in this order, its placeholders filled from `context`.
+         * 2. The mailbox’s own display name.
+         * 3. The bare address.
+         *
+         * M365 refuses it with `from_name_unsupported` and skips an inherited default. A draft without it shows the filled default, and sending it keeps that name.
          */
         fromName?: string;
         /**
-         * Replaces the draft’s attachments. An item is inline base64, an upload (`uploadId`) or an attachment the draft or the forwarded mail already has (`attachmentId`). Uploaded and inline files appear in the message’s `attachments` once the `draft.*` webhook of the write is out.
+         * Replaces the draft’s attachments. An item is inline base64, an upload (`uploadId`) or an attachment the draft or the forwarded mail already has (`attachmentId`). Uploaded and inline files appear on the message once the draft webhook of the write is out.
          */
         attachments?: Array<{
             name: string;
@@ -16630,13 +18790,13 @@ export type CreateDraftData = {
         templateId?: string | null;
         signatureId?: string | null;
         /**
-         * Values for the `custom.*` placeholders of the template and signature, keyed without the prefix: `{ "firstName": "Anna" }` fills `{{custom.firstName}}`. Values are strings of at most 2000 characters, an empty string is a value. At most 100 keys. Keys no placeholder uses are ignored.
+         * Values for the custom placeholders of the template and signature, keyed without the prefix: `{ "firstName": "Anna" }` fills `{{custom.firstName}}`. Values are strings of at most 2000 characters, an empty string is a value. At most 100 keys. Keys no placeholder uses are ignored.
          */
         context?: {
             [key: string]: string;
         };
         /**
-         * With `reply`: quote the original mail where the template has `{{quote}}`, else after the content and signature. Default `false`. Ignored without `reply`.
+         * Quote the original mail in a reply, where the template has `{{quote}}`, else after the content and signature. False by default. Ignored without a reply.
          */
         quote?: boolean;
         /**
@@ -16660,12 +18820,12 @@ export type CreateDraftData = {
              */
             text?: string;
             /**
-             * The HTML part, sent as given. Without `text`, InboxCNX adds a text part converted from it: links as `text [url]`, images as their alt text. Refer to an inline attachment as `cid:<cid>`.
+             * The HTML part, sent as given. Without a text part, InboxCNX adds one converted from it: links as `text [url]`, images as their alt text. Refer to an inline attachment as `cid:<cid>`.
              */
             html?: string;
         } | {
             /**
-             * CommonMark with GitHub’s tables, strikethrough and autolinks, sent as an HTML part and a text part converted from that HTML. A single line break stays a line break. Raw HTML passes through. `![alt](cid:<cid>)` shows an inline attachment. Send `markdown` on its own, without `text` or `html`.
+             * CommonMark with GitHub’s tables, strikethrough and autolinks, sent as an HTML part and a text part converted from that HTML. A single line break stays a line break. Raw HTML passes through. `![alt](cid:<cid>)` shows an inline attachment. Send it on its own, without a text or HTML part.
              */
             markdown: string;
         };
@@ -16677,12 +18837,12 @@ export type CreateDraftData = {
         forward?: {
             id: string;
             /**
-             * Attach the original’s attachments. Default `true`.
+             * Attach the original’s attachments. Default true.
              */
             includeAttachments?: boolean;
         };
         /**
-         * `true` (default): the draft is also kept in the mailbox’s Drafts folder at the provider. `false`: only at InboxCNX. Fixed at creation.
+         * True (default): the draft is also kept in the mailbox’s Drafts folder at the provider. False: only at InboxCNX. Fixed at creation.
          */
         mirrored?: boolean;
     };
@@ -16701,7 +18861,13 @@ export type CreateDraftData = {
 
 export type CreateDraftErrors = {
     /**
-     * Invalid body. `body_too_complex`. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
+     * Invalid body.
+     *
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `body_too_complex` | The HTML nests too deep to convert to text. Send fewer nested elements. |
+     * | `invalid_request` | A parameter or the body is not as described, see `issues`. |
+     * | `unknown_api_version` | `X-InboxCNX-Version` names no version. |
      */
     400: {
         error: {
@@ -16712,7 +18878,7 @@ export type CreateDraftErrors = {
              */
             requestId?: string;
             /**
-             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             * With `invalid_request`: What is wrong, one entry per problem, each with the path of the field in the request. Empty when the message says it all.
              */
             issues?: Array<{
                 path: Array<string | number>;
@@ -16721,7 +18887,12 @@ export type CreateDraftErrors = {
         };
     };
     /**
-     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `missing_authorization` | No credential was sent. |
+     * | `invalid_api_key` | It is malformed or unknown. |
+     * | `revoked` | It no longer works. |
+     * | `expired` | It no longer works. |
      */
     401: {
         error: {
@@ -16734,7 +18905,12 @@ export type CreateDraftErrors = {
         };
     };
     /**
-     * `access_not_requested`: the mailbox’s profile does not request `change_mail` (mirrored drafts) or `read_mail` (reply or forward). `access_token_required`: a Whitelabel application writes with an access token. The credential lacks `write:drafts`, or the organization, application or mailbox is blocked, suspended or terminated
+     * The credential lacks `write:drafts`, or the organization, application or mailbox is blocked, suspended or terminated.
+     *
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `access_not_requested` | The mailbox’s profile does not request `change_mail` (mirrored drafts) or `read_mail` (reply or forward). |
+     * | `access_token_required` | A Whitelabel application writes with an access token. |
      */
     403: {
         error: {
@@ -16745,7 +18921,14 @@ export type CreateDraftErrors = {
              */
             requestId?: string;
             /**
-             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             * What the block, pause or limit applies to.
+             *
+             * Set with these codes:
+             *
+             * - `blocked`
+             * - `organization_suspended`
+             * - `organization_terminated`
+             * - `application_terminated`
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
             /**
@@ -16755,7 +18938,15 @@ export type CreateDraftErrors = {
         };
     };
     /**
-     * `mailbox_not_found`. `reply_target_not_found`, `forward_target_not_found`, `upload_not_found`, `attachment_not_found`, `template_not_found`, `signature_not_found`
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `mailbox_not_found` | No such mailbox. |
+     * | `reply_target_not_found` | The mail to reply to was not found. |
+     * | `forward_target_not_found` | The mail to forward was not found. |
+     * | `upload_not_found` | An upload is unknown or expired. |
+     * | `attachment_not_found` | An attachment is unknown, has no stored bytes, or belongs to another mail. |
+     * | `template_not_found` | No such template. |
+     * | `signature_not_found` | No such signature. |
      */
     404: {
         error: {
@@ -16776,7 +18967,18 @@ export type CreateDraftErrors = {
         };
     };
     /**
-     * `mailbox_revoked`. `drafts_not_subscribed`: the mailbox’s subscribed roles leave out `drafts`. `mailbox_stores_no_mail`: the mailbox stores no mail. `mailbox_legal_hold`: a legal hold on the mailbox freezes its mail. `access_not_granted`: the end user has not granted `change_mail`. `connection_unreadable`: the mailbox may need a reconnect. `drafts_folder_missing`: the IMAP mailbox has no Drafts folder. `draft_changed_at_provider`: the end user changed the draft in the mail client; the change arrives as `draft.updated`. `draft_etag_mismatch`: the draft changed since `etag`, the current one is in `etag`. `message_not_stored`: the draft would keep the attachments of a mail InboxCNX does not store. Import the mail first, set `forward.includeAttachments: false`, or send it directly, which takes the attachments from the provider
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `mailbox_revoked` | This mailbox is revoked. |
+     * | `drafts_not_subscribed` | The mailbox’s subscribed roles leave out `drafts`. |
+     * | `mailbox_stores_no_mail` | The mailbox stores no mail. |
+     * | `mailbox_legal_hold` | A legal hold on the mailbox freezes its mail. |
+     * | `access_not_granted` | The end user has not granted `change_mail`. |
+     * | `connection_unreadable` | The mailbox may need a reconnect. |
+     * | `drafts_folder_missing` | The IMAP mailbox has no Drafts folder. |
+     * | `draft_changed_at_provider` | The end user changed the draft in the mail client; the change arrives as `draft.updated`. |
+     * | `draft_etag_mismatch` | The draft changed since `etag`, the current one is in `etag`. |
+     * | `message_not_stored` | The draft would keep the attachments of a mail InboxCNX does not store. Import the mail first, set `forward.includeAttachments: false`, or send it directly, which takes the attachments from the provider. |
      */
     409: {
         error: {
@@ -16787,7 +18989,7 @@ export type CreateDraftErrors = {
              */
             requestId?: string;
             /**
-             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             * With `mailbox_revoked` and `mailbox_group_deleted`: What the block, pause or limit applies to.
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
             /**
@@ -16805,7 +19007,10 @@ export type CreateDraftErrors = {
         };
     };
     /**
-     * `message_too_large`: the mail is over the provider’s limit, see `maxSizeAttachmentsPerEmail`. `payload_too_large`: the request body is too large
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `message_too_large` | The mail is over the provider’s limit, see `maxSizeAttachmentsPerEmail`. |
+     * | `payload_too_large` | The request body is too large. |
      */
     413: {
         error: {
@@ -16816,7 +19021,7 @@ export type CreateDraftErrors = {
              */
             requestId?: string;
             /**
-             * With `message_too_large`: The provider’s limit in bytes for all attachments of one mail, `null` when it is not known.
+             * With `message_too_large`: The provider’s limit in bytes for all attachments of one mail, null when it is not known.
              */
             maxSizeAttachmentsPerEmail?: number | null;
         };
@@ -16835,7 +19040,14 @@ export type CreateDraftErrors = {
         };
     };
     /**
-     * `too_many_recipients`. `from_name_unsupported`. `template_placeholder_missing`. `template_placeholder_invalid`. `reply_quote_unavailable`: `quote` is set and InboxCNX knows no mail of the provider id replied to, or the mail has no date to quote it by. `message_body_too_large`: the rendered text or HTML is over 2 MiB, after Markdown, template, signature and quote
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `too_many_recipients` | The mail has too many recipients. |
+     * | `from_name_unsupported` | This provider sends under the mailbox’s own name. Send again without fromName. |
+     * | `template_placeholder_missing` | A placeholder has no value. |
+     * | `template_placeholder_invalid` | A placeholder value does not fit. |
+     * | `reply_quote_unavailable` | `quote` is set and InboxCNX knows no mail of the provider id replied to, or the mail has no date to quote it by. |
+     * | `message_body_too_large` | The rendered text or HTML is over 2 MiB, after Markdown, template, signature and quote. |
      */
     422: {
         error: {
@@ -16858,13 +19070,16 @@ export type CreateDraftErrors = {
              */
             reason?: 'line_break' | 'subject_too_long' | 'from_name_too_long' | (string & {});
             /**
-             * With `template_placeholder_invalid`: The placeholder at fault, `null` when it is the text around it.
+             * With `template_placeholder_invalid`: The placeholder at fault, null when it is the text around it.
              */
             placeholder?: string | null;
         };
     };
     /**
-     * `provider_budget_exhausted`: InboxCNX keeps live access to one provider account at a quarter of the provider’s limit, so the sync of the mailbox never waits. Retry after `Retry-After` seconds. `rate_limited`: too many requests, retry after `Retry-After` seconds
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `provider_budget_exhausted` | InboxCNX limits live access to each provider account, so the sync of the mailbox never waits. Retry after `Retry-After` seconds. |
+     * | `rate_limited` | Too many requests, retry after `Retry-After` seconds. |
      */
     429: {
         error: {
@@ -16890,7 +19105,11 @@ export type CreateDraftErrors = {
         };
     };
     /**
-     * `provider_unavailable`: the provider did not answer. `provider_rate_limited`: the provider throttles the mailbox. `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `provider_unavailable` | The provider did not answer. |
+     * | `provider_rate_limited` | The provider throttles the mailbox. |
+     * | `dependency_unavailable` | A part of InboxCNX does not answer, retry shortly. |
      */
     503: {
         error: {
@@ -16937,7 +19156,10 @@ export type DeleteDraftData = {
 
 export type DeleteDraftErrors = {
     /**
-     * `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `invalid_request` | A parameter or the body is not as described, see `issues`. |
+     * | `unknown_api_version` | `X-InboxCNX-Version` names no version. |
      */
     400: {
         error: {
@@ -16948,7 +19170,7 @@ export type DeleteDraftErrors = {
              */
             requestId?: string;
             /**
-             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             * With `invalid_request`: What is wrong, one entry per problem, each with the path of the field in the request. Empty when the message says it all.
              */
             issues?: Array<{
                 path: Array<string | number>;
@@ -16957,7 +19179,12 @@ export type DeleteDraftErrors = {
         };
     };
     /**
-     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `missing_authorization` | No credential was sent. |
+     * | `invalid_api_key` | It is malformed or unknown. |
+     * | `revoked` | It no longer works. |
+     * | `expired` | It no longer works. |
      */
     401: {
         error: {
@@ -16970,7 +19197,12 @@ export type DeleteDraftErrors = {
         };
     };
     /**
-     * `access_not_requested`: the mailbox’s profile does not request `change_mail` (mirrored drafts) or `read_mail` (reply or forward). `access_token_required`: a Whitelabel application writes with an access token. The credential lacks `write:drafts`, or the organization, application or mailbox is blocked, suspended or terminated
+     * The credential lacks `write:drafts`, or the organization, application or mailbox is blocked, suspended or terminated.
+     *
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `access_not_requested` | The mailbox’s profile does not request `change_mail` (mirrored drafts) or `read_mail` (reply or forward). |
+     * | `access_token_required` | A Whitelabel application writes with an access token. |
      */
     403: {
         error: {
@@ -16981,7 +19213,14 @@ export type DeleteDraftErrors = {
              */
             requestId?: string;
             /**
-             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             * What the block, pause or limit applies to.
+             *
+             * Set with these codes:
+             *
+             * - `blocked`
+             * - `organization_suspended`
+             * - `organization_terminated`
+             * - `application_terminated`
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
             /**
@@ -17004,7 +19243,18 @@ export type DeleteDraftErrors = {
         };
     };
     /**
-     * `mailbox_revoked`. `drafts_not_subscribed`: the mailbox’s subscribed roles leave out `drafts`. `mailbox_stores_no_mail`: the mailbox stores no mail. `mailbox_legal_hold`: a legal hold on the mailbox freezes its mail. `access_not_granted`: the end user has not granted `change_mail`. `connection_unreadable`: the mailbox may need a reconnect. `drafts_folder_missing`: the IMAP mailbox has no Drafts folder. `draft_changed_at_provider`: the end user changed the draft in the mail client; the change arrives as `draft.updated`. `draft_etag_mismatch`: the draft changed since `etag`, the current one is in `etag`. `message_not_stored`: the draft would keep the attachments of a mail InboxCNX does not store. Import the mail first, set `forward.includeAttachments: false`, or send it directly, which takes the attachments from the provider
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `mailbox_revoked` | This mailbox is revoked. |
+     * | `drafts_not_subscribed` | The mailbox’s subscribed roles leave out `drafts`. |
+     * | `mailbox_stores_no_mail` | The mailbox stores no mail. |
+     * | `mailbox_legal_hold` | A legal hold on the mailbox freezes its mail. |
+     * | `access_not_granted` | The end user has not granted `change_mail`. |
+     * | `connection_unreadable` | The mailbox may need a reconnect. |
+     * | `drafts_folder_missing` | The IMAP mailbox has no Drafts folder. |
+     * | `draft_changed_at_provider` | The end user changed the draft in the mail client; the change arrives as `draft.updated`. |
+     * | `draft_etag_mismatch` | The draft changed since `etag`, the current one is in `etag`. |
+     * | `message_not_stored` | The draft would keep the attachments of a mail InboxCNX does not store. Import the mail first, set `forward.includeAttachments: false`, or send it directly, which takes the attachments from the provider. |
      */
     409: {
         error: {
@@ -17015,7 +19265,7 @@ export type DeleteDraftErrors = {
              */
             requestId?: string;
             /**
-             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             * With `mailbox_revoked` and `mailbox_group_deleted`: What the block, pause or limit applies to.
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
             /**
@@ -17059,7 +19309,11 @@ export type DeleteDraftErrors = {
         };
     };
     /**
-     * `provider_unavailable`: the provider did not answer. `provider_rate_limited`: the provider throttles the mailbox. `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `provider_unavailable` | The provider did not answer. |
+     * | `provider_rate_limited` | The provider throttles the mailbox. |
+     * | `dependency_unavailable` | A part of InboxCNX does not answer, retry shortly. |
      */
     503: {
         error: {
@@ -17104,11 +19358,17 @@ export type UpdateDraftData = {
         }>;
         subject?: string;
         /**
-         * The display name the mail goes out under. Without it, the default sender name of the mailbox, else its tenant’s, else the Application’s (`PATCH /v1/send-defaults*`), its placeholders filled from `context`; without a default, the mailbox’s own display name, else the bare address. M365 refuses it with `from_name_unsupported` and skips an inherited default. A draft without it shows the filled default, and sending it keeps that name.
+         * The display name the mail goes out under. Without it, the first of these that is set:
+         *
+         * 1. The default sender name of the mailbox, of its tenant or of the Application, in this order, its placeholders filled from `context`.
+         * 2. The mailbox’s own display name.
+         * 3. The bare address.
+         *
+         * M365 refuses it with `from_name_unsupported` and skips an inherited default. A draft without it shows the filled default, and sending it keeps that name.
          */
         fromName?: string;
         /**
-         * Replaces the draft’s attachments. An item is inline base64, an upload (`uploadId`) or an attachment the draft or the forwarded mail already has (`attachmentId`). Uploaded and inline files appear in the message’s `attachments` once the `draft.*` webhook of the write is out.
+         * Replaces the draft’s attachments. An item is inline base64, an upload (`uploadId`) or an attachment the draft or the forwarded mail already has (`attachmentId`). Uploaded and inline files appear on the message once the draft webhook of the write is out.
          */
         attachments?: Array<{
             name: string;
@@ -17125,13 +19385,13 @@ export type UpdateDraftData = {
         templateId?: string | null;
         signatureId?: string | null;
         /**
-         * Values for the `custom.*` placeholders of the template and signature, keyed without the prefix: `{ "firstName": "Anna" }` fills `{{custom.firstName}}`. Values are strings of at most 2000 characters, an empty string is a value. At most 100 keys. Keys no placeholder uses are ignored.
+         * Values for the custom placeholders of the template and signature, keyed without the prefix: `{ "firstName": "Anna" }` fills `{{custom.firstName}}`. Values are strings of at most 2000 characters, an empty string is a value. At most 100 keys. Keys no placeholder uses are ignored.
          */
         context?: {
             [key: string]: string;
         };
         /**
-         * With `reply`: quote the original mail where the template has `{{quote}}`, else after the content and signature. Default `false`. Ignored without `reply`.
+         * Quote the original mail in a reply, where the template has `{{quote}}`, else after the content and signature. False by default. Ignored without a reply.
          */
         quote?: boolean;
         /**
@@ -17152,12 +19412,12 @@ export type UpdateDraftData = {
              */
             text?: string;
             /**
-             * The HTML part, sent as given. Without `text`, InboxCNX adds a text part converted from it: links as `text [url]`, images as their alt text. Refer to an inline attachment as `cid:<cid>`.
+             * The HTML part, sent as given. Without a text part, InboxCNX adds one converted from it: links as `text [url]`, images as their alt text. Refer to an inline attachment as `cid:<cid>`.
              */
             html?: string;
         } | {
             /**
-             * CommonMark with GitHub’s tables, strikethrough and autolinks, sent as an HTML part and a text part converted from that HTML. A single line break stays a line break. Raw HTML passes through. `![alt](cid:<cid>)` shows an inline attachment. Send `markdown` on its own, without `text` or `html`.
+             * CommonMark with GitHub’s tables, strikethrough and autolinks, sent as an HTML part and a text part converted from that HTML. A single line break stays a line break. Raw HTML passes through. `![alt](cid:<cid>)` shows an inline attachment. Send it on its own, without a text or HTML part.
              */
             markdown: string;
         };
@@ -17181,7 +19441,13 @@ export type UpdateDraftData = {
 
 export type UpdateDraftErrors = {
     /**
-     * Invalid body, `etag` missing. `body_too_complex`. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
+     * Invalid body, `etag` missing.
+     *
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `body_too_complex` | The HTML nests too deep to convert to text. Send fewer nested elements. |
+     * | `invalid_request` | A parameter or the body is not as described, see `issues`. |
+     * | `unknown_api_version` | `X-InboxCNX-Version` names no version. |
      */
     400: {
         error: {
@@ -17192,7 +19458,7 @@ export type UpdateDraftErrors = {
              */
             requestId?: string;
             /**
-             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             * With `invalid_request`: What is wrong, one entry per problem, each with the path of the field in the request. Empty when the message says it all.
              */
             issues?: Array<{
                 path: Array<string | number>;
@@ -17201,7 +19467,12 @@ export type UpdateDraftErrors = {
         };
     };
     /**
-     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `missing_authorization` | No credential was sent. |
+     * | `invalid_api_key` | It is malformed or unknown. |
+     * | `revoked` | It no longer works. |
+     * | `expired` | It no longer works. |
      */
     401: {
         error: {
@@ -17214,7 +19485,12 @@ export type UpdateDraftErrors = {
         };
     };
     /**
-     * `access_not_requested`: the mailbox’s profile does not request `change_mail` (mirrored drafts) or `read_mail` (reply or forward). `access_token_required`: a Whitelabel application writes with an access token. The credential lacks `write:drafts`, or the organization, application or mailbox is blocked, suspended or terminated
+     * The credential lacks `write:drafts`, or the organization, application or mailbox is blocked, suspended or terminated.
+     *
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `access_not_requested` | The mailbox’s profile does not request `change_mail` (mirrored drafts) or `read_mail` (reply or forward). |
+     * | `access_token_required` | A Whitelabel application writes with an access token. |
      */
     403: {
         error: {
@@ -17225,7 +19501,14 @@ export type UpdateDraftErrors = {
              */
             requestId?: string;
             /**
-             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             * What the block, pause or limit applies to.
+             *
+             * Set with these codes:
+             *
+             * - `blocked`
+             * - `organization_suspended`
+             * - `organization_terminated`
+             * - `application_terminated`
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
             /**
@@ -17235,7 +19518,14 @@ export type UpdateDraftErrors = {
         };
     };
     /**
-     * `draft_not_found`. `reply_target_not_found`, `upload_not_found`, `attachment_not_found`, `template_not_found`, `signature_not_found`
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `draft_not_found` | No such draft. |
+     * | `reply_target_not_found` | The mail to reply to was not found. |
+     * | `upload_not_found` | An upload is unknown or expired. |
+     * | `attachment_not_found` | An attachment is unknown, has no stored bytes, or belongs to another mail. |
+     * | `template_not_found` | No such template. |
+     * | `signature_not_found` | No such signature. |
      */
     404: {
         error: {
@@ -17256,7 +19546,18 @@ export type UpdateDraftErrors = {
         };
     };
     /**
-     * `mailbox_revoked`. `drafts_not_subscribed`: the mailbox’s subscribed roles leave out `drafts`. `mailbox_stores_no_mail`: the mailbox stores no mail. `mailbox_legal_hold`: a legal hold on the mailbox freezes its mail. `access_not_granted`: the end user has not granted `change_mail`. `connection_unreadable`: the mailbox may need a reconnect. `drafts_folder_missing`: the IMAP mailbox has no Drafts folder. `draft_changed_at_provider`: the end user changed the draft in the mail client; the change arrives as `draft.updated`. `draft_etag_mismatch`: the draft changed since `etag`, the current one is in `etag`. `message_not_stored`: the draft would keep the attachments of a mail InboxCNX does not store. Import the mail first, set `forward.includeAttachments: false`, or send it directly, which takes the attachments from the provider
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `mailbox_revoked` | This mailbox is revoked. |
+     * | `drafts_not_subscribed` | The mailbox’s subscribed roles leave out `drafts`. |
+     * | `mailbox_stores_no_mail` | The mailbox stores no mail. |
+     * | `mailbox_legal_hold` | A legal hold on the mailbox freezes its mail. |
+     * | `access_not_granted` | The end user has not granted `change_mail`. |
+     * | `connection_unreadable` | The mailbox may need a reconnect. |
+     * | `drafts_folder_missing` | The IMAP mailbox has no Drafts folder. |
+     * | `draft_changed_at_provider` | The end user changed the draft in the mail client; the change arrives as `draft.updated`. |
+     * | `draft_etag_mismatch` | The draft changed since `etag`, the current one is in `etag`. |
+     * | `message_not_stored` | The draft would keep the attachments of a mail InboxCNX does not store. Import the mail first, set `forward.includeAttachments: false`, or send it directly, which takes the attachments from the provider. |
      */
     409: {
         error: {
@@ -17267,7 +19568,7 @@ export type UpdateDraftErrors = {
              */
             requestId?: string;
             /**
-             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             * With `mailbox_revoked` and `mailbox_group_deleted`: What the block, pause or limit applies to.
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
             /**
@@ -17285,7 +19586,10 @@ export type UpdateDraftErrors = {
         };
     };
     /**
-     * `message_too_large`: the mail is over the provider’s limit, see `maxSizeAttachmentsPerEmail`. `payload_too_large`: the request body is too large
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `message_too_large` | The mail is over the provider’s limit, see `maxSizeAttachmentsPerEmail`. |
+     * | `payload_too_large` | The request body is too large. |
      */
     413: {
         error: {
@@ -17296,7 +19600,7 @@ export type UpdateDraftErrors = {
              */
             requestId?: string;
             /**
-             * With `message_too_large`: The provider’s limit in bytes for all attachments of one mail, `null` when it is not known.
+             * With `message_too_large`: The provider’s limit in bytes for all attachments of one mail, null when it is not known.
              */
             maxSizeAttachmentsPerEmail?: number | null;
         };
@@ -17315,7 +19619,14 @@ export type UpdateDraftErrors = {
         };
     };
     /**
-     * `too_many_recipients`. `from_name_unsupported`. `template_placeholder_missing`. `template_placeholder_invalid`. `reply_quote_unavailable`: `quote` is set and InboxCNX knows no mail of the provider id replied to, or the mail has no date to quote it by. `message_body_too_large`: the rendered text or HTML is over 2 MiB, after Markdown, template, signature and quote, or the draft was changed in the mail client beyond that and the change brings no `body`
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `too_many_recipients` | The mail has too many recipients. |
+     * | `from_name_unsupported` | This provider sends under the mailbox’s own name. Send again without fromName. |
+     * | `template_placeholder_missing` | A placeholder has no value. |
+     * | `template_placeholder_invalid` | A placeholder value does not fit. |
+     * | `reply_quote_unavailable` | `quote` is set and InboxCNX knows no mail of the provider id replied to, or the mail has no date to quote it by. |
+     * | `message_body_too_large` | The rendered text or HTML is over 2 MiB, after Markdown, template, signature and quote, or the draft was changed in the mail client beyond that and the change brings no `body`. |
      */
     422: {
         error: {
@@ -17338,13 +19649,16 @@ export type UpdateDraftErrors = {
              */
             reason?: 'line_break' | 'subject_too_long' | 'from_name_too_long' | (string & {});
             /**
-             * With `template_placeholder_invalid`: The placeholder at fault, `null` when it is the text around it.
+             * With `template_placeholder_invalid`: The placeholder at fault, null when it is the text around it.
              */
             placeholder?: string | null;
         };
     };
     /**
-     * `provider_budget_exhausted`: InboxCNX keeps live access to one provider account at a quarter of the provider’s limit, so the sync of the mailbox never waits. Retry after `Retry-After` seconds. `rate_limited`: too many requests, retry after `Retry-After` seconds
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `provider_budget_exhausted` | InboxCNX limits live access to each provider account, so the sync of the mailbox never waits. Retry after `Retry-After` seconds. |
+     * | `rate_limited` | Too many requests, retry after `Retry-After` seconds. |
      */
     429: {
         error: {
@@ -17370,7 +19684,11 @@ export type UpdateDraftErrors = {
         };
     };
     /**
-     * `provider_unavailable`: the provider did not answer. `provider_rate_limited`: the provider throttles the mailbox. `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `provider_unavailable` | The provider did not answer. |
+     * | `provider_rate_limited` | The provider throttles the mailbox. |
+     * | `dependency_unavailable` | A part of InboxCNX does not answer, retry shortly. |
      */
     503: {
         error: {
@@ -17421,7 +19739,12 @@ export type SendDraftData = {
 
 export type SendDraftErrors = {
     /**
-     * Invalid body, `etag` or the `Idempotency-Key` header missing. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
+     * Invalid body, `etag` or the `Idempotency-Key` header missing.
+     *
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `invalid_request` | A parameter or the body is not as described, see `issues`. |
+     * | `unknown_api_version` | `X-InboxCNX-Version` names no version. |
      */
     400: {
         error: {
@@ -17432,7 +19755,7 @@ export type SendDraftErrors = {
              */
             requestId?: string;
             /**
-             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             * With `invalid_request`: What is wrong, one entry per problem, each with the path of the field in the request. Empty when the message says it all.
              */
             issues?: Array<{
                 path: Array<string | number>;
@@ -17441,7 +19764,12 @@ export type SendDraftErrors = {
         };
     };
     /**
-     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `missing_authorization` | No credential was sent. |
+     * | `invalid_api_key` | It is malformed or unknown. |
+     * | `revoked` | It no longer works. |
+     * | `expired` | It no longer works. |
      */
     401: {
         error: {
@@ -17454,7 +19782,13 @@ export type SendDraftErrors = {
         };
     };
     /**
-     * `access_token_required`: a Whitelabel application sends with an access token. `sending_not_approved`. `access_not_requested`: the profile does not request `send_mail`. The credential lacks `write:drafts` or `send:messages`
+     * The credential lacks `write:drafts` or `send:messages`.
+     *
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `access_token_required` | A Whitelabel application sends with an access token. |
+     * | `sending_not_approved` | Sending is not approved for the organization. |
+     * | `access_not_requested` | The profile does not request `send_mail`. |
      */
     403: {
         error: {
@@ -17465,7 +19799,14 @@ export type SendDraftErrors = {
              */
             requestId?: string;
             /**
-             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             * What the block, pause or limit applies to.
+             *
+             * Set with these codes:
+             *
+             * - `blocked`
+             * - `organization_suspended`
+             * - `organization_terminated`
+             * - `application_terminated`
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
             /**
@@ -17475,7 +19816,11 @@ export type SendDraftErrors = {
         };
     };
     /**
-     * `draft_not_found`. `upload_not_found`, `attachment_not_found`
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `draft_not_found` | No such draft. |
+     * | `upload_not_found` | An upload is unknown or expired. |
+     * | `attachment_not_found` | An attachment is unknown, has no stored bytes, or belongs to another mail. |
      */
     404: {
         error: {
@@ -17496,7 +19841,18 @@ export type SendDraftErrors = {
         };
     };
     /**
-     * `sending_paused`. `mailbox_revoked`. `mailbox_legal_hold`. `access_not_granted`. `connection_unreadable`. `send_in_progress`. `send_outcome_unknown`. `sent_folder_missing`. `draft_changed_at_provider`. `draft_etag_mismatch`
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `sending_paused` | Sending is paused. |
+     * | `mailbox_revoked` | This mailbox is revoked. |
+     * | `mailbox_legal_hold` | The mailbox is under a legal hold. |
+     * | `access_not_granted` | The end user has not granted this access. A reconnect asks for it. |
+     * | `connection_unreadable` | The mailbox cannot be reached. It may need a reconnect. |
+     * | `send_in_progress` | A send with this key is still running. |
+     * | `send_outcome_unknown` | A send with this key never got an answer from the provider. Check the mailbox before sending again with a new key. |
+     * | `sent_folder_missing` | The mailbox has no Sent folder. |
+     * | `draft_changed_at_provider` | The draft was changed in the mail client. The change arrives as draft.updated. |
+     * | `draft_etag_mismatch` | The draft changed since this etag. |
      */
     409: {
         error: {
@@ -17507,7 +19863,13 @@ export type SendDraftErrors = {
              */
             requestId?: string;
             /**
-             * With `mailbox_revoked`, `mailbox_group_deleted`, `sending_paused`: What the block, pause or limit applies to.
+             * What the block, pause or limit applies to.
+             *
+             * Set with these codes:
+             *
+             * - `mailbox_revoked`
+             * - `mailbox_group_deleted`
+             * - `sending_paused`
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
             /**
@@ -17525,7 +19887,10 @@ export type SendDraftErrors = {
         };
     };
     /**
-     * `message_too_large`: the mail is over the provider’s limit, see `maxSizeAttachmentsPerEmail`. `payload_too_large`: the request body is too large
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `message_too_large` | The mail is over the provider’s limit, see `maxSizeAttachmentsPerEmail`. |
+     * | `payload_too_large` | The request body is too large. |
      */
     413: {
         error: {
@@ -17536,7 +19901,7 @@ export type SendDraftErrors = {
              */
             requestId?: string;
             /**
-             * With `message_too_large`: The provider’s limit in bytes for all attachments of one mail, `null` when it is not known.
+             * With `message_too_large`: The provider’s limit in bytes for all attachments of one mail, null when it is not known.
              */
             maxSizeAttachmentsPerEmail?: number | null;
         };
@@ -17555,7 +19920,13 @@ export type SendDraftErrors = {
         };
     };
     /**
-     * `no_recipients`: the draft has no recipient. `too_many_recipients`. `invalid_recipient`. `idempotency_key_reused`: the key was used for another draft or etag. `message_body_too_large`: the draft was changed in the mail client and its text or HTML is over 2 MiB; change it with a new `body` first
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `no_recipients` | The draft has no recipient. |
+     * | `too_many_recipients` | The mail has too many recipients. |
+     * | `invalid_recipient` | The provider refused a recipient. |
+     * | `idempotency_key_reused` | The key was used for another draft or etag. |
+     * | `message_body_too_large` | The draft was changed in the mail client and its text or HTML is over 2 MiB; change it with a new `body` first. |
      */
     422: {
         error: {
@@ -17572,7 +19943,12 @@ export type SendDraftErrors = {
         };
     };
     /**
-     * `send_rate_limited`. `mailbox_cap_reached`. `provider_send_limit`. `rate_limited`: too many requests, retry after `Retry-After` seconds
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `send_rate_limited` | The InboxCNX send limit is reached. |
+     * | `mailbox_cap_reached` | The profile’s monthly sent limit is reached. |
+     * | `provider_send_limit` | The provider’s own sending limit for this mailbox is reached. |
+     * | `rate_limited` | Too many requests, retry after `Retry-After` seconds. |
      */
     429: {
         error: {
@@ -17614,7 +19990,11 @@ export type SendDraftErrors = {
         };
     };
     /**
-     * `provider_unavailable`. `provider_rate_limited`. `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `provider_unavailable` | The provider is unavailable. Retry shortly. |
+     * | `provider_rate_limited` | The provider throttles this mailbox. Retry later. |
+     * | `dependency_unavailable` | A part of InboxCNX does not answer, retry shortly. |
      */
     503: {
         error: {
@@ -17636,11 +20016,11 @@ export type SendDraftResponses = {
      */
     200: {
         /**
-         * The InboxCNX id of the sent mail, the one its `message.received` carries. `GET /v1/messages/{id}` finds it once the sync has stored the mail. `null` when `providerMessageId` is. A sent draft keeps the id it had.
+         * The InboxCNX id of the sent mail, the one its `message.received` carries. The message can be read by it once the sync has stored the mail. Null when `providerMessageId` is. A sent draft keeps the id it had.
          */
         id: string | null;
         /**
-         * The `Message-ID` header of the sent mail in the form `<…>`. The recipient’s answer carries it in `In-Reply-To`. `null` when InboxCNX does not know the header.
+         * The `Message-ID` header of the sent mail in the form `<…>`. The recipient’s answer names it as the mail it replies to. Null when InboxCNX does not know the header.
          */
         internetMessageId: string | null;
         providerMessageId: string | null;
@@ -17665,11 +20045,11 @@ export type ListThreadsData = {
          */
         q?: string;
         /**
-         * Only threads with this address among their participants (senders and recipients), ignoring case. A value starting with `@`, or without any `@`, is a domain: `@example.com` matches `alice@example.com` and `alice@mail.example.com`.
+         * Only threads with this address among their participants (senders and recipients), ignoring case. A value starting with `@`, or without one, is a domain: `@example.com` matches the addresses at example.com and at its subdomains.
          */
         participant?: string;
         /**
-         * Only threads that do (`true`) or do not (`false`) contain at least one message with an attachment.
+         * Only threads that do (true) or do not (false) contain at least one message with an attachment.
          */
         hasAttachment?: boolean | 'true' | 'false';
         /**
@@ -17677,7 +20057,7 @@ export type ListThreadsData = {
          */
         provider?: 'gmail' | 'm365' | 'imap';
         /**
-         * Only the thread matching this source provider's own thread id (Gmail/M365/IMAP thread id).
+         * Only the thread with this thread id of the provider.
          */
         providerThreadId?: string;
         /**
@@ -17701,7 +20081,7 @@ export type ListThreadsData = {
          */
         ids?: Array<string> | string;
         /**
-         * Only threads ingested through this connection mailbox.
+         * Only threads of this mailbox.
          */
         mailboxId?: string;
         /**
@@ -17709,7 +20089,7 @@ export type ListThreadsData = {
          */
         mailboxGroupId?: string;
         /**
-         * Only threads in which at least one message carries this label (a system role or a custom label).
+         * Only threads in which at least one message carries this label: a system role (e.g. `inbox`) or the id of a label from `GET /v1/mailboxes/{id}/labels`, not its name.
          */
         label?: string;
         /**
@@ -17725,7 +20105,7 @@ export type ListThreadsData = {
          */
         notKeyword?: string;
         /**
-         * Only threads with at least one unread (`true`) or at least one read (`false`) message. The same as `notKeyword=$seen` and `keyword=$seen`, so a thread with both matches either value.
+         * Only threads with at least one unread message (true) or at least one read one (false). The same as a filter on the keyword `$seen`, so a thread with both matches either value.
          */
         unread?: boolean | 'true' | 'false';
         /**
@@ -17735,7 +20115,11 @@ export type ListThreadsData = {
             [key: string]: unknown;
         };
         /**
-         * Only threads where a value inside `threadEnrichment` passes a comparison: `{"path": "company.id", "op": "eq", "value": "c-17"}`. `path` starts at a key of `threadEnrichment` itself, segments are letters, digits and `_`, and `[*]` after a segment means any entry of that list. `op` and `value` work as in `enrichmentPath` on messages. In a query string, pass it JSON-encoded.
+         * Only threads where a value inside the thread enrichment passes a comparison: `{"path": "company.id", "op": "eq", "value": "c-17"}`.
+         *
+         * The path starts at a key of the thread enrichment itself. Its segments are letters, digits and underscores, and `[*]` after a segment means any entry of that list. Operator and value work as in `enrichmentPath` for messages.
+         *
+         * In a query string, pass it JSON-encoded.
          */
         threadEnrichmentPath?: {
             path: string;
@@ -17743,13 +20127,13 @@ export type ListThreadsData = {
             value?: string | number | boolean | null;
         };
         /**
-         * Only threads with at least one message whose `enrichment` contains this shape, as `enrichmentContains` on `/v1/messages`: `{"application": {"crmId": "42"}}`. In a query string, pass it JSON-encoded.
+         * Only threads with at least one message whose enrichment contains this shape, as `enrichmentContains` does for messages: `{"application": {"crmId": "42"}}`. In a query string, pass it JSON-encoded.
          */
         messageEnrichmentContains?: {
             [key: string]: unknown;
         };
         /**
-         * Only threads with at least one message where a value inside `enrichment` passes a comparison, as `enrichmentPath` on `/v1/messages`: `path` starts at `builtin` or `application`. In a query string, pass it JSON-encoded.
+         * Only threads with at least one message where a value inside its enrichment passes a comparison, as `enrichmentPath` does for messages. The path starts at builtin or application. In a query string, pass it JSON-encoded.
          */
         messageEnrichmentPath?: {
             path: string;
@@ -17757,7 +20141,7 @@ export type ListThreadsData = {
             value?: string | number | boolean | null;
         };
         /**
-         * Sort axis. `lastMessageAt` is the most recent message, `firstMessageAt` the first one. Default: `lastMessageAt`.
+         * Sort axis: the time of the most recent message (`lastMessageAt`, the default) or of the first one (`firstMessageAt`).
          */
         sort?: 'lastMessageAt' | 'firstMessageAt';
         /**
@@ -17782,7 +20166,12 @@ export type ListThreadsData = {
 
 export type ListThreadsErrors = {
     /**
-     * Invalid query or malformed cursor. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
+     * Invalid query or malformed cursor.
+     *
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `invalid_request` | A parameter or the body is not as described, see `issues`. |
+     * | `unknown_api_version` | `X-InboxCNX-Version` names no version. |
      */
     400: {
         error: {
@@ -17793,7 +20182,7 @@ export type ListThreadsErrors = {
              */
             requestId?: string;
             /**
-             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             * With `invalid_request`: What is wrong, one entry per problem, each with the path of the field in the request. Empty when the message says it all.
              */
             issues?: Array<{
                 path: Array<string | number>;
@@ -17802,7 +20191,12 @@ export type ListThreadsErrors = {
         };
     };
     /**
-     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `missing_authorization` | No credential was sent. |
+     * | `invalid_api_key` | It is malformed or unknown. |
+     * | `revoked` | It no longer works. |
+     * | `expired` | It no longer works. |
      */
     401: {
         error: {
@@ -17815,7 +20209,11 @@ export type ListThreadsErrors = {
         };
     };
     /**
-     * The credential lacks the `read:messages` scope. `access_not_requested`: the access token’s profile does not request `read_mail`
+     * The credential lacks the `read:messages` scope.
+     *
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `access_not_requested` | The access token’s profile does not request `read_mail`. |
      */
     403: {
         error: {
@@ -17826,7 +20224,14 @@ export type ListThreadsErrors = {
              */
             requestId?: string;
             /**
-             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             * What the block, pause or limit applies to.
+             *
+             * Set with these codes:
+             *
+             * - `blocked`
+             * - `organization_suspended`
+             * - `organization_terminated`
+             * - `application_terminated`
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
             /**
@@ -17836,7 +20241,10 @@ export type ListThreadsErrors = {
         };
     };
     /**
-     * `mailbox_revoked`: the credential is bound to a revoked mailbox. `access_not_granted`: the end user has not granted `read_mail` to the mailbox, a reconnect asks for it
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `mailbox_revoked` | The credential is bound to a revoked mailbox. |
+     * | `access_not_granted` | The end user has not granted `read_mail` to the mailbox, a reconnect asks for it. |
      */
     409: {
         error: {
@@ -17847,7 +20255,7 @@ export type ListThreadsErrors = {
              */
             requestId?: string;
             /**
-             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             * With `mailbox_revoked` and `mailbox_group_deleted`: What the block, pause or limit applies to.
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
             /**
@@ -17883,7 +20291,11 @@ export type ListThreadsErrors = {
         };
     };
     /**
-     * The query exceeded the read timeout. `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
+     * The query exceeded the read timeout.
+     *
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `dependency_unavailable` | A part of InboxCNX does not answer, retry shortly. |
      */
     503: {
         error: {
@@ -17923,17 +20335,17 @@ export type ListThreadsResponses = {
              */
             hasAttachment: boolean;
             /**
-             * When the earliest stored message arrived. `null` while the thread holds no stored mail.
+             * When the earliest stored message arrived. Null while the thread holds no stored mail.
              */
             firstMessageAt: string | null;
             /**
-             * When the latest stored message arrived. `null` while the thread holds no stored mail.
+             * When the latest stored message arrived. Null while the thread holds no stored mail.
              */
             lastMessageAt: string | null;
             lastInboundAt: string | null;
             lastOutboundAt: string | null;
             /**
-             * The `preview` of the thread’s newest stored message. `null` while the thread holds no stored mail.
+             * The `preview` of the thread’s newest stored message. Null while the thread holds no stored mail.
              */
             preview: string | null;
             labels: {
@@ -17949,7 +20361,9 @@ export type ListThreadsResponses = {
                 };
             };
             /**
-             * Your own data on the conversation, such as an assignee or a status: set by the `threadEnrichment` of your enrichment endpoint and by `PATCH /v1/threads/{id}/enrichment`. `null` without any key. Stored only at InboxCNX, never written to the mailbox at the provider. It goes when the mail is no longer stored: a message’s with the message, a thread’s with the thread once its last message is deleted. With retention 0 nothing is stored.
+             * Your own data on the conversation, such as an assignee or a status. Your enrichment endpoint sets it, and so does `PATCH /v1/threads/{id}/enrichment`. Null without any key.
+             *
+             * Stored only at InboxCNX, never written to the mailbox at the provider. A message’s enrichment stays when InboxCNX deletes the stored copy, as long as the mail exists at the provider. If the provider has deleted the mail, it goes with the stored copy. It always goes with the mailbox. A thread’s stays until the mailbox is deleted. What your enrichment endpoint returns for a mail that is not stored reaches you only in its `message.received`.
              */
             threadEnrichment: {
                 [key: string]: unknown;
@@ -17965,7 +20379,7 @@ export type ListThreadsResponses = {
          */
         prevCursor: string | null;
         /**
-         * Present only when requested with `include`. `exact` is false once the count reaches 10000 (or the depth cap of a relevance search); `count` is then that cap.
+         * Present only when requested with `include`. The count stops at 10000 (or the depth cap of a relevance search), and `exact` is then false.
          */
         total?: {
             count: number;
@@ -17980,7 +20394,7 @@ export type QueryThreadsData = {
     body?: {
         filter?: ThreadFilterNode;
         /**
-         * How to sort the results, as an array with exactly one entry: `[{ property, isAscending }]`. A longer array is rejected. `lastMessageAt` is the most recent message, `firstMessageAt` the first one. Omit to sort by most recently active thread first.
+         * How to sort the results, as an array with exactly one entry: `[{ property, isAscending }]`. A longer array is rejected. Threads sort by the time of their most recent message or of their first one. Omit it to get the most recently active thread first.
          */
         sort?: Array<{
             property: 'lastMessageAt' | 'firstMessageAt';
@@ -18012,7 +20426,12 @@ export type QueryThreadsData = {
 
 export type QueryThreadsErrors = {
     /**
-     * Invalid filter tree, malformed cursor, or a tree past the depth/count limit. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
+     * Invalid filter tree, malformed cursor, or a tree past the depth/count limit.
+     *
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `invalid_request` | A parameter or the body is not as described, see `issues`. |
+     * | `unknown_api_version` | `X-InboxCNX-Version` names no version. |
      */
     400: {
         error: {
@@ -18023,7 +20442,7 @@ export type QueryThreadsErrors = {
              */
             requestId?: string;
             /**
-             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             * With `invalid_request`: What is wrong, one entry per problem, each with the path of the field in the request. Empty when the message says it all.
              */
             issues?: Array<{
                 path: Array<string | number>;
@@ -18032,7 +20451,12 @@ export type QueryThreadsErrors = {
         };
     };
     /**
-     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `missing_authorization` | No credential was sent. |
+     * | `invalid_api_key` | It is malformed or unknown. |
+     * | `revoked` | It no longer works. |
+     * | `expired` | It no longer works. |
      */
     401: {
         error: {
@@ -18045,7 +20469,11 @@ export type QueryThreadsErrors = {
         };
     };
     /**
-     * The credential lacks the `read:messages` scope. `access_not_requested`: the access token’s profile does not request `read_mail`
+     * The credential lacks the `read:messages` scope.
+     *
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `access_not_requested` | The access token’s profile does not request `read_mail`. |
      */
     403: {
         error: {
@@ -18056,7 +20484,14 @@ export type QueryThreadsErrors = {
              */
             requestId?: string;
             /**
-             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             * What the block, pause or limit applies to.
+             *
+             * Set with these codes:
+             *
+             * - `blocked`
+             * - `organization_suspended`
+             * - `organization_terminated`
+             * - `application_terminated`
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
             /**
@@ -18066,7 +20501,10 @@ export type QueryThreadsErrors = {
         };
     };
     /**
-     * `mailbox_revoked`: the credential is bound to a revoked mailbox. `access_not_granted`: the end user has not granted `read_mail` to the mailbox, a reconnect asks for it
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `mailbox_revoked` | The credential is bound to a revoked mailbox. |
+     * | `access_not_granted` | The end user has not granted `read_mail` to the mailbox, a reconnect asks for it. |
      */
     409: {
         error: {
@@ -18077,7 +20515,7 @@ export type QueryThreadsErrors = {
              */
             requestId?: string;
             /**
-             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             * With `mailbox_revoked` and `mailbox_group_deleted`: What the block, pause or limit applies to.
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
             /**
@@ -18139,7 +20577,11 @@ export type QueryThreadsErrors = {
         };
     };
     /**
-     * The query exceeded the read timeout. `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
+     * The query exceeded the read timeout.
+     *
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `dependency_unavailable` | A part of InboxCNX does not answer, retry shortly. |
      */
     503: {
         error: {
@@ -18179,17 +20621,17 @@ export type QueryThreadsResponses = {
              */
             hasAttachment: boolean;
             /**
-             * When the earliest stored message arrived. `null` while the thread holds no stored mail.
+             * When the earliest stored message arrived. Null while the thread holds no stored mail.
              */
             firstMessageAt: string | null;
             /**
-             * When the latest stored message arrived. `null` while the thread holds no stored mail.
+             * When the latest stored message arrived. Null while the thread holds no stored mail.
              */
             lastMessageAt: string | null;
             lastInboundAt: string | null;
             lastOutboundAt: string | null;
             /**
-             * The `preview` of the thread’s newest stored message. `null` while the thread holds no stored mail.
+             * The `preview` of the thread’s newest stored message. Null while the thread holds no stored mail.
              */
             preview: string | null;
             labels: {
@@ -18205,7 +20647,9 @@ export type QueryThreadsResponses = {
                 };
             };
             /**
-             * Your own data on the conversation, such as an assignee or a status: set by the `threadEnrichment` of your enrichment endpoint and by `PATCH /v1/threads/{id}/enrichment`. `null` without any key. Stored only at InboxCNX, never written to the mailbox at the provider. It goes when the mail is no longer stored: a message’s with the message, a thread’s with the thread once its last message is deleted. With retention 0 nothing is stored.
+             * Your own data on the conversation, such as an assignee or a status. Your enrichment endpoint sets it, and so does `PATCH /v1/threads/{id}/enrichment`. Null without any key.
+             *
+             * Stored only at InboxCNX, never written to the mailbox at the provider. A message’s enrichment stays when InboxCNX deletes the stored copy, as long as the mail exists at the provider. If the provider has deleted the mail, it goes with the stored copy. It always goes with the mailbox. A thread’s stays until the mailbox is deleted. What your enrichment endpoint returns for a mail that is not stored reaches you only in its `message.received`.
              */
             threadEnrichment: {
                 [key: string]: unknown;
@@ -18221,7 +20665,7 @@ export type QueryThreadsResponses = {
          */
         prevCursor: string | null;
         /**
-         * Present only when requested with `include`. `exact` is false once the count reaches 10000 (or the depth cap of a relevance search); `count` is then that cap.
+         * Present only when requested with `include`. The count stops at 10000 (or the depth cap of a relevance search), and `exact` is then false.
          */
         total?: {
             count: number;
@@ -18258,7 +20702,11 @@ export type ListSimilarThreadsData = {
 
 export type ListSimilarThreadsErrors = {
     /**
-     * `mailbox_not_in_group`: the thread’s mailbox is not a member of the group. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `mailbox_not_in_group` | The thread’s mailbox is not a member of the group. |
+     * | `invalid_request` | A parameter or the body is not as described, see `issues`. |
+     * | `unknown_api_version` | `X-InboxCNX-Version` names no version. |
      */
     400: {
         error: {
@@ -18269,7 +20717,7 @@ export type ListSimilarThreadsErrors = {
              */
             requestId?: string;
             /**
-             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             * With `invalid_request`: What is wrong, one entry per problem, each with the path of the field in the request. Empty when the message says it all.
              */
             issues?: Array<{
                 path: Array<string | number>;
@@ -18278,7 +20726,12 @@ export type ListSimilarThreadsErrors = {
         };
     };
     /**
-     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `missing_authorization` | No credential was sent. |
+     * | `invalid_api_key` | It is malformed or unknown. |
+     * | `revoked` | It no longer works. |
+     * | `expired` | It no longer works. |
      */
     401: {
         error: {
@@ -18291,7 +20744,11 @@ export type ListSimilarThreadsErrors = {
         };
     };
     /**
-     * The credential lacks the `read:messages` scope. `access_not_requested`: the access token’s profile does not request `read_mail`
+     * The credential lacks the `read:messages` scope.
+     *
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `access_not_requested` | The access token’s profile does not request `read_mail`. |
      */
     403: {
         error: {
@@ -18302,7 +20759,14 @@ export type ListSimilarThreadsErrors = {
              */
             requestId?: string;
             /**
-             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             * What the block, pause or limit applies to.
+             *
+             * Set with these codes:
+             *
+             * - `blocked`
+             * - `organization_suspended`
+             * - `organization_terminated`
+             * - `application_terminated`
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
             /**
@@ -18325,7 +20789,10 @@ export type ListSimilarThreadsErrors = {
         };
     };
     /**
-     * `mailbox_revoked`: the credential is bound to a revoked mailbox. `access_not_granted`: the end user has not granted `read_mail` to the mailbox, a reconnect asks for it
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `mailbox_revoked` | The credential is bound to a revoked mailbox. |
+     * | `access_not_granted` | The end user has not granted `read_mail` to the mailbox, a reconnect asks for it. |
      */
     409: {
         error: {
@@ -18336,7 +20803,7 @@ export type ListSimilarThreadsErrors = {
              */
             requestId?: string;
             /**
-             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             * With `mailbox_revoked` and `mailbox_group_deleted`: What the block, pause or limit applies to.
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
             /**
@@ -18372,7 +20839,11 @@ export type ListSimilarThreadsErrors = {
         };
     };
     /**
-     * The query exceeded the read timeout. `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
+     * The query exceeded the read timeout.
+     *
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `dependency_unavailable` | A part of InboxCNX does not answer, retry shortly. |
      */
     503: {
         error: {
@@ -18419,7 +20890,10 @@ export type GetThreadData = {
 
 export type GetThreadErrors = {
     /**
-     * `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `invalid_request` | A parameter or the body is not as described, see `issues`. |
+     * | `unknown_api_version` | `X-InboxCNX-Version` names no version. |
      */
     400: {
         error: {
@@ -18430,7 +20904,7 @@ export type GetThreadErrors = {
              */
             requestId?: string;
             /**
-             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             * With `invalid_request`: What is wrong, one entry per problem, each with the path of the field in the request. Empty when the message says it all.
              */
             issues?: Array<{
                 path: Array<string | number>;
@@ -18439,7 +20913,12 @@ export type GetThreadErrors = {
         };
     };
     /**
-     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `missing_authorization` | No credential was sent. |
+     * | `invalid_api_key` | It is malformed or unknown. |
+     * | `revoked` | It no longer works. |
+     * | `expired` | It no longer works. |
      */
     401: {
         error: {
@@ -18452,7 +20931,11 @@ export type GetThreadErrors = {
         };
     };
     /**
-     * The credential lacks the `read:messages` scope. `access_not_requested`: the access token’s profile does not request `read_mail`
+     * The credential lacks the `read:messages` scope.
+     *
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `access_not_requested` | The access token’s profile does not request `read_mail`. |
      */
     403: {
         error: {
@@ -18463,7 +20946,14 @@ export type GetThreadErrors = {
              */
             requestId?: string;
             /**
-             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             * What the block, pause or limit applies to.
+             *
+             * Set with these codes:
+             *
+             * - `blocked`
+             * - `organization_suspended`
+             * - `organization_terminated`
+             * - `application_terminated`
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
             /**
@@ -18486,7 +20976,10 @@ export type GetThreadErrors = {
         };
     };
     /**
-     * `mailbox_revoked`: the credential is bound to a revoked mailbox. `access_not_granted`: the end user has not granted `read_mail` to the mailbox, a reconnect asks for it
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `mailbox_revoked` | The credential is bound to a revoked mailbox. |
+     * | `access_not_granted` | The end user has not granted `read_mail` to the mailbox, a reconnect asks for it. |
      */
     409: {
         error: {
@@ -18497,7 +20990,7 @@ export type GetThreadErrors = {
              */
             requestId?: string;
             /**
-             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             * With `mailbox_revoked` and `mailbox_group_deleted`: What the block, pause or limit applies to.
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
             /**
@@ -18533,7 +21026,11 @@ export type GetThreadErrors = {
         };
     };
     /**
-     * The query exceeded the read timeout. `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
+     * The query exceeded the read timeout.
+     *
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `dependency_unavailable` | A part of InboxCNX does not answer, retry shortly. |
      */
     503: {
         error: {
@@ -18551,7 +21048,7 @@ export type GetThreadError = GetThreadErrors[keyof GetThreadErrors];
 
 export type GetThreadResponses = {
     /**
-     * The `thread-v1` object. If the requested id was merged away, the survivor’s data is returned with the survivor’s `id`.
+     * The thread. If the requested id was merged away, the survivor’s data is returned with the survivor’s `id`.
      */
     200: {
         id: string;
@@ -18572,17 +21069,17 @@ export type GetThreadResponses = {
          */
         hasAttachment: boolean;
         /**
-         * When the earliest stored message arrived. `null` while the thread holds no stored mail.
+         * When the earliest stored message arrived. Null while the thread holds no stored mail.
          */
         firstMessageAt: string | null;
         /**
-         * When the latest stored message arrived. `null` while the thread holds no stored mail.
+         * When the latest stored message arrived. Null while the thread holds no stored mail.
          */
         lastMessageAt: string | null;
         lastInboundAt: string | null;
         lastOutboundAt: string | null;
         /**
-         * The `preview` of the thread’s newest stored message. `null` while the thread holds no stored mail.
+         * The `preview` of the thread’s newest stored message. Null while the thread holds no stored mail.
          */
         preview: string | null;
         labels: {
@@ -18598,7 +21095,9 @@ export type GetThreadResponses = {
             };
         };
         /**
-         * Your own data on the conversation, such as an assignee or a status: set by the `threadEnrichment` of your enrichment endpoint and by `PATCH /v1/threads/{id}/enrichment`. `null` without any key. Stored only at InboxCNX, never written to the mailbox at the provider. It goes when the mail is no longer stored: a message’s with the message, a thread’s with the thread once its last message is deleted. With retention 0 nothing is stored.
+         * Your own data on the conversation, such as an assignee or a status. Your enrichment endpoint sets it, and so does `PATCH /v1/threads/{id}/enrichment`. Null without any key.
+         *
+         * Stored only at InboxCNX, never written to the mailbox at the provider. A message’s enrichment stays when InboxCNX deletes the stored copy, as long as the mail exists at the provider. If the provider has deleted the mail, it goes with the stored copy. It always goes with the mailbox. A thread’s stays until the mailbox is deleted. What your enrichment endpoint returns for a mail that is not stored reaches you only in its `message.received`.
          */
         threadEnrichment: {
             [key: string]: unknown;
@@ -18617,7 +21116,19 @@ export type QueryAddressesData = {
     body?: {
         filter?: AddressFilterNode;
         /**
-         * How to sort the results, as an array with exactly one entry: `[{ property, isAscending }]`. `lastSeenAt` is the newest mail, `lastSentToAt` the newest sent mail, `messageCount` the number of mails, `name` the display name ignoring case. Addresses without a value sort last in descending order. The address breaks ties. `relevance` puts first the addresses whose start or first name word the first word of `q` begins, then those with much and recent mail: mail sent to an address counts three times, and 30 days since its newest mail weigh as much as 2.7 times fewer mails. It ignores `isAscending` and answers one page without `nextCursor`. Default: `relevance` when the filter has `q`, else `lastSeenAt` descending.
+         * How to sort the results, as an array with exactly one entry: `[{ property, isAscending }]`. By default a filter with a search text sorts by relevance, any other by the newest mail, newest first.
+         *
+         * | Property | Sorts by |
+         * | --- | --- |
+         * | `lastSeenAt` | The newest mail. |
+         * | `lastSentToAt` | The newest sent mail. |
+         * | `messageCount` | The number of mails. |
+         * | `name` | The display name, ignoring case. |
+         * | `relevance` | How well the address fits the search text. |
+         *
+         * Addresses without a value sort last in descending order. The address breaks ties.
+         *
+         * Relevance puts first the addresses whose start or first name word the first word of the search text begins, then those with much and recent mail: mail sent to an address counts three times, and 30 days since its newest mail weigh as much as 2.7 times fewer mails. It ignores `isAscending` and answers one page without `nextCursor`.
          */
         sort?: Array<{
             property: 'lastSeenAt' | 'lastSentToAt' | 'messageCount' | 'name' | 'email' | 'relevance';
@@ -18649,7 +21160,12 @@ export type QueryAddressesData = {
 
 export type QueryAddressesErrors = {
     /**
-     * Invalid filter tree, malformed cursor, or a tree past the depth/count limit. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
+     * Invalid filter tree, malformed cursor, or a tree past the depth/count limit.
+     *
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `invalid_request` | A parameter or the body is not as described, see `issues`. |
+     * | `unknown_api_version` | `X-InboxCNX-Version` names no version. |
      */
     400: {
         error: {
@@ -18660,7 +21176,7 @@ export type QueryAddressesErrors = {
              */
             requestId?: string;
             /**
-             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             * With `invalid_request`: What is wrong, one entry per problem, each with the path of the field in the request. Empty when the message says it all.
              */
             issues?: Array<{
                 path: Array<string | number>;
@@ -18669,7 +21185,12 @@ export type QueryAddressesErrors = {
         };
     };
     /**
-     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `missing_authorization` | No credential was sent. |
+     * | `invalid_api_key` | It is malformed or unknown. |
+     * | `revoked` | It no longer works. |
+     * | `expired` | It no longer works. |
      */
     401: {
         error: {
@@ -18682,7 +21203,11 @@ export type QueryAddressesErrors = {
         };
     };
     /**
-     * The credential lacks the `read:messages` scope. `access_not_requested`: the access token’s profile does not request `read_mail`
+     * The credential lacks the `read:messages` scope.
+     *
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `access_not_requested` | The access token’s profile does not request `read_mail`. |
      */
     403: {
         error: {
@@ -18693,7 +21218,14 @@ export type QueryAddressesErrors = {
              */
             requestId?: string;
             /**
-             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             * What the block, pause or limit applies to.
+             *
+             * Set with these codes:
+             *
+             * - `blocked`
+             * - `organization_suspended`
+             * - `organization_terminated`
+             * - `application_terminated`
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
             /**
@@ -18703,7 +21235,10 @@ export type QueryAddressesErrors = {
         };
     };
     /**
-     * `mailbox_revoked`: the credential is bound to a revoked mailbox. `access_not_granted`: the end user has not granted `read_mail` to the mailbox, a reconnect asks for it
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `mailbox_revoked` | The credential is bound to a revoked mailbox. |
+     * | `access_not_granted` | The end user has not granted `read_mail` to the mailbox, a reconnect asks for it. |
      */
     409: {
         error: {
@@ -18714,7 +21249,7 @@ export type QueryAddressesErrors = {
              */
             requestId?: string;
             /**
-             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             * With `mailbox_revoked` and `mailbox_group_deleted`: What the block, pause or limit applies to.
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
             /**
@@ -18776,7 +21311,11 @@ export type QueryAddressesErrors = {
         };
     };
     /**
-     * The query exceeded the read timeout. `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
+     * The query exceeded the read timeout.
+     *
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `dependency_unavailable` | A part of InboxCNX does not answer, retry shortly. |
      */
     503: {
         error: {
@@ -18807,7 +21346,7 @@ export type QueryAddressesResponses = {
          */
         prevCursor: string | null;
         /**
-         * Present only when requested with `include`. `exact` is false once the count reaches 10000 (or the depth cap of a relevance search); `count` is then that cap.
+         * Present only when requested with `include`. The count stops at 10000 (or the depth cap of a relevance search), and `exact` is then false.
          */
         total?: {
             count: number;
@@ -18835,7 +21374,12 @@ export type PatchMessageEnrichmentData = {
 
 export type PatchMessageEnrichmentErrors = {
     /**
-     * The body is not a JSON object. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
+     * The body is not a JSON object.
+     *
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `invalid_request` | A parameter or the body is not as described, see `issues`. |
+     * | `unknown_api_version` | `X-InboxCNX-Version` names no version. |
      */
     400: {
         error: {
@@ -18846,7 +21390,7 @@ export type PatchMessageEnrichmentErrors = {
              */
             requestId?: string;
             /**
-             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             * With `invalid_request`: What is wrong, one entry per problem, each with the path of the field in the request. Empty when the message says it all.
              */
             issues?: Array<{
                 path: Array<string | number>;
@@ -18855,7 +21399,12 @@ export type PatchMessageEnrichmentErrors = {
         };
     };
     /**
-     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `missing_authorization` | No credential was sent. |
+     * | `invalid_api_key` | It is malformed or unknown. |
+     * | `revoked` | It no longer works. |
+     * | `expired` | It no longer works. |
      */
     401: {
         error: {
@@ -18868,7 +21417,11 @@ export type PatchMessageEnrichmentErrors = {
         };
     };
     /**
-     * The credential lacks the `write:enrichments` scope. `access_not_requested`: the access token’s profile does not request `read_mail`
+     * The credential lacks the `write:enrichments` scope.
+     *
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `access_not_requested` | The access token’s profile does not request `read_mail`. |
      */
     403: {
         error: {
@@ -18879,7 +21432,14 @@ export type PatchMessageEnrichmentErrors = {
              */
             requestId?: string;
             /**
-             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             * What the block, pause or limit applies to.
+             *
+             * Set with these codes:
+             *
+             * - `blocked`
+             * - `organization_suspended`
+             * - `organization_terminated`
+             * - `application_terminated`
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
             /**
@@ -18902,7 +21462,10 @@ export type PatchMessageEnrichmentErrors = {
         };
     };
     /**
-     * `mailbox_revoked`: the mailbox is revoked, its retained mail is read-only. `access_not_granted`: the end user has not granted `read_mail` to the access token’s mailbox
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `mailbox_revoked` | The mailbox is revoked, its retained mail is read-only. |
+     * | `access_not_granted` | The end user has not granted `read_mail` to the access token’s mailbox. |
      */
     409: {
         error: {
@@ -18913,7 +21476,7 @@ export type PatchMessageEnrichmentErrors = {
              */
             requestId?: string;
             /**
-             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             * With `mailbox_revoked` and `mailbox_group_deleted`: What the block, pause or limit applies to.
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
             /**
@@ -18949,7 +21512,7 @@ export type PatchMessageEnrichmentErrors = {
         };
     };
     /**
-     * `invalid_enrichment`: the patch or its result breaks a rule, named in `rule`: `depth`, `key`, `string` or `size`. Nothing is written
+     * `invalid_enrichment`: the patch or its result breaks a rule, named in `rule`: depth, key, string or size. Nothing is written
      */
     422: {
         error: {
@@ -19037,7 +21600,12 @@ export type PatchThreadEnrichmentData = {
 
 export type PatchThreadEnrichmentErrors = {
     /**
-     * The body is not a JSON object. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
+     * The body is not a JSON object.
+     *
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `invalid_request` | A parameter or the body is not as described, see `issues`. |
+     * | `unknown_api_version` | `X-InboxCNX-Version` names no version. |
      */
     400: {
         error: {
@@ -19048,7 +21616,7 @@ export type PatchThreadEnrichmentErrors = {
              */
             requestId?: string;
             /**
-             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             * With `invalid_request`: What is wrong, one entry per problem, each with the path of the field in the request. Empty when the message says it all.
              */
             issues?: Array<{
                 path: Array<string | number>;
@@ -19057,7 +21625,12 @@ export type PatchThreadEnrichmentErrors = {
         };
     };
     /**
-     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `missing_authorization` | No credential was sent. |
+     * | `invalid_api_key` | It is malformed or unknown. |
+     * | `revoked` | It no longer works. |
+     * | `expired` | It no longer works. |
      */
     401: {
         error: {
@@ -19070,7 +21643,11 @@ export type PatchThreadEnrichmentErrors = {
         };
     };
     /**
-     * The credential lacks the `write:enrichments` scope. `access_not_requested`: the access token’s profile does not request `read_mail`
+     * The credential lacks the `write:enrichments` scope.
+     *
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `access_not_requested` | The access token’s profile does not request `read_mail`. |
      */
     403: {
         error: {
@@ -19081,7 +21658,14 @@ export type PatchThreadEnrichmentErrors = {
              */
             requestId?: string;
             /**
-             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             * What the block, pause or limit applies to.
+             *
+             * Set with these codes:
+             *
+             * - `blocked`
+             * - `organization_suspended`
+             * - `organization_terminated`
+             * - `application_terminated`
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
             /**
@@ -19104,7 +21688,10 @@ export type PatchThreadEnrichmentErrors = {
         };
     };
     /**
-     * `mailbox_revoked`: the mailbox is revoked, its retained mail is read-only. `access_not_granted`: the end user has not granted `read_mail` to the access token’s mailbox
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `mailbox_revoked` | The mailbox is revoked, its retained mail is read-only. |
+     * | `access_not_granted` | The end user has not granted `read_mail` to the access token’s mailbox. |
      */
     409: {
         error: {
@@ -19115,7 +21702,7 @@ export type PatchThreadEnrichmentErrors = {
              */
             requestId?: string;
             /**
-             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             * With `mailbox_revoked` and `mailbox_group_deleted`: What the block, pause or limit applies to.
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
             /**
@@ -19151,7 +21738,7 @@ export type PatchThreadEnrichmentErrors = {
         };
     };
     /**
-     * `invalid_enrichment`: the patch or its result breaks a rule, named in `rule`: `depth`, `key`, `string` or `size`. Nothing is written
+     * `invalid_enrichment`: the patch or its result breaks a rule, named in `rule`: depth, key, string or size. Nothing is written
      */
     422: {
         error: {
@@ -19216,7 +21803,9 @@ export type PatchThreadEnrichmentResponses = {
      */
     200: {
         /**
-         * Your own data on the conversation, such as an assignee or a status: set by the `threadEnrichment` of your enrichment endpoint and by `PATCH /v1/threads/{id}/enrichment`. `null` without any key. Stored only at InboxCNX, never written to the mailbox at the provider. It goes when the mail is no longer stored: a message’s with the message, a thread’s with the thread once its last message is deleted. With retention 0 nothing is stored.
+         * Your own data on the conversation, such as an assignee or a status. Your enrichment endpoint sets it, and so does `PATCH /v1/threads/{id}/enrichment`. Null without any key.
+         *
+         * Stored only at InboxCNX, never written to the mailbox at the provider. A message’s enrichment stays when InboxCNX deletes the stored copy, as long as the mail exists at the provider. If the provider has deleted the mail, it goes with the stored copy. It always goes with the mailbox. A thread’s stays until the mailbox is deleted. What your enrichment endpoint returns for a mail that is not stored reaches you only in its `message.received`.
          */
         threadEnrichment: {
             [key: string]: unknown;
@@ -19269,7 +21858,12 @@ export type ListMailboxesData = {
 
 export type ListMailboxesErrors = {
     /**
-     * Invalid query or malformed cursor. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
+     * Invalid query or malformed cursor.
+     *
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `invalid_request` | A parameter or the body is not as described, see `issues`. |
+     * | `unknown_api_version` | `X-InboxCNX-Version` names no version. |
      */
     400: {
         error: {
@@ -19280,7 +21874,7 @@ export type ListMailboxesErrors = {
              */
             requestId?: string;
             /**
-             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             * With `invalid_request`: What is wrong, one entry per problem, each with the path of the field in the request. Empty when the message says it all.
              */
             issues?: Array<{
                 path: Array<string | number>;
@@ -19289,7 +21883,12 @@ export type ListMailboxesErrors = {
         };
     };
     /**
-     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `missing_authorization` | No credential was sent. |
+     * | `invalid_api_key` | It is malformed or unknown. |
+     * | `revoked` | It no longer works. |
+     * | `expired` | It no longer works. |
      */
     401: {
         error: {
@@ -19302,7 +21901,11 @@ export type ListMailboxesErrors = {
         };
     };
     /**
-     * The credential lacks the `read:messages` scope. `mailbox_scoped_credential`: `consentStatus` with a credential of one mailbox, mailbox group or tenant
+     * The credential lacks the `read:messages` scope.
+     *
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `mailbox_scoped_credential` | The consent status was asked for with a credential of one mailbox, mailbox group or tenant. |
      */
     403: {
         error: {
@@ -19313,13 +21916,23 @@ export type ListMailboxesErrors = {
              */
             requestId?: string;
             /**
-             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             * What the block, pause or limit applies to.
+             *
+             * Set with these codes:
+             *
+             * - `blocked`
+             * - `organization_suspended`
+             * - `organization_terminated`
+             * - `application_terminated`
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
     };
     /**
-     * `mailbox_revoked`: the credential is bound to a revoked mailbox. `mailbox_group_deleted`: it is bound to a deleted mailbox group
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `mailbox_revoked` | The credential is bound to a revoked mailbox. |
+     * | `mailbox_group_deleted` | It is bound to a deleted mailbox group. |
      */
     409: {
         error: {
@@ -19330,7 +21943,7 @@ export type ListMailboxesErrors = {
              */
             requestId?: string;
             /**
-             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             * With `mailbox_revoked` and `mailbox_group_deleted`: What the block, pause or limit applies to.
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
@@ -19393,7 +22006,7 @@ export type ListMailboxesResponses = {
          */
         prevCursor: string | null;
         /**
-         * Present only when requested with `include`. `exact` is false once the count reaches 10000 (or the depth cap of a relevance search); `count` is then that cap.
+         * Present only when requested with `include`. The count stops at 10000 (or the depth cap of a relevance search), and `exact` is then false.
          */
         total?: {
             count: number;
@@ -19407,7 +22020,13 @@ export type ListMailboxesResponse = ListMailboxesResponses[keyof ListMailboxesRe
 export type ConnectMailboxData = {
     body: {
         /**
-         * The mail provider. Without it, the provider of a mailbox your organization already reads at this address, otherwise the native provider other mailboxes of the domain use, otherwise the one DNS names for the address (`POST /v1/providers/detect`); a domain that receives mail and names neither Google nor Microsoft is `imap`. Pass it when the detection answers `422 provider_not_detected`.
+         * The mail provider. Without it, the first of these that is known:
+         *
+         * 1. The provider of a mailbox your organization already reads at this address.
+         * 2. The native provider other mailboxes of the domain use.
+         * 3. The one DNS names for the address, as `POST /v1/providers/detect` answers it. A domain that receives mail and names neither Google nor Microsoft is IMAP.
+         *
+         * Pass it when the detection answers `422 provider_not_detected`.
          */
         provider?: 'gmail' | 'm365' | 'imap';
         address: string;
@@ -19428,7 +22047,9 @@ export type ConnectMailboxData = {
          */
         subscribedRoles?: Array<'inbox' | 'sent' | 'archive' | 'drafts' | 'junk' | 'trash'>;
         /**
-         * The end user’s consent, when you collected it yourself. Without it the end user passes the InboxCNX consent page first. On a reconnect it is recorded only where the mailbox’s `consentStatus` is `required`, or `declined` with `renewConsent`, and covers the profile of the mailbox.
+         * The end user’s consent, when you collected it yourself. Without it the end user passes the InboxCNX consent page first.
+         *
+         * On a reconnect it is recorded only where the mailbox’s `consentStatus` is required, or where it is declined and you pass `renewConsent`. It covers the profile of the mailbox.
          */
         consent?: {
             grantedAt: string;
@@ -19439,19 +22060,53 @@ export type ConnectMailboxData = {
          */
         renewConsent?: boolean;
         /**
-         * Where the end user lands when the flow ends, instead of the InboxCNX result page. Must equal one of the application’s `returnUrls` (`PATCH /v1/application`). The result is appended as query parameters:
+         * Where the end user lands when the flow ends, instead of the InboxCNX result page. Must equal one of the application’s return URLs, which `PATCH /v1/application` sets. The result is appended as query parameters:
          *
-         * - `status`: `success`, `error`, `blocked`, `consent_required`, `scope_denied`, `admin_consent_required`, `mailbox_unsupported`, `consent_declined`.
-         * - `reason`, finer than the status: `connected`, `org_denied`, `declined`, `scope_denied`, `consent_required`, `consent_declined`, `blocked`, `proof_mismatch`, `mailbox_unsupported`, `state_invalid`, `provider_error`, `credentials_rejected`, `host_paused`, `unknown`. More statuses and reasons may be added.
-         * - `ref`: a support reference to quote to InboxCNX (`<provider>-<reason>-<code>`), where one exists.
-         * - `mailboxId`: the mailbox, on `success` only.
-         * - `state`: the `state` you passed, unchanged.
+         * | Parameter | Content |
+         * | --- | --- |
+         * | `status` | How the flow ended. |
+         * | `reason` | The same, finer than the status. |
+         * | `ref` | A support reference to quote to InboxCNX (`<provider>-<reason>-<code>`), where one exists. |
+         * | `mailboxId` | The mailbox, on success only. |
+         * | `state` | The state you passed, unchanged. |
          *
-         * What three of the statuses mean:
+         * The statuses:
+         *
+         * ```txt
+         * success
+         * error
+         * blocked
+         * consent_required
+         * scope_denied
+         * admin_consent_required
+         * mailbox_unsupported
+         * consent_declined
+         * ```
+         *
+         * The reasons:
+         *
+         * ```txt
+         * connected
+         * org_denied
+         * declined
+         * scope_denied
+         * consent_required
+         * consent_declined
+         * blocked
+         * proof_mismatch
+         * mailbox_unsupported
+         * state_invalid
+         * provider_error
+         * credentials_rejected
+         * host_paused
+         * unknown
+         * ```
+         *
+         * More statuses and reasons may be added. What three of the statuses mean:
          *
          * - `admin_consent_required`: only an administrator of the end user’s organization may approve InboxCNX. For Microsoft 365, send the administrator to `/connections/admin-consent/m365` on the InboxCNX API host, then connect again.
          * - `mailbox_unsupported`: the account has no mailbox the provider serves through its API.
-         * - `consent_declined`: the end user declined a longer retention or more access. The mailbox stays connected as before. When the connection had to be restored, the login follows and ends with `success` and the reason `consent_declined`.
+         * - `consent_declined`: the end user declined a longer retention or more access. The mailbox stays connected as before. When the connection had to be restored, the login follows and ends with the status success and this as the reason.
          *
          * Not every flow returns: one that ends on the provider’s own error page, on an expired or already used link or in another browser stays there. Rely on `mailbox.created`.
          */
@@ -19474,7 +22129,14 @@ export type ConnectMailboxData = {
 
 export type ConnectMailboxErrors = {
     /**
-     * Invalid body, unsupported provider, or a `returnUrl` the application has not registered. `external_tenant_id_required`: a Whitelabel application connects a mailbox only with `externalTenantId`. `external_tenant_id_not_allowed`: a Direct application has no tenants. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
+     * Invalid body, unsupported provider, or a `returnUrl` the application has not registered.
+     *
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `external_tenant_id_required` | A Whitelabel application connects a mailbox only with `externalTenantId`. |
+     * | `external_tenant_id_not_allowed` | A Direct application has no tenants. |
+     * | `invalid_request` | A parameter or the body is not as described, see `issues`. |
+     * | `unknown_api_version` | `X-InboxCNX-Version` names no version. |
      */
     400: {
         error: {
@@ -19485,7 +22147,7 @@ export type ConnectMailboxErrors = {
              */
             requestId?: string;
             /**
-             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             * With `invalid_request`: What is wrong, one entry per problem, each with the path of the field in the request. Empty when the message says it all.
              */
             issues?: Array<{
                 path: Array<string | number>;
@@ -19494,7 +22156,12 @@ export type ConnectMailboxErrors = {
         };
     };
     /**
-     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `missing_authorization` | No credential was sent. |
+     * | `invalid_api_key` | It is malformed or unknown. |
+     * | `revoked` | It no longer works. |
+     * | `expired` | It no longer works. |
      */
     401: {
         error: {
@@ -19518,7 +22185,14 @@ export type ConnectMailboxErrors = {
              */
             requestId?: string;
             /**
-             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             * What the block, pause or limit applies to.
+             *
+             * Set with these codes:
+             *
+             * - `blocked`
+             * - `organization_suspended`
+             * - `organization_terminated`
+             * - `application_terminated`
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
             /**
@@ -19552,7 +22226,7 @@ export type ConnectMailboxErrors = {
              */
             requestId?: string;
             /**
-             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             * With `mailbox_revoked` and `mailbox_group_deleted`: What the block, pause or limit applies to.
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
@@ -19584,7 +22258,10 @@ export type ConnectMailboxErrors = {
         };
     };
     /**
-     * `provider_not_detected`: no `provider` was passed, and the DNS lookup of the address failed or names both Google and Microsoft. Connect again with `provider`. `mail_domain_not_found`: the domain of the address does not exist or receives no mail.
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `provider_not_detected` | No `provider` was passed, and the DNS lookup of the address failed or names both Google and Microsoft. Connect again with `provider`. |
+     * | `mail_domain_not_found` | The domain of the address does not exist or receives no mail. |
      */
     422: {
         error: {
@@ -19641,7 +22318,7 @@ export type ConnectMailboxError = ConnectMailboxErrors[keyof ConnectMailboxError
 
 export type ConnectMailboxResponses = {
     /**
-     * `redirect`: send the end user to `url`. `connected`: the new mailbox, on a provider account your application already reads. An account another application connected answers `redirect`, like an unknown one.
+     * Send the end user to the returned URL (`redirect`), or go on with the new mailbox (`connected`), on a provider account your application already reads. An account another application connected answers with a redirect, like an unknown one.
      */
     200: ({
         result: 'redirect';
@@ -19678,7 +22355,13 @@ export type RevokeMailboxData = {
 
 export type RevokeMailboxErrors = {
     /**
-     * Invalid query. `external_actor_not_allowed`: a lock takes `externalActorId` only with an API key. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
+     * Invalid query.
+     *
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `external_actor_not_allowed` | `externalActorId` is accepted only with an API key. |
+     * | `invalid_request` | A parameter or the body is not as described, see `issues`. |
+     * | `unknown_api_version` | `X-InboxCNX-Version` names no version. |
      */
     400: {
         error: {
@@ -19689,7 +22372,7 @@ export type RevokeMailboxErrors = {
              */
             requestId?: string;
             /**
-             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             * With `invalid_request`: What is wrong, one entry per problem, each with the path of the field in the request. Empty when the message says it all.
              */
             issues?: Array<{
                 path: Array<string | number>;
@@ -19698,7 +22381,12 @@ export type RevokeMailboxErrors = {
         };
     };
     /**
-     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `missing_authorization` | No credential was sent. |
+     * | `invalid_api_key` | It is malformed or unknown. |
+     * | `revoked` | It no longer works. |
+     * | `expired` | It no longer works. |
      */
     401: {
         error: {
@@ -19711,7 +22399,7 @@ export type RevokeMailboxErrors = {
         };
     };
     /**
-     * The credential lacks the `write:mailboxes` scope, or with `deleteLocked` the `bypass:lock` scope
+     * The credential lacks the `write:mailboxes` scope, or the `bypass:lock` scope to delete locked mail too
      */
     403: {
         error: {
@@ -19722,7 +22410,14 @@ export type RevokeMailboxErrors = {
              */
             requestId?: string;
             /**
-             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             * What the block, pause or limit applies to.
+             *
+             * Set with these codes:
+             *
+             * - `blocked`
+             * - `organization_suspended`
+             * - `organization_terminated`
+             * - `application_terminated`
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
@@ -19741,7 +22436,10 @@ export type RevokeMailboxErrors = {
         };
     };
     /**
-     * `mailbox_revoked`: the credential is bound to a revoked mailbox. `mailbox_group_deleted`: it is bound to a deleted mailbox group
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `mailbox_revoked` | The credential is bound to a revoked mailbox. |
+     * | `mailbox_group_deleted` | It is bound to a deleted mailbox group. |
      */
     409: {
         error: {
@@ -19752,7 +22450,7 @@ export type RevokeMailboxErrors = {
              */
             requestId?: string;
             /**
-             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             * With `mailbox_revoked` and `mailbox_group_deleted`: What the block, pause or limit applies to.
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
@@ -19834,7 +22532,12 @@ export type GetMailboxData = {
 
 export type GetMailboxErrors = {
     /**
-     * Invalid id. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
+     * Invalid id.
+     *
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `invalid_request` | A parameter or the body is not as described, see `issues`. |
+     * | `unknown_api_version` | `X-InboxCNX-Version` names no version. |
      */
     400: {
         error: {
@@ -19845,7 +22548,7 @@ export type GetMailboxErrors = {
              */
             requestId?: string;
             /**
-             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             * With `invalid_request`: What is wrong, one entry per problem, each with the path of the field in the request. Empty when the message says it all.
              */
             issues?: Array<{
                 path: Array<string | number>;
@@ -19854,7 +22557,12 @@ export type GetMailboxErrors = {
         };
     };
     /**
-     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `missing_authorization` | No credential was sent. |
+     * | `invalid_api_key` | It is malformed or unknown. |
+     * | `revoked` | It no longer works. |
+     * | `expired` | It no longer works. |
      */
     401: {
         error: {
@@ -19878,7 +22586,14 @@ export type GetMailboxErrors = {
              */
             requestId?: string;
             /**
-             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             * What the block, pause or limit applies to.
+             *
+             * Set with these codes:
+             *
+             * - `blocked`
+             * - `organization_suspended`
+             * - `organization_terminated`
+             * - `application_terminated`
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
@@ -19897,7 +22612,10 @@ export type GetMailboxErrors = {
         };
     };
     /**
-     * `mailbox_revoked`: the credential is bound to a revoked mailbox. `mailbox_group_deleted`: it is bound to a deleted mailbox group
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `mailbox_revoked` | The credential is bound to a revoked mailbox. |
+     * | `mailbox_group_deleted` | It is bound to a deleted mailbox group. |
      */
     409: {
         error: {
@@ -19908,7 +22626,7 @@ export type GetMailboxErrors = {
              */
             requestId?: string;
             /**
-             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             * With `mailbox_revoked` and `mailbox_group_deleted`: What the block, pause or limit applies to.
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
@@ -19969,7 +22687,7 @@ export type UpdateMailboxData = {
     body: {
         profileKey?: string;
         /**
-         * A consent you collected yourself. It covers the retention of the profile the mailbox ends up on, the current one without `profileKey`. Ignored when the consent on record covers it already. Refused with `409 consent_declined` when `grantedAt` lies before the end user’s decline. Never adds access: that takes the end user’s login through `POST /v1/mailboxes`.
+         * A consent you collected yourself. It covers the retention of the profile the mailbox ends up on, the current one without a new profile. Ignored when the consent on record covers it already. Refused with `409 consent_declined` when it was granted before the end user’s decline. Never adds access: that takes the end user’s login through `POST /v1/mailboxes`.
          */
         consent?: {
             grantedAt: string;
@@ -19977,7 +22695,7 @@ export type UpdateMailboxData = {
         };
         paused?: boolean;
         /**
-         * The mailbox’s own folders, replacing the application’s `subscribedRoles`. `null` follows the application’s again, `[]` subscribes no folder, so only `subscribedLabels` pick mail.
+         * The mailbox’s own folders, replacing the application’s. Null follows the application’s again. An empty list subscribes no folder, so only the subscribed labels pick mail.
          */
         subscribedRoles?: Array<'inbox' | 'sent' | 'archive' | 'drafts' | 'junk' | 'trash'> | null;
         /**
@@ -20000,7 +22718,14 @@ export type UpdateMailboxData = {
 
 export type UpdateMailboxErrors = {
     /**
-     * Invalid body. `empty_filter`: no folder and no label. `unknown_labels`: `labels` lists the ids the mailbox does not have. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
+     * Invalid body.
+     *
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `empty_filter` | No folder and no label. |
+     * | `unknown_labels` | `labels` lists the ids the mailbox does not have. |
+     * | `invalid_request` | A parameter or the body is not as described, see `issues`. |
+     * | `unknown_api_version` | `X-InboxCNX-Version` names no version. |
      */
     400: {
         error: {
@@ -20011,7 +22736,7 @@ export type UpdateMailboxErrors = {
              */
             requestId?: string;
             /**
-             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             * With `invalid_request`: What is wrong, one entry per problem, each with the path of the field in the request. Empty when the message says it all.
              */
             issues?: Array<{
                 path: Array<string | number>;
@@ -20024,7 +22749,12 @@ export type UpdateMailboxErrors = {
         };
     };
     /**
-     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `missing_authorization` | No credential was sent. |
+     * | `invalid_api_key` | It is malformed or unknown. |
+     * | `revoked` | It no longer works. |
+     * | `expired` | It no longer works. |
      */
     401: {
         error: {
@@ -20048,7 +22778,14 @@ export type UpdateMailboxErrors = {
              */
             requestId?: string;
             /**
-             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             * What the block, pause or limit applies to.
+             *
+             * Set with these codes:
+             *
+             * - `blocked`
+             * - `organization_suspended`
+             * - `organization_terminated`
+             * - `application_terminated`
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
@@ -20067,7 +22804,14 @@ export type UpdateMailboxErrors = {
         };
     };
     /**
-     * The mailbox is revoked, the profile is archived, the switch weakens a compliance lock (`profile_lock_compliance`), or the mailbox is under a legal hold and the profile has retention zero (`mailbox_legal_hold`). `consent_declined`: the end user declined after the `consent` was granted. `connection_unreadable`: the connection cannot be asked for its labels
+     * The mailbox is revoked or the profile is archived.
+     *
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `profile_lock_compliance` | The switch weakens a compliance lock. |
+     * | `mailbox_legal_hold` | The mailbox is under a legal hold and the profile has retention zero. |
+     * | `consent_declined` | The end user declined after the consent was granted. |
+     * | `connection_unreadable` | The connection cannot be asked for its labels. |
      */
     409: {
         error: {
@@ -20078,7 +22822,7 @@ export type UpdateMailboxErrors = {
              */
             requestId?: string;
             /**
-             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             * With `mailbox_revoked` and `mailbox_group_deleted`: What the block, pause or limit applies to.
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
             /**
@@ -20140,7 +22884,10 @@ export type UpdateMailboxErrors = {
         };
     };
     /**
-     * `provider_rate_limited`: the provider throttles the mailbox. Retry after `Retry-After` seconds. `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `provider_rate_limited` | The provider throttles the mailbox. Retry after `Retry-After` seconds. |
+     * | `dependency_unavailable` | A part of InboxCNX does not answer, retry shortly. |
      */
     503: {
         error: {
@@ -20174,7 +22921,7 @@ export type UpdateMailboxResponses = {
          */
         missingAccess: Array<'read_mail' | 'change_mail' | 'send_mail' | (string & {})>;
         /**
-         * The mailbox’s own folders, or `null` when it follows the application’s.
+         * The mailbox’s own folders, or null when it follows the application’s.
          */
         subscribedRoles: Array<string> | null;
         subscribedLabels: Array<string>;
@@ -20219,7 +22966,13 @@ export type CreateAccessTokenData = {
 
 export type CreateAccessTokenErrors = {
     /**
-     * Not exactly one of `mailboxId`, `mailboxGroupId` and `externalTenantId`, or `scopes` is empty or names an unknown scope. `external_tenant_id_not_allowed`: a Direct application has no tenants, and a bound key mints no tenant token. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
+     * Not exactly one of mailbox, mailbox group and tenant is named, or `scopes` is empty or names an unknown scope.
+     *
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `external_tenant_id_not_allowed` | A Direct application has no tenants, and a bound key mints no tenant token. |
+     * | `invalid_request` | A parameter or the body is not as described, see `issues`. |
+     * | `unknown_api_version` | `X-InboxCNX-Version` names no version. |
      */
     400: {
         error: {
@@ -20230,7 +22983,7 @@ export type CreateAccessTokenErrors = {
              */
             requestId?: string;
             /**
-             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             * With `invalid_request`: What is wrong, one entry per problem, each with the path of the field in the request. Empty when the message says it all.
              */
             issues?: Array<{
                 path: Array<string | number>;
@@ -20239,7 +22992,12 @@ export type CreateAccessTokenErrors = {
         };
     };
     /**
-     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `missing_authorization` | No credential was sent. |
+     * | `invalid_api_key` | It is malformed or unknown. |
+     * | `revoked` | It no longer works. |
+     * | `expired` | It no longer works. |
      */
     401: {
         error: {
@@ -20252,7 +23010,11 @@ export type CreateAccessTokenErrors = {
         };
     };
     /**
-     * `insufficient_scope`: the credential lacks `read:messages` or one of the asked `scopes`, or a scope is not one an access token can carry. `access_token_chaining`: a mailbox or group token mints, or a token asks for a tenant token. `application_terminated`: a group or tenant token after the termination of the application
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `insufficient_scope` | The credential lacks `read:messages` or one of the asked scopes, or a scope is not one an access token can carry. |
+     * | `access_token_chaining` | A mailbox or group token mints, or a token asks for a tenant token. |
+     * | `application_terminated` | A group or tenant token after the termination of the application. |
      */
     403: {
         error: {
@@ -20263,7 +23025,14 @@ export type CreateAccessTokenErrors = {
              */
             requestId?: string;
             /**
-             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             * What the block, pause or limit applies to.
+             *
+             * Set with these codes:
+             *
+             * - `blocked`
+             * - `organization_suspended`
+             * - `organization_terminated`
+             * - `application_terminated`
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
@@ -20282,7 +23051,10 @@ export type CreateAccessTokenErrors = {
         };
     };
     /**
-     * `mailbox_not_active`: the mailbox is not active. `mailbox_group_deleted`
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `mailbox_not_active` | The mailbox is not active. |
+     * | `mailbox_group_deleted` | The mailbox group is deleted. |
      */
     409: {
         error: {
@@ -20293,7 +23065,7 @@ export type CreateAccessTokenErrors = {
              */
             requestId?: string;
             /**
-             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             * With `mailbox_revoked` and `mailbox_group_deleted`: What the block, pause or limit applies to.
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
@@ -20383,7 +23155,7 @@ export type CreateAccessTokenResponses = {
          */
         mailboxGroupId?: string;
         /**
-         * Only for a token of a tenant.
+         * Only for a token of a tenant, and on `GET /v1/me` for one minted with it.
          */
         externalTenantId?: string;
         scopes: Array<string>;
@@ -20409,7 +23181,10 @@ export type ListMailboxLabelsData = {
 
 export type ListMailboxLabelsErrors = {
     /**
-     * `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `invalid_request` | A parameter or the body is not as described, see `issues`. |
+     * | `unknown_api_version` | `X-InboxCNX-Version` names no version. |
      */
     400: {
         error: {
@@ -20420,7 +23195,7 @@ export type ListMailboxLabelsErrors = {
              */
             requestId?: string;
             /**
-             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             * With `invalid_request`: What is wrong, one entry per problem, each with the path of the field in the request. Empty when the message says it all.
              */
             issues?: Array<{
                 path: Array<string | number>;
@@ -20429,7 +23204,12 @@ export type ListMailboxLabelsErrors = {
         };
     };
     /**
-     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `missing_authorization` | No credential was sent. |
+     * | `invalid_api_key` | It is malformed or unknown. |
+     * | `revoked` | It no longer works. |
+     * | `expired` | It no longer works. |
      */
     401: {
         error: {
@@ -20453,7 +23233,14 @@ export type ListMailboxLabelsErrors = {
              */
             requestId?: string;
             /**
-             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             * What the block, pause or limit applies to.
+             *
+             * Set with these codes:
+             *
+             * - `blocked`
+             * - `organization_suspended`
+             * - `organization_terminated`
+             * - `application_terminated`
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
@@ -20472,7 +23259,10 @@ export type ListMailboxLabelsErrors = {
         };
     };
     /**
-     * `mailbox_revoked`: the mailbox is revoked. `connection_unreadable`: the connection cannot be asked for its labels
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `mailbox_revoked` | The mailbox is revoked. |
+     * | `connection_unreadable` | The connection cannot be asked for its labels. |
      */
     409: {
         error: {
@@ -20483,7 +23273,7 @@ export type ListMailboxLabelsErrors = {
              */
             requestId?: string;
             /**
-             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             * With `mailbox_revoked` and `mailbox_group_deleted`: What the block, pause or limit applies to.
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
@@ -20515,7 +23305,10 @@ export type ListMailboxLabelsErrors = {
         };
     };
     /**
-     * `provider_rate_limited`: the provider throttles the mailbox. Retry after `Retry-After` seconds. `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `provider_rate_limited` | The provider throttles the mailbox. Retry after `Retry-After` seconds. |
+     * | `dependency_unavailable` | A part of InboxCNX does not answer, retry shortly. |
      */
     503: {
         error: {
@@ -20538,12 +23331,12 @@ export type ListMailboxLabelsResponses = {
     200: {
         system: {
             /**
-             * The roles this mailbox has, the ones a subscription or a `move` can use. Gmail and M365 have all of them. An IMAP mailbox may lack `archive`, `junk` or `trash`; its list fills on the first sync.
+             * The roles this mailbox has, the ones a subscription or a move can use. Gmail and M365 have all of them. An IMAP mailbox may lack the archive, junk or trash. Its list fills on the first sync.
              */
             available: Array<string>;
             applicationDefault: Array<string>;
             /**
-             * The mailbox’s own folders, or `null` when it follows the application’s.
+             * The mailbox’s own folders, or null when it follows the application’s.
              */
             subscribedRoles: Array<string> | null;
             /**
@@ -20570,7 +23363,7 @@ export type ListMailboxLabelsResponses = {
              */
             type: 'user' | 'category' | (string & {});
             /**
-             * Which axis changes it: a `folder` is a place for `move`, a `tag` is set through `labels`. Gmail labels and category tabs are tags. M365 folders are folders, M365 categories are tags. IMAP folders are folders, IMAP keywords are tags. `null` only when `missing` is true.
+             * Which change applies to it: a `folder` is a place to move a mail to, a `tag` is added and removed as a label. Gmail labels and category tabs are tags. M365 folders are folders, M365 categories are tags. IMAP folders are folders, IMAP keywords are tags. Null only for a missing one.
              */
             kind: 'folder' | 'tag' | (string & {}) | null;
             subscribed: boolean;
@@ -20601,7 +23394,10 @@ export type CancelBackfillData = {
 
 export type CancelBackfillErrors = {
     /**
-     * `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `invalid_request` | A parameter or the body is not as described, see `issues`. |
+     * | `unknown_api_version` | `X-InboxCNX-Version` names no version. |
      */
     400: {
         error: {
@@ -20612,7 +23408,7 @@ export type CancelBackfillErrors = {
              */
             requestId?: string;
             /**
-             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             * With `invalid_request`: What is wrong, one entry per problem, each with the path of the field in the request. Empty when the message says it all.
              */
             issues?: Array<{
                 path: Array<string | number>;
@@ -20621,7 +23417,12 @@ export type CancelBackfillErrors = {
         };
     };
     /**
-     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `missing_authorization` | No credential was sent. |
+     * | `invalid_api_key` | It is malformed or unknown. |
+     * | `revoked` | It no longer works. |
+     * | `expired` | It no longer works. |
      */
     401: {
         error: {
@@ -20645,7 +23446,14 @@ export type CancelBackfillErrors = {
              */
             requestId?: string;
             /**
-             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             * What the block, pause or limit applies to.
+             *
+             * Set with these codes:
+             *
+             * - `blocked`
+             * - `organization_suspended`
+             * - `organization_terminated`
+             * - `application_terminated`
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
@@ -20664,7 +23472,10 @@ export type CancelBackfillErrors = {
         };
     };
     /**
-     * `mailbox_revoked`: the credential is bound to a revoked mailbox. `mailbox_group_deleted`: it is bound to a deleted mailbox group
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `mailbox_revoked` | The credential is bound to a revoked mailbox. |
+     * | `mailbox_group_deleted` | It is bound to a deleted mailbox group. |
      */
     409: {
         error: {
@@ -20675,7 +23486,7 @@ export type CancelBackfillErrors = {
              */
             requestId?: string;
             /**
-             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             * With `mailbox_revoked` and `mailbox_group_deleted`: What the block, pause or limit applies to.
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
@@ -20749,7 +23560,10 @@ export type GetBackfillData = {
 
 export type GetBackfillErrors = {
     /**
-     * `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `invalid_request` | A parameter or the body is not as described, see `issues`. |
+     * | `unknown_api_version` | `X-InboxCNX-Version` names no version. |
      */
     400: {
         error: {
@@ -20760,7 +23574,7 @@ export type GetBackfillErrors = {
              */
             requestId?: string;
             /**
-             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             * With `invalid_request`: What is wrong, one entry per problem, each with the path of the field in the request. Empty when the message says it all.
              */
             issues?: Array<{
                 path: Array<string | number>;
@@ -20769,7 +23583,12 @@ export type GetBackfillErrors = {
         };
     };
     /**
-     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `missing_authorization` | No credential was sent. |
+     * | `invalid_api_key` | It is malformed or unknown. |
+     * | `revoked` | It no longer works. |
+     * | `expired` | It no longer works. |
      */
     401: {
         error: {
@@ -20793,7 +23612,14 @@ export type GetBackfillErrors = {
              */
             requestId?: string;
             /**
-             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             * What the block, pause or limit applies to.
+             *
+             * Set with these codes:
+             *
+             * - `blocked`
+             * - `organization_suspended`
+             * - `organization_terminated`
+             * - `application_terminated`
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
@@ -20812,7 +23638,10 @@ export type GetBackfillErrors = {
         };
     };
     /**
-     * `mailbox_revoked`: the credential is bound to a revoked mailbox. `mailbox_group_deleted`: it is bound to a deleted mailbox group
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `mailbox_revoked` | The credential is bound to a revoked mailbox. |
+     * | `mailbox_group_deleted` | It is bound to a deleted mailbox group. |
      */
     409: {
         error: {
@@ -20823,7 +23652,7 @@ export type GetBackfillErrors = {
              */
             requestId?: string;
             /**
-             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             * With `mailbox_revoked` and `mailbox_group_deleted`: What the block, pause or limit applies to.
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
@@ -20887,7 +23716,7 @@ export type GetBackfillResponses = {
         roles: Array<string> | null;
         labels: Array<string> | null;
         /**
-         * In `mailbox.backfill_completed` always `done` or `cancelled`.
+         * In `mailbox.backfill_completed` always done or cancelled.
          */
         status: 'running' | 'done' | 'cancelled' | (string & {});
         /**
@@ -20914,7 +23743,7 @@ export type GetBackfillResponses = {
          */
         published: number;
         /**
-         * The number expected for `listed`: progress is `listed / estimatedMessages`. `null` without an exact count.
+         * The number expected for `listed`: the two together give the progress. Null without an exact count.
          */
         estimatedMessages: number | null;
         /**
@@ -20922,11 +23751,11 @@ export type GetBackfillResponses = {
          */
         messagesPerMinute: number;
         /**
-         * The measured rate in listed mail per minute. `null` before the first minute has passed.
+         * The measured rate in listed mail per minute. Null before the first minute has passed.
          */
         observedPerMinute: number | null;
         /**
-         * End of the last measured minute. `null` before that.
+         * End of the last measured minute. Null before that.
          */
         lastProgressAt: string | null;
         createdAt: string;
@@ -20968,7 +23797,13 @@ export type StartBackfillData = {
 
 export type StartBackfillErrors = {
     /**
-     * Invalid range. `invalid_subset`: `roles` or `labels` name something outside the mailbox’s filter, or nothing. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
+     * Invalid range.
+     *
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `invalid_subset` | `roles` or `labels` name something outside the mailbox’s filter, or nothing. |
+     * | `invalid_request` | A parameter or the body is not as described, see `issues`. |
+     * | `unknown_api_version` | `X-InboxCNX-Version` names no version. |
      */
     400: {
         error: {
@@ -20979,7 +23814,7 @@ export type StartBackfillErrors = {
              */
             requestId?: string;
             /**
-             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             * With `invalid_request`: What is wrong, one entry per problem, each with the path of the field in the request. Empty when the message says it all.
              */
             issues?: Array<{
                 path: Array<string | number>;
@@ -20988,7 +23823,12 @@ export type StartBackfillErrors = {
         };
     };
     /**
-     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `missing_authorization` | No credential was sent. |
+     * | `invalid_api_key` | It is malformed or unknown. |
+     * | `revoked` | It no longer works. |
+     * | `expired` | It no longer works. |
      */
     401: {
         error: {
@@ -21001,7 +23841,11 @@ export type StartBackfillErrors = {
         };
     };
     /**
-     * The credential lacks the `write:mailboxes` scope. `access_not_requested`: the mailbox’s profile does not request `read_mail`
+     * The credential lacks the `write:mailboxes` scope.
+     *
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `access_not_requested` | The mailbox’s profile does not request `read_mail`. |
      */
     403: {
         error: {
@@ -21012,7 +23856,14 @@ export type StartBackfillErrors = {
              */
             requestId?: string;
             /**
-             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             * What the block, pause or limit applies to.
+             *
+             * Set with these codes:
+             *
+             * - `blocked`
+             * - `organization_suspended`
+             * - `organization_terminated`
+             * - `application_terminated`
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
             /**
@@ -21035,7 +23886,11 @@ export type StartBackfillErrors = {
         };
     };
     /**
-     * `backfill_running`: a history backfill is already running. `mailbox_not_processed`: the mailbox is revoked, paused or blocked, or its connection needs a reconnect. `access_not_granted`: the end user has not granted `read_mail`; a reconnect asks for it
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `backfill_running` | A history backfill is already running. |
+     * | `mailbox_not_processed` | The mailbox is revoked, paused or blocked, or its connection needs a reconnect. |
+     * | `access_not_granted` | The end user has not granted `read_mail`; a reconnect asks for it. |
      */
     409: {
         error: {
@@ -21046,7 +23901,7 @@ export type StartBackfillErrors = {
              */
             requestId?: string;
             /**
-             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             * With `mailbox_revoked` and `mailbox_group_deleted`: What the block, pause or limit applies to.
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
             /**
@@ -21153,7 +24008,7 @@ export type StartBackfillResponses = {
         roles: Array<string> | null;
         labels: Array<string> | null;
         /**
-         * In `mailbox.backfill_completed` always `done` or `cancelled`.
+         * In `mailbox.backfill_completed` always done or cancelled.
          */
         status: 'running' | 'done' | 'cancelled' | (string & {});
         /**
@@ -21180,7 +24035,7 @@ export type StartBackfillResponses = {
          */
         published: number;
         /**
-         * The number expected for `listed`: progress is `listed / estimatedMessages`. `null` without an exact count.
+         * The number expected for `listed`: the two together give the progress. Null without an exact count.
          */
         estimatedMessages: number | null;
         /**
@@ -21188,11 +24043,11 @@ export type StartBackfillResponses = {
          */
         messagesPerMinute: number;
         /**
-         * The measured rate in listed mail per minute. `null` before the first minute has passed.
+         * The measured rate in listed mail per minute. Null before the first minute has passed.
          */
         observedPerMinute: number | null;
         /**
-         * End of the last measured minute. `null` before that.
+         * End of the last measured minute. Null before that.
          */
         lastProgressAt: string | null;
         createdAt: string;
@@ -21234,7 +24089,14 @@ export type EstimateBackfillData = {
 
 export type EstimateBackfillErrors = {
     /**
-     * Invalid range. `invalid_subset`: `roles` or `labels` name something outside the mailbox’s filter, or nothing. `invalid_cursor`: not a `nextCursor` of this estimate. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
+     * Invalid range.
+     *
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `invalid_subset` | `roles` or `labels` name something outside the mailbox’s filter, or nothing. |
+     * | `invalid_cursor` | Not a `nextCursor` of this estimate. |
+     * | `invalid_request` | A parameter or the body is not as described, see `issues`. |
+     * | `unknown_api_version` | `X-InboxCNX-Version` names no version. |
      */
     400: {
         error: {
@@ -21245,7 +24107,7 @@ export type EstimateBackfillErrors = {
              */
             requestId?: string;
             /**
-             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             * With `invalid_request`: What is wrong, one entry per problem, each with the path of the field in the request. Empty when the message says it all.
              */
             issues?: Array<{
                 path: Array<string | number>;
@@ -21254,7 +24116,12 @@ export type EstimateBackfillErrors = {
         };
     };
     /**
-     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `missing_authorization` | No credential was sent. |
+     * | `invalid_api_key` | It is malformed or unknown. |
+     * | `revoked` | It no longer works. |
+     * | `expired` | It no longer works. |
      */
     401: {
         error: {
@@ -21267,7 +24134,11 @@ export type EstimateBackfillErrors = {
         };
     };
     /**
-     * The credential lacks the `write:mailboxes` scope. `access_not_requested`: the mailbox’s profile does not request `read_mail`
+     * The credential lacks the `write:mailboxes` scope.
+     *
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `access_not_requested` | The mailbox’s profile does not request `read_mail`. |
      */
     403: {
         error: {
@@ -21278,7 +24149,14 @@ export type EstimateBackfillErrors = {
              */
             requestId?: string;
             /**
-             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             * What the block, pause or limit applies to.
+             *
+             * Set with these codes:
+             *
+             * - `blocked`
+             * - `organization_suspended`
+             * - `organization_terminated`
+             * - `application_terminated`
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
             /**
@@ -21301,7 +24179,10 @@ export type EstimateBackfillErrors = {
         };
     };
     /**
-     * `mailbox_not_processed`: the mailbox is revoked, paused or blocked, or its connection needs a reconnect. `access_not_granted`: the end user has not granted `read_mail`; a reconnect asks for it
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `mailbox_not_processed` | The mailbox is revoked, paused or blocked, or its connection needs a reconnect. |
+     * | `access_not_granted` | The end user has not granted `read_mail`; a reconnect asks for it. |
      */
     409: {
         error: {
@@ -21312,7 +24193,7 @@ export type EstimateBackfillErrors = {
              */
             requestId?: string;
             /**
-             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             * With `mailbox_revoked` and `mailbox_group_deleted`: What the block, pause or limit applies to.
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
             /**
@@ -21361,7 +24242,11 @@ export type EstimateBackfillErrors = {
         };
     };
     /**
-     * `provider_rate_limited`: the provider throttles the mailbox, or another request to it is running. `provider_unavailable`: the provider or its login did not answer, or the connection is still being set up. Retry after `Retry-After` seconds. `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `provider_rate_limited` | The provider throttles the mailbox, or another request to it is running. |
+     * | `provider_unavailable` | The provider or its login did not answer, or the connection is still being set up. Retry after `Retry-After` seconds. |
+     * | `dependency_unavailable` | A part of InboxCNX does not answer, retry shortly. |
      */
     503: {
         error: {
@@ -21424,7 +24309,12 @@ export type ListBackfillsData = {
 
 export type ListBackfillsErrors = {
     /**
-     * Malformed cursor. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
+     * Malformed cursor.
+     *
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `invalid_request` | A parameter or the body is not as described, see `issues`. |
+     * | `unknown_api_version` | `X-InboxCNX-Version` names no version. |
      */
     400: {
         error: {
@@ -21435,7 +24325,7 @@ export type ListBackfillsErrors = {
              */
             requestId?: string;
             /**
-             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             * With `invalid_request`: What is wrong, one entry per problem, each with the path of the field in the request. Empty when the message says it all.
              */
             issues?: Array<{
                 path: Array<string | number>;
@@ -21444,7 +24334,12 @@ export type ListBackfillsErrors = {
         };
     };
     /**
-     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `missing_authorization` | No credential was sent. |
+     * | `invalid_api_key` | It is malformed or unknown. |
+     * | `revoked` | It no longer works. |
+     * | `expired` | It no longer works. |
      */
     401: {
         error: {
@@ -21468,13 +24363,23 @@ export type ListBackfillsErrors = {
              */
             requestId?: string;
             /**
-             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             * What the block, pause or limit applies to.
+             *
+             * Set with these codes:
+             *
+             * - `blocked`
+             * - `organization_suspended`
+             * - `organization_terminated`
+             * - `application_terminated`
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
     };
     /**
-     * `mailbox_revoked`: the credential is bound to a revoked mailbox. `mailbox_group_deleted`: it is bound to a deleted mailbox group
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `mailbox_revoked` | The credential is bound to a revoked mailbox. |
+     * | `mailbox_group_deleted` | It is bound to a deleted mailbox group. |
      */
     409: {
         error: {
@@ -21485,7 +24390,7 @@ export type ListBackfillsErrors = {
              */
             requestId?: string;
             /**
-             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             * With `mailbox_revoked` and `mailbox_group_deleted`: What the block, pause or limit applies to.
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
@@ -21550,7 +24455,7 @@ export type ListBackfillsResponses = {
             roles: Array<string> | null;
             labels: Array<string> | null;
             /**
-             * In `mailbox.backfill_completed` always `done` or `cancelled`.
+             * In `mailbox.backfill_completed` always done or cancelled.
              */
             status: 'running' | 'done' | 'cancelled' | (string & {});
             /**
@@ -21577,7 +24482,7 @@ export type ListBackfillsResponses = {
              */
             published: number;
             /**
-             * The number expected for `listed`: progress is `listed / estimatedMessages`. `null` without an exact count.
+             * The number expected for `listed`: the two together give the progress. Null without an exact count.
              */
             estimatedMessages: number | null;
             /**
@@ -21585,11 +24490,11 @@ export type ListBackfillsResponses = {
              */
             messagesPerMinute: number;
             /**
-             * The measured rate in listed mail per minute. `null` before the first minute has passed.
+             * The measured rate in listed mail per minute. Null before the first minute has passed.
              */
             observedPerMinute: number | null;
             /**
-             * End of the last measured minute. `null` before that.
+             * End of the last measured minute. Null before that.
              */
             lastProgressAt: string | null;
             createdAt: string;
@@ -21604,7 +24509,7 @@ export type ListBackfillsResponses = {
          */
         prevCursor: string | null;
         /**
-         * Present only when requested with `include`. `exact` is false once the count reaches 10000 (or the depth cap of a relevance search); `count` is then that cap.
+         * Present only when requested with `include`. The count stops at 10000 (or the depth cap of a relevance search), and `exact` is then false.
          */
         total?: {
             count: number;
@@ -21635,7 +24540,10 @@ export type GetStatusData = {
 
 export type GetStatusErrors = {
     /**
-     * `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `invalid_request` | A parameter or the body is not as described, see `issues`. |
+     * | `unknown_api_version` | `X-InboxCNX-Version` names no version. |
      */
     400: {
         error: {
@@ -21646,7 +24554,7 @@ export type GetStatusErrors = {
              */
             requestId?: string;
             /**
-             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             * With `invalid_request`: What is wrong, one entry per problem, each with the path of the field in the request. Empty when the message says it all.
              */
             issues?: Array<{
                 path: Array<string | number>;
@@ -21655,7 +24563,12 @@ export type GetStatusErrors = {
         };
     };
     /**
-     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `missing_authorization` | No credential was sent. |
+     * | `invalid_api_key` | It is malformed or unknown. |
+     * | `revoked` | It no longer works. |
+     * | `expired` | It no longer works. |
      */
     401: {
         error: {
@@ -21668,7 +24581,7 @@ export type GetStatusErrors = {
         };
     };
     /**
-     * `mailbox_scoped_credential`: a credential bound to a mailbox cannot read organization-wide health. The credential is refused: its address or origin is not allowed, or its organization, application or mailbox is blocked, suspended or terminated
+     * `mailbox_scoped_credential`: a credential bound to a mailbox, mailbox group or tenant cannot read organization-wide health. The credential is refused: its address or origin is not allowed, or its organization, application or mailbox is blocked, suspended or terminated
      */
     403: {
         error: {
@@ -21679,13 +24592,23 @@ export type GetStatusErrors = {
              */
             requestId?: string;
             /**
-             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             * What the block, pause or limit applies to.
+             *
+             * Set with these codes:
+             *
+             * - `blocked`
+             * - `organization_suspended`
+             * - `organization_terminated`
+             * - `application_terminated`
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
     };
     /**
-     * `mailbox_revoked`: the credential is bound to a revoked mailbox. `mailbox_group_deleted`: it is bound to a deleted mailbox group
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `mailbox_revoked` | The credential is bound to a revoked mailbox. |
+     * | `mailbox_group_deleted` | It is bound to a deleted mailbox group. |
      */
     409: {
         error: {
@@ -21696,7 +24619,7 @@ export type GetStatusErrors = {
              */
             requestId?: string;
             /**
-             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             * With `mailbox_revoked` and `mailbox_group_deleted`: What the block, pause or limit applies to.
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
@@ -21821,7 +24744,12 @@ export type GetUsageData = {
 
 export type GetUsageErrors = {
     /**
-     * Invalid query or malformed cursor. `invalid_request`: a parameter or the body is not as described, see `issues`. `unknown_api_version`: `X-InboxCNX-Version` names no version
+     * Invalid query or malformed cursor.
+     *
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `invalid_request` | A parameter or the body is not as described, see `issues`. |
+     * | `unknown_api_version` | `X-InboxCNX-Version` names no version. |
      */
     400: {
         error: {
@@ -21832,7 +24760,7 @@ export type GetUsageErrors = {
              */
             requestId?: string;
             /**
-             * With `invalid_request`: What is wrong, one entry per problem. `path` names the field of the request. Empty when the message says it all.
+             * With `invalid_request`: What is wrong, one entry per problem, each with the path of the field in the request. Empty when the message says it all.
              */
             issues?: Array<{
                 path: Array<string | number>;
@@ -21841,7 +24769,12 @@ export type GetUsageErrors = {
         };
     };
     /**
-     * `missing_authorization`: no credential was sent. `invalid_api_key`: it is malformed or unknown. `revoked`, `expired`: it no longer works
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `missing_authorization` | No credential was sent. |
+     * | `invalid_api_key` | It is malformed or unknown. |
+     * | `revoked` | It no longer works. |
+     * | `expired` | It no longer works. |
      */
     401: {
         error: {
@@ -21865,13 +24798,23 @@ export type GetUsageErrors = {
              */
             requestId?: string;
             /**
-             * With `blocked`, `organization_suspended`, `organization_terminated`, `application_terminated`: What the block, pause or limit applies to.
+             * What the block, pause or limit applies to.
+             *
+             * Set with these codes:
+             *
+             * - `blocked`
+             * - `organization_suspended`
+             * - `organization_terminated`
+             * - `application_terminated`
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
     };
     /**
-     * `mailbox_revoked`: the credential is bound to a revoked mailbox. `mailbox_group_deleted`: it is bound to a deleted mailbox group
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `mailbox_revoked` | The credential is bound to a revoked mailbox. |
+     * | `mailbox_group_deleted` | It is bound to a deleted mailbox group. |
      */
     409: {
         error: {
@@ -21882,7 +24825,7 @@ export type GetUsageErrors = {
              */
             requestId?: string;
             /**
-             * With `mailbox_revoked`, `mailbox_group_deleted`: What the block, pause or limit applies to.
+             * With `mailbox_revoked` and `mailbox_group_deleted`: What the block, pause or limit applies to.
              */
             level?: 'organization' | 'application' | 'mailbox' | 'mailbox_group' | (string & {});
         };
@@ -21914,7 +24857,11 @@ export type GetUsageErrors = {
         };
     };
     /**
-     * Usage could not be read, or is not configured. `dependency_unavailable`: a part of InboxCNX does not answer, retry shortly
+     * Usage could not be read, or is not configured.
+     *
+     * | Code | Meaning |
+     * | --- | --- |
+     * | `dependency_unavailable` | A part of InboxCNX does not answer, retry shortly. |
      */
     503: {
         error: {
@@ -21959,6 +24906,9 @@ export type GetUsageResponses = {
             sentRecipients: number;
             lockedBytes: number;
         };
+        /**
+         * Null except for the running month.
+         */
         projection: {
             projectedGbMonths: number;
             allowanceGbMonths: number;

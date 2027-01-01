@@ -165,18 +165,40 @@ export type InboxCNXOperations = {
     query: Call<'queryAddresses'>;
   };
   /**
-   * Settings of the calling application: folder filter, return URLs and pause.
+   * An application holds your mailboxes, API keys and webhook endpoints. Here you change the settings of the application your API key belongs to: which mail folders are processed, which URLs users may return to after connecting a mailbox, and which API version is used. You can also pause processing for all its mailboxes.
+   *
+   * The API only changes an existing application. An owner or admin of your organization creates a new one in the [dashboard](https://dashboard.inboxcnx.com/applications).
    */
   application: {
     /**
-     * Update the application
+     * Update an application
      *
-     * Changes the caller application’s folder filter, the return URLs of the connect flow or the API version, or pauses processing for all its mailboxes. A changed folder filter applies to new mail only and backfills nothing. A changed `apiVersion` applies to requests within seconds and to every webhook delivery from then on, retries included. While paused, mail that arrives is skipped, not queued.
+     * Changes the settings of the application. You can also pause and resume it here.
+     *
+     * ### Folder filter
+     *
+     * `subscribedRoles` sets which mail folders are processed. A change applies to new mail only, in every mailbox without `subscribedRoles` of its own.
+     *
+     * ### API version
+     *
+     * A new application starts with the newest version and keeps it until you change `apiVersion`. A change takes effect:
+     *
+     * - for requests: within seconds.
+     * - for webhooks: from the next delivery on, retries included. An endpoint with an `apiVersion` of its own keeps it.
+     *
+     * ### Pause
+     *
+     * With `paused`, processing stops for all mailboxes of the application:
+     *
+     * - New mail is not processed. InboxCNX delivers it after the pause.
+     * - Sending answers `409 sending_paused`.
+     * - Stored mail stays readable.
+     * - Changes and deletions of delivered mail during the pause may not be reported.
      */
     update: Call<'updateApplication'>;
   };
   /**
-   * Import the mail a mailbox held before it was connected: estimate the cost, start, follow and cancel a backfill, and list the running ones.
+   * A backfill imports the mail a mailbox held before it was connected. You can first estimate how many mails it covers and how long it takes, then start it, follow it and cancel it.
    */
   backfills: {
     /**
@@ -190,28 +212,41 @@ export type InboxCNXOperations = {
      *
      * Counts the mail and the minutes a history backfill of a range would take, so the end user can pick a range before starting one.
      *
-     * **Range.** Pass exactly one of `since`, `days` or `all=true`, and optionally `until` (default now) to count a window, e.g. to add up nested ranges without counting twice. `since` must lie in the past, `until` after `since` and not in the future. `roles` and `labels`, repeated for several values, count only that part of the mailbox’s folders and labels.
+     * ### Range
      *
-     * **Result.**
+     * Pass exactly one of the first three:
      *
-     * - `messages`: the mail in the range that matches the mailbox’s folders and labels, or the given part, counted per folder and label. A mail in a folder and a label, or in two labels, counts once for each, so with labels `messages` is an upper bound. It also counts mail the mailbox already received, so it overestimates a range that overlaps an earlier backfill or live mail.
-     * - `exact` and `nextCursor`: for a provider that lists ids to count them, a call counts at most `pages` pages (default and maximum 20). When it stops early, `exact` is false, `messages` is a lower bound, and `nextCursor` continues the count: pass it as `cursor` with the same range and subset and add the counts up.
+     * | Parameter | Range |
+     * | --- | --- |
+     * | `since` | From this time on. It must lie in the past. |
+     * | `days` | The last days, as a number. |
+     * | `all=true` | The whole mailbox. |
+     * | `until` | The end of the range, after its start and not in the future. Now by default. Use it to count a window, e.g. to add up nested ranges without counting twice. |
+     * | `roles`, `labels` | Counts only this part of the mailbox’s folders and labels. Repeat one for several values. |
+     *
+     * ### Result
+     *
+     * - `messages`: the mail in the range that matches the mailbox’s folders and labels, or the given part, counted per folder and label. A mail in a folder and a label, or in two labels, counts once for each, so with labels this is an upper bound. It also counts mail the mailbox already received, so it overestimates a range that overlaps an earlier backfill or live mail.
+     * - `exact`: false when the count stopped early, so it is a lower bound. For a provider that lists ids to count them, a call counts at most `pages` pages (default and maximum 20).
+     * - `nextCursor`: continues such a count. Pass it as `cursor` with the same range and subset and add the counts up.
      * - `estimatedMinutes`: assumes the full backfill rate of the mailbox, `messagesPerMinute`.
-     * - `retention`: the mailbox’s retention, `null` for unlimited. Mail of the range older than that is delivered, not stored.
+     * - `retention`: the mailbox’s retention, null for unlimited. Mail of the range older than that is delivered, not stored.
      */
     estimate: Call<'estimateBackfill'>;
     /**
      * Get a mailbox’s backfill
      *
-     * Returns the mailbox’s running history backfill, else its latest one, so you can show its progress. `done` means every page of the range was listed and every missing mail handed to processing; the last `message.received` may follow seconds later. `waitingReason` says why a running backfill does not move.
+     * Returns the mailbox’s running history backfill, else its latest one, so you can show its progress.
+     *
+     * A run is done when every page of the range was listed and every missing mail handed to processing. The last `message.received` may follow seconds later. `waitingReason` says why a running backfill does not move.
      */
     get: Call<'getBackfill'>;
     /**
      * List running backfills
      *
-     * Lists the running backfills of all the application’s mailboxes, newest first, so an embedding app can show an import in progress for every mailbox with one call. Keyset pagination.
+     * Lists the running backfills of all the application’s mailboxes, newest first, so an embedding app can show an import in progress for every mailbox with one call.
      *
-     * `kind: "history"` is a backfill the Application started. `kind: "catch_up"` is one InboxCNX started to deliver mail a mailbox missed while it was held back (a message limit, a pause or a block). It has no estimate and cannot be cancelled.
+     * `kind: "history"` is a backfill the application started. `kind: "catch_up"` is one InboxCNX started to deliver mail a mailbox missed while it was held back (a message limit, a pause, a block or a connection still being set up). It has no estimate and cannot be cancelled.
      */
     list: Call<'listBackfills'>;
     /**
@@ -219,32 +254,62 @@ export type InboxCNXOperations = {
      *
      * Starts a history backfill that delivers a mailbox’s older mail, for an end user who wants mail from before the connect. At most one history backfill runs per mailbox.
      *
-     * **Range.** `{ "since": "<ISO date>" }`, `{ "days": n }` or `{ "all": true }`, ending at the time of the request. `roles` and `labels` narrow the run to part of the mailbox’s filter, e.g. one label just added. Giving one of them counts the other as empty. Without them the run follows the mailbox’s filter as it stands while it runs.
+     * ### Range
      *
-     * **Progress.** `estimatedMessages` takes the count of the range you already have, e.g. from the estimate, as the total the run shows its progress against. Without it the request counts the range itself, and a range too large to count in one request gets no total.
+     * The range ends at the time of the request. Name its start in one of three ways:
      *
-     * **Delivery.** The run delivers every mail of the range that matches the mailbox’s folders and labels (`effectiveRoles`, `subscribedLabels`), or the part given as `roles` and `labels`, as `message.received` with `data.origin: "backfill"`. It stores only mail within the mailbox’s retention. Mail the mailbox already received is not delivered or billed again, so overlapping ranges cost nothing twice. Subscribed endpoints receive `mailbox.backfill_completed` when the run ends.
+     * | Body | Range |
+     * | --- | --- |
+     * | `{ "since": "<ISO date>" }` | From this date on. |
+     * | `{ "days": n }` | The last n days. |
+     * | `{ "all": true }` | The whole mailbox. |
      *
-     * **Billing.** Backfill mail counts against the allowance like live mail, but never against the Profile’s limits, which cap new mail only.
+     * `roles` and `labels` narrow the run to part of the mailbox’s filter, e.g. one label just added. Giving one of them counts the other as empty. Without them the run follows the mailbox’s filter as it stands while it runs.
      *
-     * **Waiting.** The run waits while the mailbox is paused or blocked, its connection needs a reconnect or is still being set up, and continues on its own.
+     * ### Progress
+     *
+     * `estimatedMessages` takes the count of the range you already have, e.g. from the estimate, as the total the run shows its progress against. Without it the request counts the range itself, and a range too large to count in one request gets no total.
+     *
+     * ### Delivery
+     *
+     * The run delivers every mail of the range that matches the mailbox’s folders and labels, or the part you gave. Each arrives as `message.received` with the origin `backfill`.
+     *
+     * It stores only mail within the mailbox’s retention. Mail the mailbox already received is not delivered or counted again, so ranges may overlap. Subscribed endpoints receive `mailbox.backfill_completed` when the run ends.
+     *
+     * ### Usage
+     *
+     * Backfill mail counts in `mails` and `backfillMails` of the usage, but never against the profile’s monthly limits, which cap new mail only.
+     *
+     * ### Waiting
+     *
+     * The run waits while the mailbox is paused or blocked, its connection needs a reconnect or is still being set up, and continues on its own.
      */
     start: Call<'startBackfill'>;
   };
   /**
-   * Write drafts of a mailbox, change and delete them with the `etag` of the last version, and send them. A draft is a message with the role `drafts`: the message reads show it with its `draft` state, and the `draft.*` webhooks report changes from the API and from the mail client. A mirrored draft lives in the Drafts folder at the provider too. Takes `write:drafts`; a send also takes `send:messages`.
+   * A draft is a message with the role `drafts`. You read it like any other message, and the draft webhooks report changes from the API and from the mail client. A mirrored draft lives in the Drafts folder at the provider too.
+   *
+   * Here you create, change, delete and send drafts. Each version has an etag. Pass the last one with a change, so that two writers never overwrite each other.
+   *
+   * Takes the scope `write:drafts`, a send also `send:messages`.
    */
   drafts: {
     /**
      * Create a draft
      *
-     * A draft is a message with the system label `drafts`, read through `GET /v1/messages/{id}` and the other message endpoints. Its `draft` field holds the `etag`, the authors and the inputs of the last API write.
+     * Creates a draft in a mailbox: a new mail, a reply or a forward to finish and send later.
      *
-     * A write renders the draft as a send would: the template and signature (selected and defaulted as for a send), Markdown to HTML and text. The rendered content is the draft’s `subject` and `body`. With `mirrored` (the default) the draft is also kept in the mailbox’s Drafts folder, where the end user sees and may change it. A change there reaches you as `draft.updated` with a new `etag` and `input: null`.
+     * A write renders the draft as a send would: it applies the template and signature, selected and defaulted as for a send, and turns Markdown into HTML and text. The rendered content is the draft’s subject and body.
      *
-     * The mailbox must subscribe to `drafts` and store mail. A paused mailbox takes drafts; it only does not send.
+     * A mirrored draft, the default, is also kept in the mailbox’s Drafts folder, where the end user sees and may change it. A change there reaches you as `draft.updated` with a new etag, and its `input` is null.
      *
-     * Recipients are optional until the send. `reply` makes it a reply in the original’s thread, `forward` a forward of a message, both as for a send; both are fixed at creation. `mirrored` is fixed too. A forward takes all attachments along. To forward only some, set `includeAttachments: false` and name each as `{ attachmentId }`. A draft cannot take attachments from a mail with `stored: false`: `409 message_not_stored`.
+     * The mailbox must subscribe to its drafts folder and store mail. A paused mailbox takes drafts. It only does not send. InboxCNX deletes a draft once the retention has passed since its content last changed.
+     *
+     * Recipients are optional until the send. A draft can be a reply in the original’s thread or a forward of a message, both as for a send. This and whether it is mirrored are fixed at creation.
+     *
+     * A forward takes all attachments along. To forward only some, set `includeAttachments` to false and name each by its `attachmentId`.
+     *
+     * A draft cannot take attachments from a mail InboxCNX does not store: it answers `409 message_not_stored`.
      */
     create: Call<'createDraft'>;
     /**
@@ -256,19 +321,27 @@ export type InboxCNXOperations = {
     /**
      * Send a draft
      *
-     * Sends the draft as stored: its content is not rendered again. Takes `write:drafts` and `send:messages`. The rules of `POST /v1/mailboxes/{id}/messages/send` apply: approval, limits, the `Idempotency-Key`, the counting per recipient. The draft keeps its id and enrichment and becomes the sent mail: `draft` turns `null`, the label `sent`, and `draft.sent` reports it. A mirrored draft is sent from the mailbox’s Drafts folder; a changed copy there refuses the send with `draft_changed_at_provider`. `etag` must be the draft’s current one. `internetMessageId` is read back from the mailbox after the send.
+     * Sends the draft as stored: its content is not rendered again. It takes both the scope `write:drafts` and the scope `send:messages`.
+     *
+     * The rules of `POST /v1/mailboxes/{id}/messages/send` apply: approval, limits, the `Idempotency-Key`, the counting per recipient. The etag must be the draft’s current one.
+     *
+     * The draft keeps its id and enrichment and becomes the sent mail: its draft state turns null, it gets the label sent, and `draft.sent` reports it. The `internetMessageId` is read back from the mailbox after the send.
+     *
+     * A mirrored draft is sent from the mailbox’s Drafts folder. A changed copy there refuses the send with `draft_changed_at_provider`.
      */
     send: Call<'sendDraft'>;
     /**
      * Change a draft
      *
-     * A draft is a message with the system label `drafts`, read through `GET /v1/messages/{id}` and the other message endpoints. Its `draft` field holds the `etag`, the authors and the inputs of the last API write.
+     * Changes a draft and returns its new `etag`. The one you send must be the draft’s current one, so two writers never overwrite each other.
      *
-     * A write renders the draft as a send would: the template and signature (selected and defaulted as for a send), Markdown to HTML and text. The rendered content is the draft’s `subject` and `body`. With `mirrored` (the default) the draft is also kept in the mailbox’s Drafts folder, where the end user sees and may change it. A change there reaches you as `draft.updated` with a new `etag` and `input: null`.
+     * A write renders the draft as a send would: it applies the template and signature, selected and defaulted as for a send, and turns Markdown into HTML and text. The rendered content is the draft’s subject and body.
      *
-     * The mailbox must subscribe to `drafts` and store mail. A paused mailbox takes drafts; it only does not send.
+     * A mirrored draft, the default, is also kept in the mailbox’s Drafts folder, where the end user sees and may change it. A change there reaches you as `draft.updated` with a new etag, and its `input` is null.
      *
-     * A field given replaces the stored one, a field left out stays. `attachments` replaces the whole list. A draft last changed in the mail client starts from its content as it is, without a template or signature. `etag` must be the draft’s current one.
+     * The mailbox must subscribe to its drafts folder and store mail. A paused mailbox takes drafts. It only does not send. InboxCNX deletes a draft once the retention has passed since its content last changed.
+     *
+     * A field given replaces the stored one, a field left out stays. The list of attachments is replaced as a whole. A draft last changed in the mail client starts from its content as it is, without a template or signature.
      */
     update: Call<'updateDraft'>;
   };
@@ -279,32 +352,63 @@ export type InboxCNXOperations = {
     /**
      * Get the current credential
      *
-     * Returns the organization, application and scopes of the credential that makes the call, so you can check a new key or token before using it. A credential bound to a mailbox also returns its `mailboxId`, one bound to a mailbox group its `mailboxGroupId`, a token of a tenant its `externalTenantId`.
+     * Returns the organization, application and scopes of the credential that makes the call, so you can check a new key or token before using it. A credential bound to a mailbox or a mailbox group also returns the id it is bound to. A token of a tenant, or one minted with it, returns the id of the tenant.
      *
      * No scope required.
      */
     getMe: Call<'getMe'>;
   };
   /**
-   * Lock stored mail against deletion until a date, put a legal hold on a message or a mailbox, and read the sealed log of every change. A lock keeps the stored copy, not the mail at the provider. Takes an API key of the application, in a Whitelabel application too.
+   * A lock protects stored mail against deletion until a date, a legal hold until you release it. Both keep the stored copy, not the mail at the provider. Every change is recorded in a sealed log.
+   *
+   * Takes an API key of the application, in a Whitelabel application too.
+   *
+   * ### After a termination
+   *
+   * When an application is terminated, its locked and held mail stays readable for 90 days, also where its lock ends earlier, and is then deleted. Read it with a new API key, which an owner or admin issues in the dashboard and which carries only `read:messages`. Such a key can only read:
+   *
+   * - mailboxes, messages and threads, single and as a list
+   * - attachments and raw sources
+   * - lock events, seals and their checks
+   * - the queries of messages, threads and addresses
+   *
+   * It also mints access tokens with `POST /v1/mailboxes/token`. Every other call, and every key and token from before, gets `403 application_terminated`.
    */
   locks: {
     /**
      * Get the seal of a lock event
      *
-     * Returns the proof that this entry is unchanged since it was written, checkable without InboxCNX code, as `GET /v1/messages/{id}/seal` does for a mail. The `leaf` is a text of type `log` that holds the whole entry, so the check takes no raw source. What to keep is the same otherwise. An entry is sealed within an hour; until then the route answers `404 seal_pending`.
+     * Returns the proof that this entry is unchanged since it was written, checkable without InboxCNX code, as `GET /v1/messages/{id}/seal` does for a mail. The leaf is a text that holds the whole entry, so the check takes no raw source. What to keep is the same otherwise.
+     *
+     * An entry is sealed within an hour. Until then the route answers `404 seal_pending`.
      */
     getLockEventSeal: Call<'getLockEventSeal'>;
     /**
      * List lock events
      *
-     * Lists every change of a lock or legal hold after the mail was stored, newest first. The lock a mail got from its profile when it was stored has no entry: the seal of the mail proves it. A `deletion` is the deletion of a locked mail, `old` the lock it had and `reason` why: its mailbox was revoked (`mailbox_revoked`) or its application terminated (`application_terminated`). A `locks_end` is written when an application with locked mail is terminated: all locks of its mail end at `locksEndAt`, 90 days later, and the mail is deleted then, each with a `deletion` by `system`. An entry outlives its mail and its mailbox. `actor` is who authenticated: an API key, or a dashboard user by account id. For what InboxCNX does itself its type is `system`, without an id. `actor.externalId` is the `externalActorId` the application stated, unchecked by InboxCNX.
+     * Lists every change of a lock or legal hold after the mail was stored, newest first. An entry outlives its mail and its mailbox. The lock a mail got from its profile when it was stored has no entry: the seal of the mail proves it.
+     *
+     * A `deletion` entry is the deletion of a locked mail. It holds the lock the mail had and the reason: its mailbox was revoked or its application terminated.
+     *
+     * A `locks_end` entry is written when an application with locked mail is terminated. All locks of its mail end 90 days later, at `locksEndAt`. The mail is deleted then, each with a deletion entry of its own by the system.
+     *
+     * The actor is who authenticated: an API key, or a dashboard user by account id. For what InboxCNX does itself its type is `system`, without an id. Its external id is the `externalActorId` the application stated, unchecked by InboxCNX.
      */
     listLockEvents: Call<'listLockEvents'>;
     /**
      * Lock the stored mail of a mailbox
      *
-     * Locks every stored message of a mailbox until one date, oldest first. It never shortens or weakens a lock: `skipped` counts what it left alone. A message that already has exactly this lock is counted in neither. `exceedsConsent`: the date is past the consent for this message. `alreadyLonger`: locked longer already. `compliance`: locked in `compliance`, and the call asks for `governance`. A call works for up to 20 seconds. Repeat it with the returned `nextCursor` as `cursor` until `done` is true; `locked` and `skipped` count one call each. Mail stored during the calls may be left out: use the profile’s lock or a legal hold for future mail. Drafts are left out.
+     * Locks every stored message of a mailbox until one date, oldest first. It never shortens or weakens a lock. Drafts are left out.
+     *
+     * A call works for up to 20 seconds. Repeat it with the returned `nextCursor` as `cursor` until it is done. Mail stored during the calls may be left out: use the profile’s lock or a legal hold for future mail.
+     *
+     * The answer counts what one call locked and what it skipped. A message that already has exactly this lock is counted in neither. The reasons to skip one:
+     *
+     * | Skipped | Reason |
+     * | --- | --- |
+     * | `exceedsConsent` | The date is past the consent for this message. |
+     * | `alreadyLonger` | The message is locked longer already. |
+     * | `compliance` | The message is locked in compliance mode, and the call asks for governance. |
      */
     lockMailbox: Call<'lockMailbox'>;
     /**
@@ -316,7 +420,11 @@ export type InboxCNXOperations = {
     /**
      * Set or release the legal hold of a mailbox
      *
-     * Keeps all stored mail of a mailbox from deletion until the hold is released, mail stored later included. For 7 days after the release no mail of the mailbox is deleted, so an accidental release can be undone. A terminated application has no such grace: what is locked or held at its termination stays readable for 90 days and is then deleted, whatever its lock or hold. On a revoked mailbox the hold can be released, and set again only in these 7 days. Mail above the profile’s `maxStoredBytesPerMonth` is not stored and so not kept: `mailbox.cap_reached` with `cap: storage` reports it, and `message.received` then has `lifecycle.storedAt: null`.
+     * Keeps all stored mail of a mailbox from deletion until the hold is released, mail stored later included.
+     *
+     * For 7 days after the release no mail of the mailbox is deleted, so an accidental release can be undone. A terminated application has no such grace: what is locked or held at its termination stays readable for 90 days and is then deleted, whatever its lock or hold. On a revoked mailbox the hold can be released, and set again only in these 7 days.
+     *
+     * Mail above the profile’s monthly storage limit is not stored and so not kept. `mailbox.cap_reached` reports it, and the `storedAt` of such a mail is null.
      */
     setMailboxLegalHold: Call<'setMailboxLegalHold'>;
     /**
@@ -328,18 +436,35 @@ export type InboxCNXOperations = {
     /**
      * Lock a message
      *
-     * Locks a stored message against deletion, or changes its lock. Extending a lock and turning `governance` into `compliance` is always allowed. Shortening a `governance` lock also needs `bypass:lock`. A `compliance` lock can only be extended. An expired lock counts as none. The lock may outlast the retention of the profile, not the end user’s consent. In a revoked mailbox only a message that is locked or under a legal hold can be changed, unless the mailbox was revoked with `deleteLocked` and only a governance lock keeps it. The provider’s copy is not affected.
+     * Locks a stored message against deletion, or changes its lock. An expired lock counts as none. The lock may outlast the retention of the profile, not the end user’s consent. The provider’s copy is not affected.
+     *
+     * | Change | Needs |
+     * | --- | --- |
+     * | Extend a lock | No further scope. |
+     * | Turn governance into compliance, without an earlier end | No further scope. |
+     * | Shorten a governance lock | Also the scope `bypass:lock`. |
+     * | Shorten or weaken a compliance lock | Not possible. |
+     *
+     * In a revoked mailbox only a message that is locked or under a legal hold can be changed, unless the mailbox was revoked with `deleteLocked` and only a governance lock keeps it.
      */
     setMessageLock: Call<'setMessageLock'>;
     /**
      * Check the seal of a lock event
      *
-     * Checks the proof of an entry step by step: `record`, whether the entry still says what was sealed, then the leaf, the tree, the chain link and the time stamps. To check it yourself, use the proof, `verify.py` and `openssl ts`.
+     * Checks the proof of an entry step by step: whether the entry still says what was sealed, then the leaf, the tree, the chain link and the time stamps.
+     *
+     * To check it yourself, use the proof, `verify.py` from the public GitHub repository InboxCNX/seal-roots and `openssl ts`.
      */
     verifyLockEvent: Call<'verifyLockEvent'>;
   };
   /**
-   * A mailbox is one application’s access to one end user’s provider account. In a Whitelabel application it belongs to one tenant, its `externalTenantId`. Connect one, list them with the health of their connection, mint an access token, set the profile, folders and labels or revoke one.
+   * A mailbox is one application’s access to one end user’s provider account. Here you connect a mailbox, check the health of its connection, mint access tokens for it, set its profile, folders and labels, or revoke it.
+   *
+   * ### Tenants
+   *
+   * In a Whitelabel application every mailbox belongs to one of your end customers, the tenant. You name it with `externalTenantId` when you connect the mailbox, and a mailbox never changes its tenant.
+   *
+   * The tenant is the access boundary: a tenant token reaches the mailboxes and groups of its tenant and nothing else. So use your own id of the customer account, never a value your customer can choose. Two distinct values are two tenants.
    */
   mailboxes: {
     /**
@@ -348,11 +473,25 @@ export type InboxCNXOperations = {
      * Connects an end user’s mailbox. The response has one of two results:
      *
      * - `connected`: the mailbox is created at once. This happens when your application already reads the provider account and you pass `consent`.
-     * - `redirect`: send the end user to `url` on the InboxCNX host. Without `consent` it is the InboxCNX consent page, otherwise a page that passes the end user on to the provider.
+     * - `redirect`: send the end user to the returned URL on the InboxCNX host. Without `consent` it is the InboxCNX consent page, otherwise a page that passes the end user on to the provider.
      *
-     * A reconnect of the end user’s own mailbox always redirects and keeps its profile. Where the mailbox’s `consentStatus` is `required`, the redirect leads to a page that names what the profile asks for beyond the consent, the new retention beside the one until now, with Agree and Decline. Agreeing takes a login at the mailbox, after which the new terms apply. Declining changes nothing, and the mailbox becomes `declined`: a reconnect then only restores the connection, unless you pass `renewConsent`. With `consent` the page is skipped, never the login. Either way, subscribed endpoints receive `mailbox.created` for a new mailbox.
+     * Either way, subscribed endpoints receive `mailbox.created` for a new mailbox.
      *
-     * IMAP never answers `connected`: every IMAP connect signs in again and creates its own connection. With `consent`, its redirect leads to the InboxCNX page that takes the username and password and tests them.
+     * > [!WARNING]
+     * > Pass `consent` only when you have checked that this user may read the mailbox, see [Connect the right mailbox to the right user](/docs/guides/security-best-practices/#connect-the-right-mailbox-to-the-right-user).
+     *
+     * ### Reconnect
+     *
+     * A reconnect of the end user’s own mailbox always redirects and keeps its profile. Where the mailbox’s `consentStatus` is required, the redirect leads to a page that names what the profile asks for beyond the consent, the new retention beside the one until now, with Agree and Decline.
+     *
+     * - Agreeing takes a login at the mailbox, after which the new terms apply.
+     * - Declining changes nothing, and the consent status becomes declined. A reconnect then only restores the connection, unless you pass `renewConsent`.
+     *
+     * With `consent` the page is skipped, never the login.
+     *
+     * ### IMAP
+     *
+     * IMAP never connects at once: every IMAP connect signs in again and creates its own connection. With `consent`, its redirect leads to the InboxCNX page that takes the username and password and tests them.
      */
     connect: Call<'connectMailbox'>;
     /**
@@ -364,15 +503,44 @@ export type InboxCNXOperations = {
      * - `mailboxGroupId`: the token reaches the mailboxes the group holds at the mint and still holds.
      * - `externalTenantId`: the token reaches every mailbox and group of this tenant, also those connected after the mint. Whitelabel only, and only an API key of the application mints one.
      *
-     * The token carries those of the mail scopes (`read:messages`, `modify:messages`, `delete:messages`, `report:spam`, `send:messages`, `write:drafts`, `write:templates`, `write:enrichments`) that the minting credential holds; `scopes` narrows it to a subset. A token never reaches further than the credential that minted it: a tenant token mints mailbox and group tokens of its own tenant only, a group key for its group and its members only, a mailbox key for its own mailbox only. A mailbox or group token mints nothing.
+     * > [!WARNING]
+     * > Before you give a user a token, check that this user may access the mailboxes it covers. See [Check access on every request](/docs/guides/security-best-practices/#check-access-on-every-request).
      *
-     * For a `retained` mailbox only an application-wide credential mints one, and it carries only `read:messages`. The same holds for every mailbox in the 90 days after the termination of the application. Group and tenant tokens are not minted after a termination.
+     * ### Scopes
+     *
+     * The token carries those of the mail scopes that the minting credential holds. `scopes` narrows it to a subset. The mail scopes are:
+     *
+     * - `read:messages`
+     * - `modify:messages`
+     * - `delete:messages`
+     * - `report:spam`
+     * - `send:messages`
+     * - `write:drafts`
+     * - `write:templates`
+     * - `write:enrichments`
+     *
+     * ### Reach
+     *
+     * A token never reaches further than the credential that minted it:
+     *
+     * - A tenant token mints mailbox and group tokens of its own tenant only.
+     * - A group key mints for its group and its members only.
+     * - A mailbox key mints for its own mailbox only.
+     * - A mailbox or group token mints nothing.
+     *
+     * Revoking an API key does not end its tokens: each works until it expires.
+     *
+     * ### Retained mail
+     *
+     * For a retained mailbox only an application-wide credential mints one, and it carries only `read:messages`. The same holds for every mailbox in the 90 days after the termination of the application. Group and tenant tokens are not minted after a termination.
      */
     createAccessToken: Call<'createAccessToken'>;
     /**
      * Detect the mail provider of an address
      *
-     * Names the provider that serves an address, from its domain: a known consumer domain, the native provider other connected mailboxes of the domain use, else its public DNS records. A domain that receives mail and names neither Google nor Microsoft is `imap`, with the server settings and hints the InboxCNX sign-in page would show. `null` when the DNS lookup failed or names both. `POST /v1/mailboxes` without `provider` runs the same detection.
+     * Names the provider that serves an address, from its domain: a known consumer domain, the native provider other connected mailboxes of the domain use, else its public DNS records. A domain that receives mail and names neither Google nor Microsoft is IMAP, with the server settings and hints the InboxCNX sign-in page would show. The provider is null when the DNS lookup failed or names both.
+     *
+     * `POST /v1/mailboxes` without a provider runs the same detection.
      */
     detectProvider: Call<'detectProvider'>;
     /**
@@ -384,7 +552,7 @@ export type InboxCNXOperations = {
     /**
      * List mailboxes
      *
-     * Lists the application’s mailboxes, newest first, each with the state of its connection, so you can see which mailbox is healthy and which end user has to reconnect. Keyset pagination.
+     * Lists the application’s mailboxes, newest first, each with the state of its connection, so you can see which mailbox is healthy and which end user has to reconnect.
      */
     list: Call<'listMailboxes'>;
     /**
@@ -392,10 +560,12 @@ export type InboxCNXOperations = {
      *
      * Lists a mailbox’s folders and the labels of its account, with the ones it subscribes, so you can build a folder and label picker with one call. A mailbox-scoped token reads its own mailbox.
      *
-     * - `system` holds the folders (`labels.system` on `message-v1`): those `available`, the application’s default, the mailbox’s own `subscribedRoles` (`null` when it follows the default) and the `effectiveRoles`.
-     * - `custom` holds the mailbox’s own folders, labels and categories, read live from the provider (`labels.custom` on `message-v1`). It is a tree through `parentId`, with `subscribed` per label, sorted categories first, then folders before tags, each by `path`. A subscribed id the mailbox no longer has is listed with `missing: true`.
+     * - `system` holds the folders: those available, the application’s default, the mailbox’s own subscription (null when it follows the default) and the folders in effect.
+     * - `custom` holds the mailbox’s own folders, labels and categories, read live from the provider. It is a tree through `parentId`, sorted categories first, then folders before tags, each by path. A subscribed id the mailbox no longer has is listed as missing.
      *
-     * Provider differences:
+     * The `labels` of a message carry the same two kinds.
+     *
+     * ### Provider differences
      *
      * - M365: renaming a category gives it a new id. A subscription follows it to the new id.
      * - IMAP: renaming a folder or keyword gives it a new id. Folders and keywords come from the last sync run, not a live read: a new folder shows after the next one.
@@ -408,12 +578,20 @@ export type InboxCNXOperations = {
      *
      * - From the response on, no new mail of the mailbox is processed. An access token or bound key of it answers `409 mailbox_revoked`, and a key of a mailbox group no longer sees its mail.
      * - Its stored mail, threads and the mailbox itself are deleted within 24 hours, with no grace period: export what you need first. No route serves this mail from the response on.
-     * - Mail under a lock or a legal hold stays, also in the 7 days after the release of a legal hold of the mailbox, and the mailbox is then `retained`. An API key of the application reads this mail, in a Whitelabel application with an access token it mints with `POST /v1/mailboxes/token`. A message is deleted when its lock ends, and the mailbox with the last one. A thread shows once only such mail is left in it.
-     * - `deleteLocked=true` also deletes mail under a `governance` lock. It takes the `bypass:lock` scope on top and cannot be taken back. A `compliance` lock and a legal hold stay, also a legal hold of the mailbox set again in the 7 days after its release. It also works on a mailbox that is revoked already, and the first call counts. Each deletion is recorded in the lock log (`GET /v1/lock-events`). The encrypted file of such a message can lie in the bucket for up to 89 days longer, until its object lock ends. No route serves it.
-     * - Once no live mailbox uses the connection, InboxCNX also revokes its access at the provider and deletes the token. A new connect of the account makes a new mailbox.
+     * - Once no live mailbox uses the connection, InboxCNX deletes its credentials, and for Gmail also revokes the access at Google. A new connect of the account makes a new mailbox.
      * - Subscribed endpoints receive `mailbox.revoked`.
      *
      * A repeated call answers the same. Once the mailbox is deleted, it answers 404.
+     *
+     * ### Locked mail
+     *
+     * Mail under a lock or a legal hold stays, also in the 7 days after the release of a legal hold of the mailbox, and the mailbox is then retained. An API key of the application reads this mail, in a Whitelabel application with an access token it mints with `POST /v1/mailboxes/token`. A message is deleted when its lock ends, and the mailbox with the last one. A thread shows once only such mail is left in it.
+     *
+     * ### Deleting locked mail too
+     *
+     * `deleteLocked=true` also deletes mail under a governance lock. It takes the `bypass:lock` scope on top and cannot be taken back. A compliance lock and a legal hold stay, also a legal hold of the mailbox set again in the 7 days after its release.
+     *
+     * It also works on a mailbox that is revoked already, and the first call counts. Each deletion is recorded in the lock log (`GET /v1/lock-events`). The encrypted file of such a message can remain in storage for up to 89 days longer. No route serves it.
      */
     revoke: Call<'revokeMailbox'>;
     /**
@@ -421,16 +599,42 @@ export type InboxCNXOperations = {
      *
      * Changes a mailbox’s settings: moves it to another profile, pauses or resumes it, or sets the folders and labels whose mail it processes.
      *
-     * **Profile.** The mailbox keeps mail for the shorter of the profile’s retention and the end user’s consent. Moving it to a profile that keeps mail longer than the consent covers leaves the consent as it is, unless you pass a `consent` you collected: it then covers the new profile’s retention. A `consent` without `profileKey` covers the current profile’s, for a mailbox whose `consentStatus` is `required` or `declined`. Once the end user has declined, only a consent granted after that counts: an older one that would extend the consent on record answers `409 consent_declined`, and nothing of the request is applied. A mailbox on a profile with a compliance lock moves only to a profile with a compliance lock at least as long (`409 profile_lock_compliance`). A switch that keeps mail shorter, or lowers `deletedRetention`, deletes the mailbox’s stored mail past it once a 7-day hold has passed. Switching back within the hold deletes nothing. A switch keeps the access the end user consented to: what the new profile requests beyond it shows as `missingAccess` until the end user agrees to it on a reconnect. The response never reveals the profile to an access token: the route needs `write:mailboxes`.
+     * ### Profile and retention
      *
-     * **Pause.** A paused mailbox skips all mail until it is unpaused.
+     * The mailbox keeps mail for the shorter of the profile’s retention and the end user’s consent. A switch that keeps mail shorter, or lowers the retention of deleted mail, deletes the mailbox’s stored mail past it once a 7-day hold has passed. Switching back within the hold deletes nothing. Mail under a lock or a legal hold stays.
      *
-     * **Folders and labels.** A mail is processed when it lies in one of the mailbox’s folders or carries one of its labels. A label covers only itself, not its sub-labels. Folders and labels together need at least one entry, and `subscribedLabels` are checked against the mailbox. A narrower filter deletes nothing: stored mail stays until the retention deletes it, and mail already delivered keeps receiving `message.updated`. A wider one fetches no older mail on its own: start a backfill for that.
+     * A mailbox on a profile with a compliance lock moves only to a profile with a compliance lock at least as long. Any other answers `409 profile_lock_compliance`.
+     *
+     * ### Profile and consent
+     *
+     * Moving the mailbox to a profile that keeps mail longer than the consent covers leaves the consent as it is, unless you pass a `consent` you collected: it then covers the new profile’s retention. Without a new profile it covers the current one’s, for a mailbox whose `consentStatus` is required or declined.
+     *
+     * Once the end user has declined, only a consent granted after that counts. An older one that would extend the consent on record answers `409 consent_declined`, and nothing of the request is applied.
+     *
+     * A switch keeps the access the end user consented to. What the new profile requests beyond it shows as `missingAccess` until the end user agrees to it on a reconnect.
+     *
+     * ### Pause
+     *
+     * While paused, no new mail of the mailbox is processed and a send answers `409 sending_paused`. After the pause InboxCNX delivers the mail that arrived meanwhile. Changes and deletions of delivered mail during the pause may not be reported.
+     *
+     * ### Folders and labels
+     *
+     * A mail is processed when it lies in one of the mailbox’s folders or carries one of its labels. A label covers only itself, not its sub-labels. Folders and labels together need at least one entry, and the labels are checked against the mailbox.
+     *
+     * A narrower filter deletes nothing: stored mail stays until the retention deletes it, and mail already delivered keeps receiving `message.updated`. A wider one fetches no older mail on its own: start a backfill for that.
      */
     update: Call<'updateMailbox'>;
   };
   /**
-   * A mailbox group is a set of mailboxes of an application. In a Whitelabel application a group belongs to one tenant and holds only its mailboxes. A group token, a webhook endpoint or, in a Direct application, an API key bound to a group reaches the mailboxes the group held when the credential or endpoint was created and still holds: a mailbox added later stays out of its reach until a new one is created, a removed one leaves it at once. Use one group per consumer that may see only part of the mailboxes.
+   * A mailbox group is a set of mailboxes of an application. Use one for each consumer that may see only part of the mailboxes. In a Whitelabel application, a group belongs to one tenant and holds only its mailboxes.
+   *
+   * You can limit these to a group:
+   *
+   * - a group token
+   * - a webhook endpoint
+   * - an API key, in a Direct application
+   *
+   * Each reaches the mailboxes the group held when it was created. A mailbox added later is not included until you create a new one. A removed mailbox is out of reach at once.
    */
   mailboxGroups: {
     /**
@@ -454,7 +658,7 @@ export type InboxCNXOperations = {
     /**
      * List mailbox groups
      *
-     * Lists the application’s live mailbox groups with their mailboxes, newest first. Keyset pagination. A group key or token sees only its own group and the mailboxes within its snapshot, a tenant token only the groups of its tenant.
+     * Lists the application’s live mailbox groups with their mailboxes, newest first. A group key or token sees only its own group and the mailboxes it reaches, a tenant token only the groups of its tenant.
      */
     list: Call<'listMailboxGroups'>;
     /**
@@ -463,7 +667,7 @@ export type InboxCNXOperations = {
      * Renames a group or replaces its mailboxes.
      *
      * - A removed mailbox leaves the reach of every key and endpoint bound to the group at once.
-     * - An added mailbox reaches only keys and endpoints created after it. An older key keeps its snapshot: issue a new key to reach the new mailbox.
+     * - An added mailbox reaches only keys and endpoints created after it. Issue a new key to reach the new mailbox.
      * - A mailbox that stays keeps its `addedAt`.
      */
     update: Call<'updateMailboxGroup'>;
@@ -475,63 +679,118 @@ export type InboxCNXOperations = {
     /**
      * Mark messages as not spam
      *
-     * Mark messages as not spam at the provider: up to 100 messages of one mailbox per call, each as `POST /v1/messages/{id}/not-spam` handles one. Moves a message out of the spam folder at the provider, to rescue mail the filter caught by mistake. The message lands in `inbox`.
+     * Mark messages as not spam at the provider: up to 100 messages of one mailbox per call, each as `POST /v1/messages/{id}/not-spam` handles one.
+     *
+     * Moves a message out of the spam folder at the provider, to rescue mail the filter caught by mistake. The message lands in `inbox`.
      */
     batchMarkNotSpamMessages: Call<'batchMarkNotSpamMessages'>;
     /**
      * Report messages as spam
      *
-     * Report messages as spam at the provider: up to 100 messages of one mailbox per call, each as `POST /v1/messages/{id}/report-spam` handles one. Reports a message as spam to the provider and moves it to the spam folder, which also trains the provider’s filter. IMAP has no spam report: the mail moves to the junk folder and gets `$Junk` where the folder stores it. The provider empties its spam folder on its own schedule (Gmail after 30 days). The stored copy stays.
+     * Report messages as spam at the provider: up to 100 messages of one mailbox per call, each as `POST /v1/messages/{id}/report-spam` handles one.
+     *
+     * Reports a message as spam to the provider and moves it to the spam folder, which also trains the provider’s filter. IMAP has no spam report: the mail moves to the junk folder and gets `$Junk` where the folder stores it. The provider empties its spam folder on its own schedule (Gmail after 30 days). The stored copy stays until its retention or, once the provider deleted the mail, `deletedRetention` ends.
      */
     batchReportSpamMessages: Call<'batchReportSpamMessages'>;
     /**
      * Trash messages in bulk
      *
-     * Trash messages in bulk at the provider: up to 100 messages of one mailbox per call, each as `POST /v1/messages/{id}/trash` handles one. Moves a message to the trash at the provider, to delete it the way the end user’s mail client would. The provider empties its trash on its own schedule (Gmail after 30 days). The stored copy stays, and `untrash` brings it back.
+     * Trash messages in bulk at the provider: up to 100 messages of one mailbox per call, each as `POST /v1/messages/{id}/trash` handles one.
+     *
+     * Moves a message to the trash at the provider, to delete it the way the end user’s mail client would. The provider empties its trash on its own schedule (Gmail after 30 days). `untrash` brings it back. The stored copy stays until its retention or, once the provider deleted the mail, `deletedRetention` ends.
      */
     batchTrashMessages: Call<'batchTrashMessages'>;
     /**
      * Restore trashed messages in bulk
      *
-     * Restore trashed messages in bulk at the provider: up to 100 messages of one mailbox per call, each as `POST /v1/messages/{id}/untrash` handles one. Moves a message out of the trash at the provider, to undo a delete. The message lands in `inbox`, whatever folder it came from.
+     * Restore trashed messages in bulk at the provider: up to 100 messages of one mailbox per call, each as `POST /v1/messages/{id}/untrash` handles one.
+     *
+     * Moves a message out of the trash at the provider, to undo a delete. The message lands in `inbox`, whatever folder it came from.
      */
     batchUntrashMessages: Call<'batchUntrashMessages'>;
     /**
      * Update messages in bulk
      *
-     * Moves up to 100 messages of one mailbox and changes their read state, flags and labels in one call, for bulk actions such as archive or mark all as read. Same rules as `PATCH /v1/messages/{id}`. An unknown id refuses the whole request before any change. `failed` lists the messages the provider refused while it took the others: `code` is `provider_rate_limited` for one the provider throttled, which can be sent again, and `provider_refused` otherwise.
+     * Moves up to 100 messages of one mailbox and changes their read state, flags and labels in one call, for bulk actions such as archive or mark all as read. Same rules as `PATCH /v1/messages/{id}`. An unknown id refuses the whole request before any change.
+     *
+     * `failed` lists the messages the provider refused while it took the others. One with the code `provider_rate_limited` was throttled and can be sent again, any other was refused.
      */
     batchUpdateMessages: Call<'batchUpdateMessages'>;
     /**
      * Download an attachment
      *
-     * Streams the bytes of one attachment, to save or process the file. Take the URL from `attachments[].downloadUrl` on a message rather than building it. The content type is the one the sender declared. The attachment of a message with `stored: false` is served from the copy kept for its webhook for seven days from the `createdAt` of its `message.received`. After that it is read live from the provider and not kept: its URL works once `GET /v1/messages/{id}` has read the message, and each such download counts against the provider budget of the mailbox.
+     * Streams the bytes of one attachment, to save or process the file. Take the URL from the attachment’s `downloadUrl` on a message rather than building it.
+     *
+     * > [!WARNING]
+     * > The content type is the one the sender declared. See [Treat attachments and links as foreign files](/docs/guides/security-best-practices/#treat-attachments-and-links-as-foreign-files).
+     *
+     * The attachment of a message InboxCNX does not store is served from the copy kept for its webhook, for seven days from the `createdAt` of its `message.received`. After that it is read live from the provider and not kept: its URL works once the message itself has been read, and each such download counts against the provider budget of the mailbox.
      */
     downloadAttachment: Call<'downloadAttachment'>;
     /**
      * Download a raw message
      *
-     * Streams the raw RFC 822 source of a message, to archive it or parse parts the API does not expose. Mail with `stored: false` is served for seven days from the `createdAt` of its `message.received`. Take the URL from `raw.downloadUrl` on a message rather than building it. `id` is the message id.
+     * Streams the raw RFC 822 source of a message, to archive it or parse parts the API does not expose. Take the URL from `raw.downloadUrl` on a message rather than building it. The id is the message id.
+     *
+     * Mail InboxCNX does not store is served for seven days from the `createdAt` of its `message.received`.
      */
     downloadRawMessage: Call<'downloadRawMessage'>;
     /**
      * Get a message
      *
-     * Returns one message with its body, attachment metadata and download URLs, to display or process the full mail. A message InboxCNX does not store (`stored: false`) is read live from the provider, in the same shape, and nothing of it is kept: its attachments download from `attachments[].downloadUrl` like those of stored mail, `raw.downloadUrl` and `lifecycle` are `null`, and `enrichment` holds only your own values. The live read counts against the provider budget of the mailbox. `body.html` is returned exactly as the sender wrote it: not sanitised, remote content not stripped. Render it only in an isolated context (a sandboxed `<iframe>` without `allow-scripts`/`allow-same-origin`, on its own origin or under a restrictive CSP), and block remote images until the reader opts in, or tracking pixels report the read to the sender.
+     * Returns one message with its body, attachment metadata and download URLs, to display or process the full mail.
+     *
+     * ### Not stored
+     *
+     * A message InboxCNX does not store is read live from the provider, in the same shape, and nothing of it is kept. Its attachments download like those of stored mail. The URL of the raw source and the `lifecycle` are null, and the enrichment holds only your own values. The live read counts against the provider budget of the mailbox.
+     *
+     * ### Rendering
+     *
+     * The HTML is returned exactly as the sender wrote it: not sanitised, remote content not stripped.
+     *
+     * > [!WARNING]
+     * > Render it only in an isolated context: a sandboxed iframe without `allow-scripts` and `allow-same-origin`, on its own origin or under a restrictive CSP. Block remote images until the reader opts in, or tracking pixels report the read to the sender. [Display mail without running it](/docs/guides/security-best-practices/#display-mail-without-running-it) shows an example.
      */
     get: Call<'getMessage'>;
     /**
      * Get the seal of a message
      *
-     * Returns the proof that this mail and its timestamps are unchanged since InboxCNX fetched it, checkable without InboxCNX code. `leaf` is the sealed text, a JSON object with the ids of the mail, its Application and its mailbox, the four stage times and the lock the mail had when it was sealed. Its `contentHash` is the SHA-256 of the raw source (`GET /v1/raw/{id}`). `subtree` leads from `SHA-256(0x00 ‖ leaf)`, the leaf as UTF-8, to the mailbox’s subtree root, `tree` from there to the tree root, both RFC 6962 audit paths; `root.root = SHA-256(root.previousRoot ‖ tree.root)`. `timestamps` are RFC 3161 time stamps of `root.root`, one entry per time stamp authority. The verification guide and a standard-library Python verifier are in the public repository InboxCNX/seal-roots. A mail is sealed within an hour of being fetched; until then the route answers `404 seal_pending`.
+     * Returns the proof that this mail and its timestamps are unchanged since InboxCNX fetched it, checkable without InboxCNX code. A mail is sealed within an hour of being fetched. Until then the route answers `404 seal_pending`.
      *
-     * The proof goes when InboxCNX no longer stores the mail, also when the message keeps its id. To prove the mail later without InboxCNX, keep the raw source, this answer with all its time stamps in it (read it again while a `token` is `null`), the roots of `GET /seal/roots`, `verify.py`, and the CA certificates of the time stamp authorities.
+     * | Field | Content |
+     * | --- | --- |
+     * | `leaf` | The sealed text, a JSON object with the ids of the mail, its Application and its mailbox, the four stage times and the lock the mail had when it was sealed. Its `contentHash` is the SHA-256 of the raw source. |
+     * | `subtree` | The path from the hash of the leaf to the mailbox’s subtree root. |
+     * | `tree` | The path from there to the tree root. |
+     * | `root` | The published root, chained to its predecessor. |
+     * | `timestamps` | RFC 3161 time stamps of the root, one entry per time stamp authority. |
+     *
+     * Both paths are RFC 6962 audit paths. The hashes, with the leaf as UTF-8:
+     *
+     * ```txt
+     * leaf hash = SHA-256(0x00 ‖ leaf)
+     * root.root = SHA-256(root.previousRoot ‖ tree.root)
+     * ```
+     *
+     * The verification guide and a standard-library Python verifier are in the public repository InboxCNX/seal-roots.
+     *
+     * ### Keeping the proof
+     *
+     * The proof goes when InboxCNX no longer stores the mail, also when the message keeps its id. To prove the mail later without InboxCNX, keep:
+     *
+     * - the raw source
+     * - this answer with all its time stamps in it (read it again while a `token` is null)
+     * - the roots of `GET /seal/roots`
+     * - `verify.py`
+     * - the CA certificates of the time stamp authorities
      */
     getMessageSeal: Call<'getMessageSeal'>;
     /**
      * Import a message
      *
-     * Stores a message InboxCNX does not store yet (`stored: false`) through the same pipeline as a backfill, whatever the folder filter of the mailbox, and counts it as backfilled mail. The message keeps its id and your `enrichment.application`. The import runs in the background: `message.received` reports it, and `GET /v1/messages/{id}` then answers `stored: true`. A message older than the retention of its mailbox is refused, since InboxCNX would delete it at once.
+     * Stores a message InboxCNX does not store yet through the same pipeline as a backfill, whatever the folder filter of the mailbox, and counts it as backfilled mail. The message keeps its id and your own enrichment. A message older than the retention of its mailbox is refused, since InboxCNX would delete it at once.
+     *
+     * The import runs in the background: `message.received` reports it, and the message is then `stored`.
      */
     import: Call<'importMessage'>;
     /**
@@ -539,13 +798,13 @@ export type InboxCNXOperations = {
      *
      * Lists the stored mail of your mailboxes, newest first, filtered by sender, date, folder, search text and more. Returns messages matching every given query parameter (all parameters are combined with AND). Omit every parameter to list all messages the caller can see.
      *
-     * Results are paginated: pass the previous response's `nextCursor` or `prevCursor` back as `cursor` to fetch the next or previous page; `null` means there is none. `include=total` adds the number of matches. `include=body` returns each message whole, as `GET /v1/messages/{id}` does, to show a thread with all its mails in one call. See the pagination guide.
+     * Page through the results with `cursor`. `include=total` adds the number of matches.
+     *
+     * To show a thread with all its mails in one call, use `include=body`: it returns each message whole, as `GET /v1/messages/{id}` does. The HTML of a mail is exactly as the sender wrote it. That endpoint says how to render it.
      *
      * To combine filters with OR or NOT, or to nest conditions, use `POST /v1/messages/query` instead: it accepts the same fields inside a filter tree.
      *
-     * `source=provider` asks the mailbox at the provider instead of the stored mail, see `source`.
-     *
-     * Message bodies (`body.html`) are returned exactly as the sender wrote them; see `GET /v1/messages/{id}` for how to render them.
+     * `source=provider` asks the mailbox at the provider instead of the stored mail.
      */
     list: Call<'listMessages'>;
     /**
@@ -557,15 +816,28 @@ export type InboxCNXOperations = {
     /**
      * Change a message’s enrichment
      *
-     * Changes your own data on a message, stored or not, `enrichment.application`. `enrichment.builtin` cannot be changed and does not count against the limit. The body is a JSON Merge Patch (RFC 7396), sent as `application/merge-patch+json` or `application/json`: a key set to `null` is removed, a nested object is merged key by key, any other value (a list too) replaces what was there, and a key left out stays as it is. Each top-level key the patch names is recorded in `enrichmentProvenance` with your credential, even when its value did not change. Concurrent patches on different keys both survive; on the same key the last one wins. The result of the merge must meet the rules: A JSON object of at most 4 KB serialized and 8 levels deep. Keys `__proto__`, `constructor` and `prototype` are refused, as are strings and keys with `\u0000` or invalid Unicode. No event is sent. Stored only at InboxCNX, never written to the mailbox at the provider. It goes when the mail is no longer stored: a message’s with the message, a thread’s with the thread once its last message is deleted. With retention 0 nothing is stored.
+     * Changes your own data on a message, `enrichment.application`, whether the message is stored or not. The built-in enrichment cannot be changed and does not count against the limit.
+     *
+     * The body is a JSON Merge Patch (RFC 7396), sent as `application/merge-patch+json` or `application/json`:
+     *
+     * - A key set to null is removed.
+     * - A nested object is merged key by key.
+     * - Any other value, a list too, replaces what was there.
+     * - A key left out stays as it is.
+     *
+     * Each top-level key the patch names is recorded in `enrichmentProvenance` with your credential, even when its value did not change. Concurrent patches on different keys both survive. On the same key the last one wins. No event is sent.
+     *
+     * The result of the merge must meet the rules: A JSON object of at most 4 KB serialized and 8 levels deep. The keys `__proto__`, constructor and prototype are refused, as are strings and keys with a null character (`\u0000`) or invalid Unicode.
+     *
+     * Stored only at InboxCNX, never written to the mailbox at the provider. A message’s enrichment stays when InboxCNX deletes the stored copy, as long as the mail exists at the provider. If the provider has deleted the mail, it goes with the stored copy. It always goes with the mailbox. A thread’s stays until the mailbox is deleted. What your enrichment endpoint returns for a mail that is not stored reaches you only in its `message.received`.
      */
     patchMessageEnrichment: Call<'patchMessageEnrichment'>;
     /**
      * Query messages
      *
-     * Finds stored mail with a filter tree that combines conditions with AND, OR and NOT, for searches a flat query string cannot express. Conditions nest to any depth. Every condition field a plain `GET /v1/messages` accepts is also valid inside a filter tree.
+     * Finds stored mail with a filter tree that combines conditions with AND, OR and NOT, for searches a flat query string cannot express. Every condition field a plain `GET /v1/messages` accepts is also valid inside a filter tree.
      *
-     * A condition object (for example `{ "from": "alice@example.com" }`) matches messages satisfying all of its fields. Wrap conditions in an operator node to combine them explicitly:
+     * A condition object matches messages satisfying all of its fields. Wrap conditions in an operator node to combine them explicitly:
      *
      * ```json
      * {
@@ -583,45 +855,87 @@ export type InboxCNXOperations = {
      *
      * This matches messages where the search text matches "invoice" OR the sender is accounts@example.com.
      *
-     * Omit `filter` entirely to match every message the caller can see. The filter tree is limited to 6 levels of nesting and 40 conditions in total; a tree that exceeds either limit is rejected with `filter_depth_exceeded` or `filter_condition_count_exceeded`.
+     * Omit the filter entirely to match every message the caller can see. The filter tree is limited to 6 levels of nesting and 40 conditions in total.
      *
-     * Results are paginated the same way as `GET /v1/messages`; `include: ["total"]` adds the number of matches, `include: ["body"]` returns each message whole.
+     * Results are paginated the same way as `GET /v1/messages`. `include` adds the number of matches or returns each message whole.
      *
-     * `source: "provider"` asks the mailbox at the provider instead of the stored mail, with the leaves `source` names, only with the default `sort`, and without `total`.
+     * The HTML of a mail is exactly as the sender wrote it: `GET /v1/messages/{id}` says how to render it.
      *
-     * Message bodies (`body.html`) are returned exactly as the sender wrote them; see `GET /v1/messages/{id}` for how to render them.
+     * `source` can ask the mailbox at the provider instead of the stored mail. It names the conditions that work there. The sort is then the default one, and there is no total.
      */
     query: Call<'queryMessages'>;
     /**
      * Report a message as spam
      *
-     * Reports a message as spam to the provider and moves it to the spam folder, which also trains the provider’s filter. IMAP has no spam report: the mail moves to the junk folder and gets `$Junk` where the folder stores it. The provider empties its spam folder on its own schedule (Gmail after 30 days). The stored copy stays.
+     * Reports a message as spam to the provider and moves it to the spam folder, which also trains the provider’s filter. IMAP has no spam report: the mail moves to the junk folder and gets `$Junk` where the folder stores it. The provider empties its spam folder on its own schedule (Gmail after 30 days). The stored copy stays until its retention or, once the provider deleted the mail, `deletedRetention` ends.
      */
     reportSpamMessage: Call<'reportSpamMessage'>;
     /**
      * Send a message
      *
-     * Sends a new mail, or a reply in a thread, from the mailbox at the provider. The mailbox’s own address is the sender. `fromName` sets the display name; without it the default sender name applies, else the mailbox’s own name. M365 always sends under the mailbox’s own name: it refuses `fromName` with `from_name_unsupported` and skips an inherited default sender name.
+     * Sends a new mail, a reply or a forward from the mailbox at the provider. The call is synchronous: a 200 means the provider took the mail, not that it was delivered.
      *
-     * The body is `text`, `html`, both, or `markdown`. InboxCNX converts what is missing: `html` alone gets a text part, `markdown` becomes an HTML and a text part.
+     * Sending must be approved for your organization. A Whitelabel application sends with an access token of the mailbox, its group or its tenant.
      *
-     * A reply names its target in `reply`: `id` for a message, or `providerMessageId` from a webhook. Without `subject` it gets `Re: <original subject>`. A forward names a message in `forward.id`: without `subject` it gets `Fwd: <original subject>`. A forward takes all attachments along. To forward only some, set `includeAttachments: false` and name each as `{ attachmentId }`. Your `body` is the content you add. With `quote`, a reply also carries the original’s text; a forward never does. At most 25 recipients across `to`, `cc` and `bcc`.
+     * ### Sender
      *
-     * Attachments: inline as base64 up to 5 MB in total, larger files as `{ uploadId }` from `POST /v1/uploads`, an attachment of the forwarded mail as `{ attachmentId }`. The provider sets the size limit, which the connection declares as `capabilities.mail.maxSizeAttachmentsPerEmail` (`GET /v1/mailboxes/{id}`); for IMAP it comes from the mail server and differs per connection. Without a declared limit the mail server refuses a mail too large with `message_too_large`.
+     * The mailbox’s own address. `fromName` sets the display name, without it the default sender name applies, else the mailbox’s own name.
      *
-     * A template and a signature (see Templates and signatures) apply to the mail. `templateId` and `signatureId` name them, each on its own. A field left out takes the default: the mailbox’s, else its tenant’s, else the application’s. `null` sends without one. `context` gives the values of their `{{custom.<key>}}` placeholders. The body and subject sent here are never filled, and a reply keeps its subject.
+     * ### Recipients
      *
-     * Sending must be approved for your organization. A Whitelabel application sends with an access token of the mailbox, its group or its tenant (`POST /v1/mailboxes/token`), as it reads. The call is synchronous: a `200` means the provider took the mail. Every recipient counts as one mail in the mail allowance. The copy the mailbox keeps reaches you as `message.received` with role `sent` and does not count again.
+     * At most 25 across to, cc and bcc. Each counts as one mail in the usage.
      *
-     * M365 sends through a draft in the mailbox, which never reaches you as a draft. M365 does not refuse an invalid address at the send: Exchange reports it later with a bounce to the mailbox, and the send counts as sent.
+     * ### Body
      *
-     * IMAP sends over the mailbox’s SMTP server and files one copy in the mailbox’s Sent folder: the server’s own when it files one, else a copy InboxCNX appends. A mailbox without a Sent folder is refused with `sent_folder_missing`. A refused recipient refuses the whole mail with `invalid_recipient`, naming the address; most servers refuse only a domain that takes no mail and report an unknown user later with a bounce. `providerThreadId` is null, as IMAP has no thread id; `providerMessageId` is null when the mail went out and no Sent copy could be filed.
+     * | Given | Sent |
+     * | --- | --- |
+     * | `text` | A text part only. |
+     * | `html` | The HTML part and a text part converted from it. |
+     * | `text` and `html` | Both parts as given. |
+     * | `markdown` | An HTML and a text part. |
+     *
+     * ### Reply
+     *
+     * `reply` names the mail by its id, or by the `providerMessageId` from a webhook. Without a subject it gets the original one after "Re:".
+     *
+     * Set `quote` to carry the original’s text as well.
+     *
+     * ### Forward
+     *
+     * `forward` names the mail by its id. Without a subject it gets the original one after "Fwd:". It carries your body and all attachments of the mail, not its text.
+     *
+     * To forward only some attachments, set `includeAttachments` to false and name each by its `attachmentId`.
+     *
+     * ### Attachments
+     *
+     * Inline as base64 up to 5 MB in total. Upload larger files with `POST /v1/uploads` and name each by its `uploadId`.
+     *
+     * The provider sets the limit for the whole mail, `maxSizeAttachmentsPerEmail` in the capabilities of the mailbox. Without a declared limit the mail server refuses a mail too large with `message_too_large`.
+     *
+     * ### Template and signature
+     *
+     * `templateId` and `signatureId` each name one. A field left out takes the default: the mailbox’s, else its tenant’s, else the application’s. Null sends without one.
+     *
+     * `context` gives the values of their custom placeholders. Your body and subject are never filled.
+     *
+     * Of an HTML document, the styles in the head are kept and the body goes into the template’s slot. A mail with only a text body gets no HTML part.
+     *
+     * ### Sent mail
+     *
+     * The sent mail reaches you as `message.received` with the label sent, if the mailbox processes the folder of that role. It does not count again.
+     *
+     * ### Provider differences
+     *
+     * - M365 always sends under the mailbox’s own name: another one is refused with `from_name_unsupported`, a default sender name is skipped. An invalid address is not refused: it bounces to the mailbox later, and the send counts.
+     * - IMAP sends over the mailbox’s SMTP server and keeps one copy in the Sent folder. A mailbox without one is refused with `sent_folder_missing`.
+     * - On IMAP, one refused recipient refuses the whole mail with `invalid_recipient`, naming the address. Most servers refuse only a domain that takes no mail and report an unknown user later with a bounce.
+     * - On IMAP, `providerThreadId` is null, and so is `providerMessageId` when the mail went out and no copy could be filed.
      */
     send: Call<'sendMessage'>;
     /**
      * Trash a message
      *
-     * Moves a message to the trash at the provider, to delete it the way the end user’s mail client would. The provider empties its trash on its own schedule (Gmail after 30 days). The stored copy stays, and `untrash` brings it back.
+     * Moves a message to the trash at the provider, to delete it the way the end user’s mail client would. The provider empties its trash on its own schedule (Gmail after 30 days). `untrash` brings it back. The stored copy stays until its retention or, once the provider deleted the mail, `deletedRetention` ends.
      */
     trash: Call<'trashMessage'>;
     /**
@@ -633,56 +947,100 @@ export type InboxCNXOperations = {
     /**
      * Update a message
      *
-     * Moves a message and changes its read state, flags and labels in the end user’s mailbox, to act on mail from your application. Runs against the mailbox at the provider, never only on the stored copy. The answer and a `GET` right after show the new state. `message.updated` follows for every mailbox on the connection once the provider reports the change.
+     * Moves a message and changes its read state, flags and labels in the end user’s mailbox, to act on mail from your application. Runs against the mailbox at the provider, never only on the stored copy. The answer and a read right after show the new state. `message.updated` follows for every mailbox on the connection once the provider reports the change.
      *
-     * A mail lies in one place and carries any number of labels, as in JMAP (RFC 8621). JMAP has two axes, a mailbox and keywords. The API keeps the fixed keywords apart from the user-made labels, so it has three, and all three may share one request:
+     * A mail lies in one place and carries any number of labels, as in JMAP (RFC 8621). One request may change all three:
      *
-     * - `move` sets the place: `inbox`, `archive`, `trash`, `junk` or a folder id from `GET /v1/mailboxes/{id}/labels` (`kind: folder`).
-     * - `labels.add` / `labels.remove` take label ids with `kind: tag` and never a role.
-     * - `keywords` sets or clears `$seen`, `$flagged`, `$important`.
+     * | Field | Changes |
+     * | --- | --- |
+     * | `move` | The place: inbox, archive, trash, junk or the id of a folder. |
+     * | `labels` | The labels to add and to remove, by the ids of tags, never a role. |
+     * | `keywords` | Read (`$seen`), flagged (`$flagged`) and important (`$important`). |
      *
-     * `sent`, `drafts` and `$junk` are refused. `move: "trash"` and a move out of the trash also need `delete:messages`, `move: "junk"` and a move out of junk also need `report:spam`, the scopes of the matching endpoints. The trash or junk folder named by its id, and every folder below it, counts the same, as target and as where the mail lies.
+     * `GET /v1/mailboxes/{id}/labels` lists the ids and names each a folder or a tag. The roles sent and drafts and the keyword `$junk` are refused.
      *
-     * Provider differences:
+     * ### Scopes
      *
-     * - Gmail has no folders, so `move` takes the four roles only. A mail Gmail lists under `sent` or `drafts` keeps that role after a move to `archive`.
-     * - An IMAP mailbox takes only the roles it has (`system.available` of `GET /v1/mailboxes/{id}/labels`). An IMAP mail can lie in several folders at once: `move` leaves one copy in the target and removes the others, except in folders that only show mail kept elsewhere (an `\All` folder such as Gmail’s All Mail). On IMAP the tags are keywords: a keyword the folder has not stored before is refused with `unknown_labels` when the server takes no new ones (`capabilities.mail.tags.mayCreate`).
+     * A move into or out of the trash also needs `delete:messages`, one into or out of junk also `report:spam`. These are the scopes of the matching endpoints. The trash or junk folder named by its id, and every folder below it, counts the same, as target and as where the mail lies.
+     *
+     * ### Provider differences
+     *
+     * - Gmail has no folders, so a move takes the four roles only. A mail Gmail lists as sent or as a draft keeps that role after a move to the archive.
+     * - An IMAP mailbox takes only the roles it has, those `GET /v1/mailboxes/{id}/labels` lists as `available`.
+     * - An IMAP mail can lie in several folders at once. A move leaves one copy in the target and removes the others, except in folders that only show mail kept elsewhere (an `\All` folder such as Gmail’s All Mail).
+     * - On IMAP the tags are keywords. One the folder has not stored before is refused with `unknown_labels` when the server takes no new ones, see `mayCreate` in the capabilities of the mailbox.
      */
     update: Call<'updateMessage'>;
     /**
      * Upload an attachment to send
      *
-     * Uploads a file too large to send inline, as the raw bytes of the request body. Reference it in `POST /v1/mailboxes/{id}/messages/send` or in a draft as `{ "uploadId": "…" }`, from the same mailbox, within 24 hours; it expires after that. A file may be as large as the attachments of one mail, which the connection declares as `capabilities.mail.maxSizeAttachmentsPerEmail` (Gmail and M365: 25 MB); the whole mail is held to the same limit at the send. Unexpired uploads count against a quota per mailbox. A Whitelabel application uploads with an access token of the mailbox, its group or its tenant, as it sends.
+     * Uploads a file too large to send inline, as the raw bytes of the request body. Reference it by its `uploadId` in a send or a draft, from the same mailbox, within 24 hours. It expires after that.
+     *
+     * A file may be as large as the attachments of one mail, `maxSizeAttachmentsPerEmail` in the capabilities of the mailbox (Gmail and M365: 25 MB). The whole mail is held to the same limit at the send. Unexpired uploads count against a quota per mailbox.
+     *
+     * A Whitelabel application uploads with an access token of the mailbox, its group or its tenant, as it sends.
      */
     uploadAttachment: Call<'uploadAttachment'>;
     /**
      * Check the seal of a message
      *
-     * Checks the seal of a stored message step by step. `rawHash`: the raw source still has the sealed hash. `record`: ids, hash and times are what was sealed, and the lock is the sealed one or the one its last lock event set. `leaf`: the sealed text leads to the subtree root. `tree`: the subtree root leads to the tree root. `chain`: the tree root and the predecessor give the published root. `timestamps`: one entry per time stamp authority, `ok` when the stamp is over that root and its signature holds. Each step is `ok`, `failed` or `missing`. Reads and decrypts the whole raw source, so call it on demand, not for a list: the number of checks is limited per credential and per application. To check it yourself, use `GET /v1/messages/{id}/seal`, the raw source, `verify.py` and `openssl ts`, which also checks the certificate chain of the time stamps.
+     * Checks the seal of a stored message step by step. Each step is ok, failed or missing.
+     *
+     * | Step | Checks that |
+     * | --- | --- |
+     * | `rawHash` | The raw source still has the sealed hash. |
+     * | `record` | Ids, hash and times are what was sealed, and the lock is the sealed one or the one its last lock event set. |
+     * | `leaf` | The sealed text leads to the subtree root. |
+     * | `tree` | The subtree root leads to the tree root. |
+     * | `chain` | The tree root and the predecessor give the published root. |
+     * | `timestamps` | Per time stamp authority: the stamp is over that root and its signature holds. |
+     *
+     * It reads and decrypts the whole raw source, so call it on demand, not for a list: the number of checks is limited per credential and per application.
+     *
+     * To check it yourself, use the proof of `GET /v1/messages/{id}/seal`, the raw source, `verify.py` from the public GitHub repository InboxCNX/seal-roots and OpenSSL, which also checks the certificate chain of the time stamps.
      */
     verify: Call<'verifyMessage'>;
   };
   /**
-   * Profiles are the price packages of an application: retention and monthly limits. Every mailbox belongs to one.
+   * A profile is a price or feature package of your application. It sets how long mail is stored, how much a mailbox may receive, store and send per month, and which features it has. Every mailbox belongs to one profile.
    */
   profiles: {
     /**
      * Create a profile
      *
-     * Creates a profile, a price package of the application that sets how long mail is stored and how much a mailbox may receive per month.
+     * Creates a profile, a price or feature package of the application that sets how long mail is stored and how much a mailbox may receive per month.
      *
      * - `key`: the name your code uses to assign mailboxes to it.
-     * - `retention`, `deletedRetention`: a duration as `{ "amount": 10, "unit": "years" }`, unit `days`, `months` or `years`, at most 50 years, 600 months or 18250 days. `retention` `null` stores mail without end, amount 0 delivers mail without storing it. `deletedRetention` limits how long mail the provider deleted stays, `null` keeps it for the full `retention`. 90 days and `null` by default.
-     * - `lock`: the lock each new mail gets, `{ "period": …, "mode": "compliance" | "governance" }` or `null` (the default). `period` `null` locks without end. The period is at most 50 years and at most the `retention`, so an unlimited lock needs an unlimited retention. Mail above `maxStoredBytesPerMonth` is not stored and so not locked.
+     * - `retention`: how long mail is stored, 90 days by default. Null stores it without end, amount 0 delivers mail without storing it.
+     * - `deletedRetention`: how long mail the provider deleted stays. Null, the default, keeps it for the full `retention`.
+     * - `lock`: the lock each new mail gets, or null (the default). Its period is at most 50 years and at most the retention. A `period` of null locks without end, so it needs an unlimited retention. Mail above the monthly storage limit is not stored and so not locked.
+     * - `maxMessagesPerMonth`: caps the mail a mailbox receives per month. Mail past it is held back and delivered once the limit allows it, for example in the next month.
+     * - `maxStoredBytesPerMonth`: caps what a mailbox stores per month. Mail past it is delivered but not stored.
      * - `maxSentRecipientsPerMonth`: caps the recipients of mail a mailbox sends through the API per month, apart from the mail it receives. Past it a send answers `429 mailbox_cap_reached`.
-     * - `enrichSteps`: switches built-in enrich steps on for the profile’s mailboxes, each key a step id with its options (`{}` today). Their results arrive under `enrichment.builtin`.
-     * - `access`: what a connect asks the end user for: `read_mail` (read and receive mail), `change_mail` (flags, labels, moves, includes `read_mail`) and `send_mail`. All three by default. The provider’s consent screen asks for no more than that.
+     * - `enrichSteps`: switches built-in enrich steps on for the profile’s mailboxes, each key a step id with its options (`{}` today). Their results arrive in the built-in enrichment of a message.
+     * - `access`: what a connect asks the end user for, all three by default. The provider’s consent screen asks for no more than that.
+     *
+     * ### Durations
+     *
+     * A duration has an amount and a unit: days, months or years. It is at most 50 years, 600 months or 18250 days.
+     *
+     * ```json
+     * { "amount": 10, "unit": "years" }
+     * ```
+     *
+     * ### Access
+     *
+     * | Access | Covers |
+     * | --- | --- |
+     * | `read_mail` | Read and receive mail. |
+     * | `change_mail` | Flags, labels and moves. Includes `read_mail`. |
+     * | `send_mail` | Send mail. |
      */
     create: Call<'createProfile'>;
     /**
      * Delete a profile
      *
-     * Deletes a profile that no mailbox references. The default profile cannot be deleted; archive a profile that mailboxes still use.
+     * Deletes a profile that no mailbox references. The default profile cannot be deleted; archive a profile that mailboxes still use. A revoked mailbox counts until it is deleted.
      */
     delete: Call<'deleteProfile'>;
     /**
@@ -694,67 +1052,88 @@ export type InboxCNXOperations = {
     /**
      * List profiles
      *
-     * Lists the caller application’s profiles, newest first, with their retention, monthly limits and mailbox count. Keyset pagination.
+     * Lists the caller application’s profiles, newest first, with their retention, monthly limits and mailbox count.
      */
     list: Call<'listProfiles'>;
     /**
      * Update a profile
      *
-     * Changes a profile’s retention, lock or monthly limits, archives it, or makes it the default for new mailboxes.
+     * Changes a profile’s retention, lock or monthly limits, archives it, or makes it the default for new mailboxes. The default profile cannot be archived.
      *
-     * - `retention`, `deletedRetention`: lowering one deletes the stored mail of every mailbox on the profile past the new value, once a 7-day hold has passed. Raising it again within the hold deletes nothing. A mailbox keeps mail for the shorter of `retention` and its end user’s consent, so a raise reaches mailboxes already connected only as far as they consented. The others show `consentStatus` `required` until their end users agree: `consentRequiredCount` and `consentDeclinedCount` count the ones that have not been asked and the ones that declined. Connect a mailbox again through `POST /v1/mailboxes` to ask.
-     * - `lock`: at most the `retention`, also after a change of either. A governance lock can change freely. A compliance lock can only become a compliance lock at least as long. Mail above `maxStoredBytesPerMonth` is not stored and so not locked.
+     * - `retention`, `deletedRetention`: lowering one deletes the stored mail of every mailbox on the profile past the new value, once a 7-day hold has passed. Raising it again within the hold deletes nothing. Mail under a lock or a legal hold stays.
+     * - `lock`: at most the retention, also after a change of either. A governance lock can change freely. A compliance lock can only become a compliance lock at least as long. Mail above the monthly storage limit is not stored and so not locked.
      * - Monthly limits: can change at any time and apply to each mailbox separately.
      * - `enrichSteps`: replaces the whole set and applies to mail processed from then on.
-     * - `access`: replaces the whole set. Less access applies to every mailbox at once. More access reaches a mailbox only after its end user agrees to it, as with `retention`, and shows as the mailbox’s `missingAccess` until then.
+     * - `access`: replaces the whole set. Less access applies to every mailbox at once. More access reaches a mailbox only after its end user agrees to it, and shows as the mailbox’s `missingAccess` until then.
      *
-     * The default profile cannot be archived.
+     * ### Consent
+     *
+     * A mailbox keeps mail for the shorter of the retention and its end user’s consent, so a raise reaches mailboxes already connected only as far as they consented. The others show the `consentStatus` required until their end users agree. Connect a mailbox again through `POST /v1/mailboxes` to ask.
+     *
+     * `consentRequiredCount` counts the mailboxes that have not been asked, `consentDeclinedCount` the ones that declined.
      */
     update: Call<'updateProfile'>;
   };
   /**
-   * Every stored mail is sealed within an hour of being fetched: a leaf in a Merkle tree whose root is chained to the previous one, time-stamped by two TSAs and published here and daily in the public repository InboxCNX/seal-roots. The chain is readable without an account; the proof of one mail is `GET /v1/messages/{id}/seal`.
+   * The seal proves that a stored mail has not changed since it was sealed. Each mail is sealed within an hour of being fetched. You get the proof of one mail with `GET /v1/messages/{id}/seal`.
+   *
+   * ### How it works
+   *
+   * Each mail is a leaf in a Merkle tree. The root of the tree is chained to the previous one and time-stamped by two time-stamping authorities (TSAs).
+   *
+   * The roots are published here, readable without an account, and daily in the public repository InboxCNX/seal-roots.
    */
   seal: {
     /**
      * Get a seal root
      *
-     * Returns one root of the public chain, without authentication. A root is chained to its predecessor: `root = SHA-256(previousRoot ‖ treeRoot)`, with 32 zero bytes before index 0, so any root fixes every root before it. `timestamps` are RFC 3161 time stamps of `root`, one entry per time stamp authority, in no particular order. `token` is the stamp as base64 DER, `null` until the authority answered, and `stampedAt` its time. Check one with `openssl ts -verify -digest <root> -token_in -in token.der -CAfile <the TSA root>`.
+     * Returns one root of the public chain, without authentication. A root is chained to its predecessor, so any root fixes every root before it. Before index 0 stand 32 zero bytes:
+     *
+     * ```txt
+     * root = SHA-256(previousRoot ‖ treeRoot)
+     * ```
+     *
+     * The time stamps are RFC 3161 time stamps of the root, one entry per time stamp authority, in no particular order. `token` is the stamp as base64 DER, null until the authority answered, and `stampedAt` its time. Check one with OpenSSL:
+     *
+     * ```sh
+     * openssl ts -verify -digest <root> -token_in -in token.der -CAfile <the TSA root>
+     * ```
      */
     getSealRoot: Call<'getSealRoot'>;
     /**
      * List seal roots
      *
-     * Returns the public chain of seal roots, oldest first, without authentication. A root is chained to its predecessor: `root = SHA-256(previousRoot ‖ treeRoot)`, with 32 zero bytes before index 0, so any root fixes every root before it. `timestamps` are RFC 3161 time stamps of `root`, one entry per time stamp authority, in no particular order. `token` is the stamp as base64 DER, `null` until the authority answered, and `stampedAt` its time. Check one with `openssl ts -verify -digest <root> -token_in -in token.der -CAfile <the TSA root>`.
+     * Returns the public chain of seal roots, oldest first, without authentication. A root is chained to its predecessor, so any root fixes every root before it. Before index 0 stand 32 zero bytes:
+     *
+     * ```txt
+     * root = SHA-256(previousRoot ‖ treeRoot)
+     * ```
+     *
+     * The time stamps are RFC 3161 time stamps of the root, one entry per time stamp authority, in no particular order. `token` is the stamp as base64 DER, null until the authority answered, and `stampedAt` its time. Check one with OpenSSL:
+     *
+     * ```sh
+     * openssl ts -verify -digest <root> -token_in -in token.der -CAfile <the TSA root>
+     * ```
      */
     listSealRoots: Call<'listSealRoots'>;
   };
   /**
-   * Integration health across the organization’s applications.
+   * Shows whether your integration works: the state of the mailboxes, the last sync and the webhook deliveries of the last 24 hours. One API key covers all applications of your organization.
    */
   status: {
     /**
      * Get integration health
      *
-     * Returns the integration health of every application in the caller’s organization, so you can spot a broken mailbox or failing webhooks early. Reports, per application, how many mailboxes exist, in which state and how healthy, when each last synced, and how the last 24 hours of webhook deliveries went.
+     * Returns the integration health of every application in the caller’s organization, so you can spot a broken mailbox or failing webhooks early. Reports, per application, how many mailboxes exist, in which state and how healthy, when the application last synced, and how the last 24 hours of webhook deliveries went.
      *
      * Unlike every other `/v1` endpoint this one is **organization-wide**: a key of one application sees the ids and health of the others, so one key covers them all. It reports ids and counts only: never mailbox addresses, end-user ids, webhook targets or message contents.
      *
-     * No scope required. A credential bound to a mailbox or mailbox group gets `403 mailbox_scoped_credential`.
+     * No scope required. A credential bound to a mailbox, mailbox group or tenant gets `403 mailbox_scoped_credential`.
      */
     get: Call<'getStatus'>;
   };
   /**
-   * A template is a layout a send wraps its content in, with an optional subject. A signature is a block a send adds to the content. Both are written in HTML or Markdown (`format`, `source`) and rendered once on save to the HTML and text a send uses, the text derived when none is given. The HTML is sanitised: scripts, event handlers and links other than `https:`, `mailto:` and `tel:` are removed, and CSS loads nothing but `https:` URLs.
-   *
-   * - **Slots.** A template holds `{{content}}` once in its HTML and once in its text: the body the send gives goes there, unchanged. `{{signature}}` places the signature, in both parts or in neither. Without it the signature follows the content, also without a template. A template’s HTML is a fragment or a whole document with `<head>` styles. A send with an HTML document keeps its `<head>` styles and puts its `<body>` into the slot. A send with a text body only gets no HTML part.
-   * - **Subject.** A template’s `subject` with `{{content}}` wraps the subject the send gives, such as `[Acme] {{content}}`. Without `{{content}}` it applies only to a send without a subject. A reply keeps its own subject.
-   * - **Placeholders.** `{{mailbox.name}}` is the display name the mail goes out under, `{{mailbox.address}}` the mailbox’s address, `{{custom.<key>}}` a value from the send’s `context`. Values are HTML-escaped, and URL-encoded in `href` and `src`. Templates and signatures list their `custom.*` names as `placeholders`. A send that lacks a value answers `422 template_placeholder_missing` with the names. The body and subject the send gives are never filled.
-   * - **Assets.** Images uploaded with `POST /v1/assets` and referenced as `<img src="asset:<name>">`. A send attaches them inline, so the recipient’s mail client loads nothing from the web.
-   * - **Tenant binding.** A template, signature or asset belongs to the application or, in a Whitelabel application, to one tenant. A signature can also belong to one mailbox. A mailbox uses those of the application, of its own tenant and its own signatures. A tenant token reads the application’s and its tenant’s, and changes only its tenant’s. A mailbox or group credential reads what its mailboxes may use and manages only their signatures and defaults.
-   * - **Selection.** A send names a template and a signature with `templateId` and `signatureId`, each on its own. One left out comes from the defaults: the mailbox’s, then its tenant’s, then the application’s, set under `/v1/send-defaults`. `null` sends without one. `POST /v1/send-preview` renders a pair without sending.
-   *
-   * `write:templates` manages all of it. Reading and applying it takes `send:messages` or `write:drafts`.
+   * A template is a layout a send wraps its content in, a signature a block it adds. Both are written in HTML or Markdown. They belong to the whole application or to one tenant, a signature also to one mailbox, and a mailbox uses those of all three. Assets are the images they show. Send defaults name what a send applies when it names nothing itself.
    */
   templatesSignatures: {
     /**
@@ -762,12 +1141,13 @@ export type InboxCNXOperations = {
      *
      * Creates a signature, which a send places at the template’s `{{signature}}` or after the content.
      *
-     * - `format` and `source`: the content as written, `html` (the default) or `markdown`. The source is rendered to `html` on save and checked as that HTML. An issue in it names the field `source`.
-     * - The HTML: a fragment, sanitised as a template’s, without `<style>`. `textSource` as for a template: `null` or left out, `text` is derived from the HTML.
-     * - No `{{content}}` or `{{signature}}`. Placeholders and `asset:<name>` images as in a template.
+     * - `format` and `source`: the content as written, HTML (the default) or Markdown. The source is rendered to HTML on save and checked as that HTML. An issue in it names the field "source".
+     * - The HTML: a fragment, sanitised as a template’s, without a style block.
+     * - `textSource`: the text part as written. Null or left out, it is derived from the HTML.
+     * - No `{{content}}` or `{{signature}}`. Placeholders and asset images work as in a template.
      * - `description`: a note for the people managing signatures, never part of a mail. No placeholders are filled in it.
-     * - `mailboxId`: the one mailbox that may use it, a personal signature. It takes the mailbox’s tenant. A mailbox credential creates only signatures of its own mailbox, with or without `mailboxId`. A group credential names one of its mailboxes.
-     * - `externalTenantId`: without `mailboxId`, the tenant it belongs to in a Whitelabel application. Leave both out for one of the whole application. A tenant token creates for its own tenant only.
+     * - `mailboxId`: the one mailbox that may use it, a personal signature. It takes the mailbox’s tenant. A mailbox credential creates only signatures of its own mailbox, with or without this field. A group credential names one of its mailboxes.
+     * - `externalTenantId`: without a mailbox, the tenant it belongs to in a Whitelabel application. Leave both out for one of the whole application. A tenant token creates for its own tenant only.
      */
     createSignature: Call<'createSignature'>;
     /**
@@ -775,14 +1155,39 @@ export type InboxCNXOperations = {
      *
      * Creates a layout that a send wraps its content in, with an optional subject.
      *
-     * - `format` and `source`: the content as written, `html` (the default) or `markdown`. The source is rendered to `html` on save, and the rules below apply to that HTML. An issue in it names the field `source`.
-     * - The HTML: a fragment or a whole document. Scripts, event handlers and links other than `https:`, `mailto:` and `tel:` are removed. `<style>` only in a document’s `<head>`. CSS may load nothing but `https:` URLs.
-     * - `textSource`: the text part as written. `null` or left out on create, `text` is derived from the HTML. Left out on an update, a given text stays and a derived one follows a changed source. Source and text each hold `{{content}}` exactly once, as text, not inside an attribute. `{{signature}}` and `{{quote}}` each stand once in both or in neither, never in `subject`. `{{quote}}` takes the quoted original of a reply sent with `quote: true`. Without the slot the quote follows the content and signature.
-     * - `subject`: with `{{content}}` it wraps the subject a send gives, without it it applies only to a send without one. A reply keeps its own subject.
-     * - Placeholders: `{{mailbox.name}}`, `{{mailbox.address}}` and `{{custom.<key>}}`, also in `subject`. In `href` and `src` never at the start of the value. Never in CSS.
-     * - `description`: a note for the people managing templates, never part of a mail. No placeholders are filled in it.
-     * - `<img src="asset:<name>">`, in Markdown `![alt](asset:<name>)`, references an asset. The asset is looked up on create and on an update that changes `source` or `format`, and kept: a later asset under the same name changes nothing until then. Any other update keeps the assets and the rendered HTML.
      * - `externalTenantId`: the tenant the template belongs to in a Whitelabel application. Leave it out for one of the whole application. A tenant token creates for its own tenant only. A mailbox or group credential creates no templates.
+     * - `format` and `source`: the content as written, HTML (the default) or Markdown. The source is rendered to HTML on save, and the rules below apply to that HTML. An issue in it names the field "source".
+     * - `textSource`: the text part as written. Null or left out, it is derived from the HTML.
+     * - `subject`: with `{{content}}` it wraps the subject a send gives, without it it applies only to a send without one. A reply keeps its own subject.
+     * - `description`: a note for the people managing templates, never part of a mail. No placeholders are filled in it.
+     *
+     * ### HTML
+     *
+     * A fragment or a whole document. Scripts, event handlers and links other than https, mailto and tel are removed. A style block stands only in a document’s head. CSS may load nothing but https URLs.
+     *
+     * ### Slots
+     *
+     * | Slot | Takes |
+     * | --- | --- |
+     * | `{{content}}` | The body a send gives. |
+     * | `{{signature}}` | The signature. Without the slot it follows the content. |
+     * | `{{quote}}` | The quoted original of a reply sent with a quote. Without the slot it comes last. |
+     *
+     * Source and text each hold the content slot exactly once, as text, not inside an attribute. The other two each stand once in both or in neither, never in the subject.
+     *
+     * ### Placeholders
+     *
+     * | Placeholder | Value |
+     * | --- | --- |
+     * | `{{mailbox.name}}` | The name the mail goes out under. |
+     * | `{{mailbox.address}}` | The mailbox’s address. |
+     * | `{{custom.<key>}}` | A value from the send’s `context`. |
+     *
+     * They also work in the subject, not in CSS. Values are HTML-escaped. In `href` and `src` they are URL-encoded, and a placeholder must follow the scheme https, mailto or tel.
+     *
+     * ### Images
+     *
+     * `<img src="asset:<name>">`, in Markdown `![alt](asset:<name>)`, references an asset. It is looked up on save and kept: a later asset under the same name changes nothing.
      */
     createTemplate: Call<'createTemplate'>;
     /**
@@ -820,7 +1225,7 @@ export type InboxCNXOperations = {
      *
      * Returns the application’s default template, signature and sender name. `GET /v1/send-defaults/tenants` lists those of the tenants.
      *
-     * With `mailboxId`, `mailbox` also names what a send from that mailbox applies when it gives no `templateId`, `signatureId` or `fromName`, where each comes from and its `custom.*` placeholders. The `context` key is the name without `custom.`.
+     * With `mailboxId`, the answer also names what a send from that mailbox applies when it gives none of the three, where each comes from and its custom placeholders. The key of a placeholder in the `context` of a send is its name without the leading "custom.".
      */
     getSendDefaults: Call<'getSendDefaults'>;
     /**
@@ -838,25 +1243,25 @@ export type InboxCNXOperations = {
     /**
      * List assets
      *
-     * Lists the images templates and signatures can reference, newest first. A tenant token sees its tenant’s assets and those of the whole application, a mailbox or group token those of its mailboxes’ tenant and of the whole application. Keyset pagination. The filters narrow the list further and combine.
+     * Lists the images templates and signatures can reference, newest first. A tenant token sees its tenant’s assets and those of the whole application, a mailbox or group token those of its mailboxes’ tenant and of the whole application. The filters narrow the list further and combine.
      */
     listAssets: Call<'listAssets'>;
     /**
      * List signatures
      *
-     * Lists the signatures the credential can use, newest first: the application’s, those of its tenant and, for a mailbox or group token, those of its mailboxes. Keyset pagination. The filters narrow the list further and combine.
+     * Lists the signatures the credential can use, newest first: the application’s, those of its tenant and, for a mailbox or group token, those of its mailboxes. The filters narrow the list further and combine.
      */
     listSignatures: Call<'listSignatures'>;
     /**
      * List templates
      *
-     * Lists the templates the credential can use, newest first: the application’s and, for a tenant, mailbox or group token, those of its tenant. Keyset pagination. The filters narrow the list further and combine.
+     * Lists the templates the credential can use, newest first: the application’s and, for a tenant, mailbox or group token, those of its tenant. The filters narrow the list further and combine.
      */
     listTemplates: Call<'listTemplates'>;
     /**
      * List the tenants’ send defaults
      *
-     * Lists the default template, signature and sender name of each tenant that has one, ordered by `externalTenantId`: all of them for an application key, its own tenant’s for a tenant, mailbox or group token. Keyset pagination.
+     * Lists the default template, signature and sender name of each tenant that has one, ordered by `externalTenantId`: all of them for an application key, its own tenant’s for a tenant, mailbox or group token.
      */
     listTenantSendDefaults: Call<'listTenantSendDefaults'>;
     /**
@@ -864,14 +1269,18 @@ export type InboxCNXOperations = {
      *
      * Renders the subject, HTML and text a send would get from a template and a signature, without sending. For an editor in your own interface.
      *
-     * - `templateId`, `signatureId`: what to apply. Left out or `null`, none: a preview takes no defaults, as it has no mailbox.
-     * - `template`, `signature`: unsaved content in place of an id, for an editor that previews while it types. Taken as `POST /v1/templates` and `POST /v1/signatures` take it, with the same checks and the same `422` answers, and never stored. An `asset:<name>` resolves to an asset of your tenant or of the application, as on a create. An id and content for the same part answer `400`.
-     * - `context`, `mailbox`: sample values for the placeholders. A `custom.*` placeholder without a value answers `422 template_placeholder_missing`, as a send would.
-     * - `fromName`: an unsaved default sender name, checked as `PATCH /v1/send-defaults/*` checks it (`400 invalid_request`) and filled from `context` and `mailbox`. The answer’s `fromName` is the filled name, which is also `{{mailbox.name}}` of the template and signature, as on a send.
-     * - `subject`, `body`: a sample of what a send gives, `body` as a send takes it. Without `body`, an empty HTML and text part show the template and signature alone.
-     * - `reply`, `quote`, `quoteLocale`, `quoteTimeZone`: a reply to a stored mail, as a send takes them. With `quote`, the preview shows the quote. `reply` needs the `read:messages` scope and a mail the credential can read, else `404 reply_target_not_found`.
+     * - `templateId`, `signatureId`: what to apply. Left out or null, none: a preview takes no defaults, as it has no mailbox.
+     * - `template`, `signature`: unsaved content in place of an id, for an editor that previews while it types. It is checked as on a create, with the same 422 answers, and never stored. An asset is looked up among those of your tenant and of the application, as on a create. An id and content for the same part answer 400.
+     * - `context`, `mailbox`: sample values for the placeholders. A custom placeholder without a value is refused, as on a send.
+     * - `fromName`: an unsaved default sender name, checked and filled as a stored one. The answer holds the filled name, which is also `{{mailbox.name}}` of the template and signature, as on a send.
+     * - `subject`, `body`: a sample of what a send gives. Without a body, an empty HTML and text part show the template and signature alone.
+     * - `reply`: a reply to a stored mail, as a send takes it. It needs the `read:messages` scope and a mail the credential can read.
+     * - `quote`: shows the quote of that mail. Its language and time zone are given as on a send.
      *
-     * Images come as `data:` URIs where a send attaches them inline. Show the HTML only in an isolated context, such as a sandboxed iframe.
+     * Images come as data URIs where a send attaches them inline.
+     *
+     * > [!WARNING]
+     * > Show the HTML only in an isolated context, such as a sandboxed iframe, see [Display mail without running it](/docs/guides/security-best-practices/#display-mail-without-running-it).
      */
     previewSend: Call<'previewSend'>;
     /**
@@ -883,50 +1292,63 @@ export type InboxCNXOperations = {
     /**
      * Set the application’s send defaults
      *
-     * Sets the template, signature and sender name a send applies when neither the mailbox nor its tenant has one. A provider that sends under the mailbox’s own name (M365, `capabilities.mail.fromName` false) skips the sender name. Only with an API key of the whole application: a tenant, mailbox or group credential gets 404. The target must be one of the whole application. `templateId` or `signatureId` names the default, `fromName` sets the sender name, `null` clears either, a field left out stays as it is. The target must be one the carrier’s mailboxes may use: of the application or of the carrier’s tenant, and a mailbox signature only as its own mailbox’s default. A send without `fromName` goes out under the default sender name, its placeholders filled from the send’s `context`.
+     * Sets the template, signature and sender name a send applies when neither the mailbox nor its tenant has one. A mailbox that sends only under its own name (`capabilities.mail.fromName` false, as on M365) skips the sender name.
+     *
+     * The template and signature must belong to the whole application, not to a tenant or mailbox. Takes an API key of the whole application: any narrower credential gets 404.
+     *
+     * Null clears a default, a field left out stays as it is. Placeholders in the sender name are filled from the `context` of the send.
      */
     setApplicationSendDefaults: Call<'setApplicationSendDefaults'>;
     /**
      * Set a mailbox’s send defaults
      *
-     * Sets the template, signature and sender name a send from the mailbox applies when it names none. These come first, before the tenant’s and the application’s. A mailbox whose provider sends under its own name (`capabilities.mail.fromName` false) refuses a sender name with `from_name_unsupported`. With any credential that reaches the mailbox, its own mailbox or group token included. `templateId` or `signatureId` names the default, `fromName` sets the sender name, `null` clears either, a field left out stays as it is. The target must be one the carrier’s mailboxes may use: of the application or of the carrier’s tenant, and a mailbox signature only as its own mailbox’s default. A send without `fromName` goes out under the default sender name, its placeholders filled from the send’s `context`.
+     * Sets the template, signature and sender name a send from the mailbox applies when it names none. These come first, before the tenant’s and the application’s. A mailbox that sends only under its own name (`capabilities.mail.fromName` false) refuses a sender name with `from_name_unsupported`.
+     *
+     * The template and signature must belong to the application, to the mailbox’s tenant or, for a signature, to this mailbox. Takes any credential that reaches the mailbox.
+     *
+     * Null clears a default, a field left out stays as it is. Placeholders in the sender name are filled from the `context` of the send.
      */
     setMailboxSendDefaults: Call<'setMailboxSendDefaults'>;
     /**
      * Set a tenant’s send defaults
      *
-     * Sets the template, signature and sender name a send from the tenant’s mailboxes applies when the mailbox has none. A provider that sends under the mailbox’s own name skips the sender name. With an API key of the whole application or the tenant’s own token. `templateId` or `signatureId` names the default, `fromName` sets the sender name, `null` clears either, a field left out stays as it is. The target must be one the carrier’s mailboxes may use: of the application or of the carrier’s tenant, and a mailbox signature only as its own mailbox’s default. A send without `fromName` goes out under the default sender name, its placeholders filled from the send’s `context`.
+     * Sets the template, signature and sender name a send from the tenant’s mailboxes applies when the mailbox has none. A provider that sends under the mailbox’s own name skips the sender name.
+     *
+     * The template and signature must belong to the application or to this tenant, not to a mailbox. Takes an API key of the whole application or the tenant’s own token.
+     *
+     * Null clears a default, a field left out stays as it is. Placeholders in the sender name are filled from the `context` of the send.
      */
     setTenantSendDefaults: Call<'setTenantSendDefaults'>;
     /**
      * Update a signature
      *
-     * Changes the fields given and checks the result as a whole. `description` `null` or an empty string removes the description. Mailbox and tenant never change.
+     * Changes a signature. A field left out stays as it is, and the result must meet the rules of `POST /v1/signatures`. Null or an empty string removes the description. Mailbox and tenant never change.
      *
-     * - `format` and `source`: the content as written, `html` (the default) or `markdown`. The source is rendered to `html` on save and checked as that HTML. An issue in it names the field `source`.
-     * - The HTML: a fragment, sanitised as a template’s, without `<style>`. `textSource` as for a template: `null` or left out, `text` is derived from the HTML.
-     * - No `{{content}}` or `{{signature}}`. Placeholders and `asset:<name>` images as in a template.
-     * - `description`: a note for the people managing signatures, never part of a mail. No placeholders are filled in it.
+     * - Without `textSource`, a text given before stays and a derived one follows a changed source.
+     * - The HTML is rendered and its assets are looked up again only when `source` or `format` is given.
      */
     updateSignature: Call<'updateSignature'>;
     /**
      * Update a template
      *
-     * Changes the fields given and checks the result as a whole, by the rules of `POST /v1/templates`. `subject` `null` removes the subject, `description` `null` or an empty string the description. The tenant never changes. A tenant token changes only its tenant’s templates.
+     * Changes a template. A field left out stays as it is, and the result must meet the rules of `POST /v1/templates`. Null removes the subject. Null or an empty string removes the description. The tenant never changes. A tenant token changes only its tenant’s templates.
      *
-     * - `format` and `source`: the content as written, `html` (the default) or `markdown`. The source is rendered to `html` on save, and the rules below apply to that HTML. An issue in it names the field `source`.
-     * - The HTML: a fragment or a whole document. Scripts, event handlers and links other than `https:`, `mailto:` and `tel:` are removed. `<style>` only in a document’s `<head>`. CSS may load nothing but `https:` URLs.
-     * - `textSource`: the text part as written. `null` or left out on create, `text` is derived from the HTML. Left out on an update, a given text stays and a derived one follows a changed source. Source and text each hold `{{content}}` exactly once, as text, not inside an attribute. `{{signature}}` and `{{quote}}` each stand once in both or in neither, never in `subject`. `{{quote}}` takes the quoted original of a reply sent with `quote: true`. Without the slot the quote follows the content and signature.
-     * - `subject`: with `{{content}}` it wraps the subject a send gives, without it it applies only to a send without one. A reply keeps its own subject.
-     * - Placeholders: `{{mailbox.name}}`, `{{mailbox.address}}` and `{{custom.<key>}}`, also in `subject`. In `href` and `src` never at the start of the value. Never in CSS.
-     * - `description`: a note for the people managing templates, never part of a mail. No placeholders are filled in it.
-     * - `<img src="asset:<name>">`, in Markdown `![alt](asset:<name>)`, references an asset. The asset is looked up on create and on an update that changes `source` or `format`, and kept: a later asset under the same name changes nothing until then. Any other update keeps the assets and the rendered HTML.
+     * - Without `textSource`, a text given before stays and a derived one follows a changed source.
+     * - The HTML is rendered and its assets are looked up again only when `source` or `format` is given.
      */
     updateTemplate: Call<'updateTemplate'>;
     /**
      * Upload an asset
      *
-     * Uploads an image that templates and signatures reference as `<img src="asset:<name>">`, as the raw bytes of the request body. A send attaches it inline, so the recipient’s mail client loads nothing from the web. PNG, JPEG or GIF, up to 1 MiB. The type is taken from the bytes, so SVG is refused whatever `Content-Type` says. A name is unique per tenant and among the assets of the whole application. A tenant’s template or signature finds `asset:<name>` among its tenant’s assets first, then the application’s. One without a tenant sees only the application’s. A template or signature keeps the asset it found when its `source` or `format` was last saved: a later asset under the same name changes nothing until a create, or an update that carries `source` or `format`. An update without them keeps the assets. A tenant token uploads for its own tenant, with or without `externalTenantId`. A mailbox or mailbox group credential cannot manage assets. A tenant token manages only its own tenant’s.
+     * Uploads an image that templates and signatures reference as `<img src="asset:<name>">`, as the raw bytes of the request body. A send attaches it inline, so the recipient’s mail client loads nothing from the web.
+     *
+     * PNG, JPEG or GIF, up to 1 MiB. The type is taken from the bytes, so SVG is refused whatever `Content-Type` says.
+     *
+     * A name is unique per tenant and among the assets of the whole application. A tenant’s template or signature looks for it among its tenant’s assets first, then among the application’s. One without a tenant sees only the application’s.
+     *
+     * A template or signature keeps the asset it found when its `source` or `format` was last saved. A later asset under the same name changes nothing until a create, or an update that carries one of the two.
+     *
+     * A tenant token uploads for its own tenant, with or without `externalTenantId`. A mailbox or mailbox group credential cannot manage assets. A tenant token manages only its own tenant’s.
      */
     uploadAsset: Call<'uploadAsset'>;
   };
@@ -945,7 +1367,9 @@ export type InboxCNXOperations = {
      *
      * Lists the conversations in your mailboxes’ stored mail to show an inbox by thread. Returns threads matching every given query parameter (all parameters are combined with AND). Omit every parameter to list all threads the caller can see.
      *
-     * Sorted by most recently active thread first by default. `sort=firstMessageAt` sorts by the first message instead, `order=asc` reverses the direction. Results are paginated: pass the previous response's `nextCursor` or `prevCursor` back as `cursor` to fetch the next or previous page; `null` means there is none. `include=total` adds the number of matches. See the pagination guide.
+     * Sorted by most recently active thread first by default. `sort=firstMessageAt` sorts by the first message instead, `order=asc` reverses the direction.
+     *
+     * Page through the results with `cursor`. `include=total` adds the number of matches.
      *
      * To combine filters with OR or NOT, or to nest conditions, use `POST /v1/threads/query` instead: it accepts the same fields inside a filter tree.
      */
@@ -953,21 +1377,38 @@ export type InboxCNXOperations = {
     /**
      * List similar threads
      *
-     * Returns the conversations most like this one, best first, to show related mail beside a thread: the same supplier, the same service, the same case. Similarity comes from the participants and the words the threads share, and rare ones count more than common ones; your own mailbox addresses are left out. A word counts by the mails whose own text holds it, without quotes and signatures, and the newest mails count most, so the threads follow what the conversation is about now. Searches the thread’s mailbox, or with `mailboxGroupId` every mailbox of that group. Each item is the thread as `GET /v1/threads` lists it, with `similarity` added. Never returns the thread itself. A merged-away id answers for the thread it was merged into.
+     * Returns the conversations most like this one, best first, to show related mail beside a thread: the same supplier, the same service, the same case. Never returns the thread itself. A merged-away id answers for the thread it was merged into.
+     *
+     * Similarity comes from the participants and the words the threads share, and rare ones count more than common ones. Your own mailbox addresses are left out. A word counts by the mails whose own text holds it, without quotes and signatures, and the newest mails count most, so the threads follow what the conversation is about now.
+     *
+     * Searches the thread’s mailbox, or with `mailboxGroupId` every mailbox of that group. Each item is the thread as the thread list returns it, with `similarity` added.
      */
     listSimilarThreads: Call<'listSimilarThreads'>;
     /**
      * Change a thread’s enrichment
      *
-     * Changes your own data on a conversation, `threadEnrichment`, such as who it is assigned to or whether it is open. Advances the thread’s `updatedAt`. The body is a JSON Merge Patch (RFC 7396), sent as `application/merge-patch+json` or `application/json`: a key set to `null` is removed, a nested object is merged key by key, any other value (a list too) replaces what was there, and a key left out stays as it is. Each top-level key the patch names is recorded in `threadEnrichmentProvenance` with your credential, even when its value did not change. Concurrent patches on different keys both survive; on the same key the last one wins. The result of the merge must meet the rules: A JSON object of at most 4 KB serialized and 8 levels deep. Keys `__proto__`, `constructor` and `prototype` are refused, as are strings and keys with `\u0000` or invalid Unicode. No event is sent. Stored only at InboxCNX, never written to the mailbox at the provider. It goes when the mail is no longer stored: a message’s with the message, a thread’s with the thread once its last message is deleted. With retention 0 nothing is stored.
+     * Changes your own data on a conversation, `threadEnrichment`, such as who it is assigned to or whether it is open.
+     *
+     * The body is a JSON Merge Patch (RFC 7396), sent as `application/merge-patch+json` or `application/json`:
+     *
+     * - A key set to null is removed.
+     * - A nested object is merged key by key.
+     * - Any other value, a list too, replaces what was there.
+     * - A key left out stays as it is.
+     *
+     * Each top-level key the patch names is recorded in `threadEnrichmentProvenance` with your credential, even when its value did not change. Concurrent patches on different keys both survive. On the same key the last one wins. No event is sent.
+     *
+     * The result of the merge must meet the rules: A JSON object of at most 4 KB serialized and 8 levels deep. The keys `__proto__`, constructor and prototype are refused, as are strings and keys with a null character (`\u0000`) or invalid Unicode.
+     *
+     * Stored only at InboxCNX, never written to the mailbox at the provider. A message’s enrichment stays when InboxCNX deletes the stored copy, as long as the mail exists at the provider. If the provider has deleted the mail, it goes with the stored copy. It always goes with the mailbox. A thread’s stays until the mailbox is deleted. What your enrichment endpoint returns for a mail that is not stored reaches you only in its `message.received`.
      */
     patchThreadEnrichment: Call<'patchThreadEnrichment'>;
     /**
      * Query threads
      *
-     * Finds conversations with a filter tree that combines conditions with AND, OR and NOT, for searches a flat query string cannot express. Conditions nest to any depth. Every condition field a plain `GET /v1/threads` accepts is also valid inside a filter tree.
+     * Finds conversations with a filter tree that combines conditions with AND, OR and NOT, for searches a flat query string cannot express. Every condition field a plain `GET /v1/threads` accepts is also valid inside a filter tree.
      *
-     * A condition object (for example `{ "participant": "alice@example.com" }`) matches threads satisfying all of its fields. Wrap conditions in an operator node to combine them explicitly:
+     * A condition object matches threads satisfying all of its fields. Wrap conditions in an operator node to combine them explicitly:
      *
      * ```json
      * {
@@ -985,22 +1426,22 @@ export type InboxCNXOperations = {
      *
      * This matches threads where Alice is a participant OR the thread has an attachment.
      *
-     * Omit `filter` entirely to match every thread the caller can see. The filter tree is limited to 6 levels of nesting and 40 conditions in total; a tree that exceeds either limit is rejected with `filter_depth_exceeded` or `filter_condition_count_exceeded`.
+     * Omit the filter entirely to match every thread the caller can see. The filter tree is limited to 6 levels of nesting and 40 conditions in total.
      *
-     * Results are paginated the same way as `GET /v1/threads`; `include: ["total"]` adds the number of matches.
+     * Results are paginated the same way as `GET /v1/threads`. `include` adds the number of matches.
      */
     query: Call<'queryThreads'>;
   };
   /**
-   * Billable usage per mailbox and month.
+   * Shows how much mail each mailbox processed, sent and stored in a month, with the totals of the application. Use it to bill your own users.
    */
   usage: {
     /**
      * Get monthly usage
      *
-     * Returns the caller application’s billable usage for one month, per mailbox and profile, so you can bill your own users. One row per mailbox and profile, with the Application’s totals. A mailbox moved to another profile during the month has a row per profile. Summed over all rows, `mails`, `backfillMails`, `sentRecipients` and `gbMonths` equal the totals.
+     * Returns the caller application’s usage for one month, so you can bill your own users: one row per mailbox and profile, with the application’s totals. A mailbox moved to another profile during the month has a row per profile. Summed over all rows, the mails, the backfill mails, the sent recipients and the storage equal the totals.
      *
-     * - `mails` counts every processed mail and every recipient of a sent one. `sentRecipients` is the part sending added.
+     * - `mails`: every processed mail and every recipient of a sent one. `sentRecipients` is the part sending added.
      * - `lockedBytes`: the part of the stored bytes under a lock or a legal hold, as the average over the days of the period so far. Locked messages of revoked mailboxes are included. They are part of `gbMonths` and not charged separately.
      * - `closed`: once true, the month is invoiced and its numbers never change.
      * - `projection`, for the running month: extends the live mails’ daily rate over the month and adds `backfillMails` once, so a one-off backfill is not projected onto the month.
@@ -1008,13 +1449,41 @@ export type InboxCNXOperations = {
     get: Call<'getUsage'>;
   };
   /**
-   * Register endpoints that receive signed webhook events, and inspect, count and replay their deliveries.
+   * A webhook endpoint is a URL of yours that receives signed events. Here you register endpoints, and inspect, count and replay their deliveries.
+   *
+   * Your endpoint has to handle:
+   *
+   * - repeated events: an event is delivered at least once, so deduplicate on its `id`.
+   * - any order: order the states of a message by `stateAt`.
+   * - large requests: accept a body of up to 25 MB.
    */
   webhookEndpoints: {
     /**
      * Create a webhook endpoint
      *
-     * Adds a URL that receives the subscribed webhook events of the caller application, signed with a secret returned only in this response. An application has at most 10 endpoints, and at most one of them subscribes to `message.enrich`. Earlier events are delivered at once only in these cases, from the last 7 days and as long as the content of the event is kept. No endpoint has received it yet: `message.received` of a mail that is not stored and, for an endpoint for the whole application, `usage.period.closed` and `mailbox.revoked`. Only a bound endpoint has received it: an endpoint for the whole application that is new, or newly subscribed to the type, gets it too. For everything else read `GET /v1/messages` and `GET /v1/mailboxes`. An endpoint bound to a mailbox (`mailboxId`) receives only that mailbox’s events, one bound to a mailbox group (`mailboxGroupId`) those of the mailboxes the group holds at creation and still holds. A bound endpoint takes none of `message.enrich`, `usage.period.closed` and `seal.root.created`.
+     * Adds a URL that receives the subscribed webhook events of the caller application, signed with a secret returned only in this response. An application has at most 10 endpoints, and at most one of them subscribes to `message.enrich`.
+     *
+     * ### Bound endpoints
+     *
+     * A bound endpoint receives only some of the events:
+     *
+     * - Bound to a mailbox with `mailboxId`: that mailbox’s events.
+     * - Bound to a mailbox group with `mailboxGroupId`: those of the mailboxes the group holds at creation, as long as they stay in it. One created with a group API key covers only the mailboxes the group held when that key was issued.
+     *
+     * It cannot subscribe to these:
+     *
+     * - `message.enrich`
+     * - `usage.period.closed`
+     * - `seal.root.created`
+     *
+     * ### Earlier events
+     *
+     * A new subscription receives new events, and at once these of the last 7 days, as long as their content is kept:
+     *
+     * - `message.received` of a mail that is not stored, if no endpoint has received it.
+     * - For an endpoint of the whole application: `usage.period.closed` and `mailbox.revoked`, if no endpoint has received them, and every event only a bound endpoint has received.
+     *
+     * Read everything else from `GET /v1/messages` and `GET /v1/mailboxes`.
      */
     create: Call<'createWebhookEndpoint'>;
     /**
@@ -1032,7 +1501,7 @@ export type InboxCNXOperations = {
     /**
      * Get delivery statistics
      *
-     * Counts webhook deliveries by status over time, per endpoint and per event type, with delivery latency, to chart how well your receivers keep up. Counts the deliveries created in `[after, before)`, by default the last seven days and at most 92 days, optionally of one status or endpoint. The series is hourly up to two days and daily beyond.
+     * Counts webhook deliveries by status over time, per endpoint and per event type, with delivery latency, to chart how well your receivers keep up. Counts the deliveries created in `[after, before)`, optionally of one status or endpoint. The range is the last 7 days by default and at most 92 days. Deliveries are kept for 30 days, so older days count zero. The series is hourly up to 2 days and daily beyond.
      */
     getDeliveryStats: Call<'getDeliveryStats'>;
     /**
@@ -1044,7 +1513,7 @@ export type InboxCNXOperations = {
     /**
      * List webhook deliveries
      *
-     * Lists the webhook deliveries of the caller application, newest first, so you can see what reached each endpoint and why a delivery failed. Filter by status, endpoint, event id and creation time. Keyset pagination. An access token or bound key sees only the deliveries to endpoints bound to its mailbox.
+     * Lists the webhook deliveries of the caller application, newest first, so you can see what reached each endpoint and why a delivery failed. Filter by status, endpoint, event id and creation time. Deliveries are kept for 30 days. Calls of `message.enrich` are listed too. An access token or bound key sees only the deliveries to endpoints bound to its mailbox or group, a tenant token those to endpoints bound to a mailbox or group of its tenant.
      */
     listDeliveries: Call<'listDeliveries'>;
     /**
@@ -1056,7 +1525,7 @@ export type InboxCNXOperations = {
     /**
      * Replay a delivery
      *
-     * Queues a failed or cancelled delivery again, to resend an event once the receiver is fixed. The endpoint must still be live and subscribed to the event type. A `message.enrich` call cannot be replayed.
+     * Queues a failed or cancelled delivery again, to resend an event once the receiver is fixed. It starts over with the full retry schedule. The endpoint must still be live and subscribed to the event type. A `message.enrich` call cannot be replayed.
      */
     replayDelivery: Call<'replayDelivery'>;
     /**
@@ -1068,7 +1537,16 @@ export type InboxCNXOperations = {
     /**
      * Update a webhook endpoint
      *
-     * Changes a webhook endpoint’s URL, subscribed events, description or API version. Removing an event type cancels the endpoint’s open deliveries of that type. Earlier events are delivered at once only in these cases, from the last 7 days and as long as the content of the event is kept. No endpoint has received it yet: `message.received` of a mail that is not stored and, for an endpoint for the whole application, `usage.period.closed` and `mailbox.revoked`. Only a bound endpoint has received it: an endpoint for the whole application that is new, or newly subscribed to the type, gets it too. For everything else read `GET /v1/messages` and `GET /v1/mailboxes`.
+     * Changes a webhook endpoint’s URL, subscribed events, description or API version. Removing an event type cancels the endpoint’s open deliveries of that type. Retries and replays go to the new URL.
+     *
+     * ### Earlier events
+     *
+     * A new subscription receives new events, and at once these of the last 7 days, as long as their content is kept:
+     *
+     * - `message.received` of a mail that is not stored, if no endpoint has received it.
+     * - For an endpoint of the whole application: `usage.period.closed` and `mailbox.revoked`, if no endpoint has received them, and every event only a bound endpoint has received.
+     *
+     * Read everything else from `GET /v1/messages` and `GET /v1/mailboxes`.
      */
     update: Call<'updateWebhookEndpoint'>;
   };
